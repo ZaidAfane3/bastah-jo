@@ -233,7 +233,7 @@ export function DiwanShell({ staff, children }: { staff: ShellStaff; children: R
 
   return (
     <StaffContext.Provider value={staff}>
-      {/* .diwan-frame (app/globals.css) turns the words Dark and the fonts to the mock-up's (Plex text, Readex titles) */}
+      {/* .diwan-frame (app/globals.css) turns the words Dark */}
       <div className="diwan-frame flex min-h-screen bg-white text-fg">
         {/* the sidebar: as tall as the window, it stays put while the page scrolls */}
         {/* a language switch slides it out past its own edge and in from the other one (data-lang-slide, Prefs.tsx) */}

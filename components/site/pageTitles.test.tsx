@@ -23,6 +23,8 @@ import { LEGAL_DOCS } from "@/components/legalContent";
 import { PLAN_NAMES, PLANS_DEFAULT, PLAN_IDS } from "@/components/plans";
 import { SITE_DEFAULTS } from "@/components/siteContent";
 import { SiteMeta } from "@/components/useSiteContent";
+import { UsagePolicy } from "@/components/UsagePolicy";
+import { USAGE_POLICY } from "@/components/usagePolicyContent";
 import { YourStorePage } from "@/components/YourStore";
 import { SitePageHead } from "./SitePageHead";
 import { enPath, SITE_PAGES, TWIN_PAGES } from "./sitePages";
@@ -39,7 +41,7 @@ async function open(address: string) {
   return { file, props, meta: file.metadata ?? (await file.generateMetadata?.(props)) ?? {} };
 }
 
-const DRAWN: Record<string, () => ReturnType<typeof createElement>> = { "/your-store": () => createElement(YourStorePage), "/privacy": () => createElement(LegalPage, { kind: "privacy" }), "/terms": () => createElement(LegalPage, { kind: "terms" }) };
+const DRAWN: Record<string, () => ReturnType<typeof createElement>> = { "/your-store": () => createElement(YourStorePage), "/privacy": () => createElement(LegalPage, { kind: "privacy" }), "/terms": () => createElement(LegalPage, { kind: "terms" }), "/usage-policy": () => createElement(UsagePolicy) };
 const arabic = (address: string) => address.replace(/^\/en(?=\/)/, "");
 
 const paths = ["/", ...SITE_PAGES.map((p) => p.path), ...TWIN_PAGES];
@@ -99,6 +101,7 @@ async function openDescription(address: string) {
   if (address === "/" || address === "/en") return SITE_DEFAULTS.seo.description;
   const at = arabic(address);
   if (at === "/privacy" || at === "/terms") return LEGAL_DOCS[at === "/terms" ? "terms" : "privacy"].description;
+  if (at === "/usage-policy") return USAGE_POLICY.description;
   if (at === "/your-store" || at === "/signup") return null;
   const { file, props } = await open(address);
   const el = (await file.default(props)) as { props: { title: { ar: string; en: string }; description: { ar: string; en: string } } };

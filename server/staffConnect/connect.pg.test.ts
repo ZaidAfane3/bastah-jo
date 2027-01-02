@@ -199,6 +199,9 @@ describe.skipIf(!ok)("a staff member's Claude reads Diwan, on a local Postgres",
 
   it("is off until it is turned on, and off again for what was connected", async () => {
     const m = await member();
+    /* and for no other app, on or off (owner, 1 Jan 2027) */
+    for (const [client_id, redirect_uri] of [["chatgpt", "https://chatgpt.com/connector_platform_oauth_redirect"], ["https://chatgpt.com/oauth/client.json", "https://chatgpt.com/connector_platform_oauth_redirect"], ["perplexity", "https://www.perplexity.ai/rest/connections/oauth_callback"]])
+      expect((await ask(DIWAN, { client_id, redirect_uri })).href, client_id).toBe(`${BASE}/diwan/allow?error=1`);
     await pool.query(`DELETE FROM platform_settings WHERE key = 'staff_claude'`);
     const pr = (await import("@/app/.well-known/oauth-protected-resource/[[...path]]/route")).GET;
     const as = (await import("@/app/.well-known/oauth-authorization-server/[[...path]]/route")).GET;
@@ -211,8 +214,8 @@ describe.skipIf(!ok)("a staff member's Claude reads Diwan, on a local Postgres",
     await turn(true);
     expect(await known()).toEqual([200, 200]);
     expect(await (await pr(req("/.well-known/oauth-protected-resource/api/diwan/mcp"))).json()).toMatchObject({ resource: DIWAN, scopes_supported: ["diwan:read"] });
-    /* the merchants' own answers are what they were */
-    expect(await (await pr(req("/.well-known/oauth-protected-resource"))).json()).toMatchObject({ resource: SHOP, scopes_supported: ["store:read"], resource_name: "Bastah" });
+    /* the merchants' own answers are not Diwan's */
+    expect(await (await pr(req("/.well-known/oauth-protected-resource"))).json()).toMatchObject({ resource: SHOP, scopes_supported: ["store:read", "offline_access"], resource_name: "Bastah" });
     const t = await connect(m);
     const [waiting, code] = [await askId(), codeIn(await press(m, await askId()))];
 
@@ -456,16 +459,18 @@ describe.skipIf(!ok)("a staff member's Claude reads Diwan, on a local Postgres",
     const t = (await connect(m)).access_token;
     const overview = await tool(t, "platform_overview", { period: "30_days" });
     const { GET } = await import("@/app/api/diwan/overview/route");
-    const shown = (await (await GET(req("/api/diwan/overview?days=30", { cookie: m.cookie }), {} as never)).json()) as { total: number; waiting: Record<string, number>; sales: { total: string; bars: unknown[] } };
+    const shown = (await (await GET(req("/api/diwan/overview?period=30", { cookie: m.cookie }), {} as never)).json()) as { total: number; waiting: Record<string, number>; sales: { total: string; bars: unknown[] } };
     expect(overview.said).toMatchObject({ stores: { all: shown.total }, sales_of_all_stores: { total: Number(shown.sales.total) } });
     expect((overview.said.sales_of_all_stores as { by_day: unknown[] }).by_day).toHaveLength(30);
 
-    const found = await tool(t, "find_stores", { search: "LAMP shop", status: "open", plan: "growth" });
-    expect(found.said.list.find((x) => x.store_number === s.no)).toMatchObject({ store: "Lamp shop [number hidden] [email hidden]", plan: "Growth", status: "open", products: 4 });
+    const found = await tool(t, "find_stores", { search: "LAMP shop", status: "open", plan: "launch" });
+    expect(found.said.list.find((x) => x.store_number === s.no)).toMatchObject({ store: "Lamp shop [number hidden] [email hidden]", plan: "Launch", status: "open", products: 4 });
+    /* asked by the plans' names: "growth" is the top plan, not the one whose id that is */
+    expect((await tool(t, "find_stores", { search: "LAMP shop", plan: "growth" })).said.total).toBe(0);
     /* a merchant's own details find nothing */
     for (const q of ["Merchant Hidden", "merchant", "0790000009"]) expect((await tool(t, "find_stores", { search: q })).said.total, q).toBe(0);
     const one = await tool(t, "get_store", { store: `bastah.co/${s.slug}` });
-    expect(one.said).toMatchObject({ store_number: s.no, status: "open", plan: "Growth", products: 4, first_opened: storeToday() });
+    expect(one.said).toMatchObject({ store_number: s.no, status: "open", plan: "Launch", products: 4, first_opened: storeToday() });
     const own = (await pool.query(`SELECT email, phone FROM accounts WHERE id = $1`, [s.id])).rows[0];
     /* not what was asked: only their last visit, so a question about many stores carries nobody's contacts */
     expect(one.said.merchant).toEqual({ last_visit: storeToday() });
@@ -498,7 +503,7 @@ describe.skipIf(!ok)("a staff member's Claude reads Diwan, on a local Postgres",
 
     /* the log: each question, its store when it is about one, a wrong one too; never what was typed or answered */
     const lines = (await logOf(m.id)).filter((r) => r.action === "claude.asked");
-    expect(lines.map((r) => r.meta.tool)).toEqual(["platform_overview", "find_stores", "find_stores", "find_stores", "find_stores", "get_store", "get_store", "get_store", "get_store", "waiting_for_staff", "payments_report", "payments_report", "find_tickets", "email_and_signin_problems"]);
+    expect(lines.map((r) => r.meta.tool)).toEqual(["platform_overview", "find_stores", "find_stores", "find_stores", "find_stores", "find_stores", "get_store", "get_store", "get_store", "get_store", "waiting_for_staff", "payments_report", "payments_report", "find_tickets", "email_and_signin_problems"]);
     for (const r of lines) expect([Object.keys(r.meta).sort(), r.target_id]).toEqual([["app", "tool"], ["get_store", "find_tickets"].includes(r.meta.tool) && r.target_id ? s.id : null]);
     expect(lines.filter((r) => r.target_id).length).toBe(3);
     expect(JSON.stringify(lines)).not.toMatch(/lamp|no-such-store|Merchant/i);

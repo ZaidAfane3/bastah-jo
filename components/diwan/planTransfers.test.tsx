@@ -444,7 +444,7 @@ describe("the transfers to confirm", () => {
 
   it("a payment that gave no plan: said, and closing gives the plan as shown, asked again when the date moved", async () => {
     await confirmWith(found(one({ why: "number", months: 0, plan: null })));
-    expect(shown()).toMatch(/gave no plan.*Growth is given now, paid until 28 Jan 2027/);
+    expect(shown()).toMatch(/gave no plan.*Launch is given now, paid until 28 Jan 2027/);
     expect(shown()).not.toContain("the plan stays as it is now");
     net.answer = () => ({ ok: false, status: 409, data: { result: "changed", until: "2027-01-29" } });
     await press("It is this payment, give the plan");
@@ -459,7 +459,7 @@ describe("the transfers to confirm", () => {
   it("another store's use of the number is said beside this store's own payment, and a payment for another plan is", async () => {
     await confirmWith(found(one({ id: "9", other: true, why: "number" }), one({ plan: "basic" })));
     expect(shown()).toMatch(/recorded for another store.*same amount is already recorded for this store/);
-    expect(shown()).toContain("That payment was for Basic, not Growth.");
+    expect(shown()).toContain("That payment was for Start, not Launch.");
     /* closed as it, he stays without the plan he asked for: chosen, never what Enter does */
     const before = confirms().length;
     await enter();
@@ -473,7 +473,7 @@ describe("the transfers to confirm", () => {
     server.rows = [row("1", { suspended: true })];
     server.themes = [theme("1", { sentAt: "2026-12-28T09:00:00Z" })];
     await start(createElement(Console));
-    expect(shown()).toMatch(/Theme: Lamma.*FT-T1.*Growth.*FT1/);
+    expect(shown()).toMatch(/Theme: Lamma.*FT-T1.*Launch.*FT1/);
     await press("Confirm");
     expect(shown()).toContain("gives the store the theme");
     expect(shown()).not.toContain("starts the plan");

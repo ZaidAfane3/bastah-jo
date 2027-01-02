@@ -1,6 +1,6 @@
 import { moneyText } from "@/components/moneyText";
 import { isPlanId, type PlansSetting } from "@/components/plans";
-import { planCards, type Plan } from "./pricingContent";
+import { planCards, type PlanCard } from "./pricingContent";
 
 /* public/llms.txt never types a plan's name, price or limits: it has {growth.name.en}, {growth.price} and
    {growth.limits.en} in their places, and the Pricing page's own cards (pricingContent.ts) fill them,
@@ -10,7 +10,7 @@ import { planCards, type Plan } from "./pricingContent";
 const LIMITS = new Set(["box", "mail"]);
 
 /** "up to 1,000 products, 5,000 campaign emails a month", in the Pricing page's words */
-export function planLimits(plan: Plan, lang: "ar" | "en"): string {
+export function planLimits(plan: PlanCard, lang: "ar" | "en"): string {
   const words = plan.points.filter((p) => LIMITS.has(p.icon)).map((p) => p.text[lang]);
   return lang === "en" ? words.join(", ").replace(/^U/, "u") : words.join("، ");
 }

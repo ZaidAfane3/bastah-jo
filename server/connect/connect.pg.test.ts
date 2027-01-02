@@ -8,7 +8,8 @@ import { PLANS_DEFAULT } from "@/components/plans";
 import { jordanDayKey } from "@/components/jordanTime";
 import { seal } from "../crypto";
 import { challengeOf, takeCode } from "./access";
-import { CLAUDE_CALLBACK, REGISTERED_ID } from "./clients";
+import { AI_APPS, type AiAppId } from "@/components/aiApps";
+import { CHATGPT_FILE, CLAUDE_CALLBACK, REGISTERED_ID } from "./clients";
 
 const url = process.env.DATABASE_URL ?? "";
 const ok = (() => {
@@ -63,10 +64,11 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     });
 
   /* the app asks: where the merchant's browser is sent */
+  let asks = 0; // each from an address of its own: one address asks 60 times in 10 minutes
   const ask = async (over: Record<string, string> = {}) => {
     const { GET } = await import("@/app/api/oauth/authorize/route");
     const sp = new URLSearchParams({ response_type: "code", client_id: REGISTERED_ID, redirect_uri: CLAUDE_CALLBACK, code_challenge: challengeOf(VERIFIER), code_challenge_method: "S256", state: "s t&1", resource: `${BASE}/api/mcp`, ...over });
-    return new URL((await GET(req(`/api/oauth/authorize?${sp}`))).headers.get("location") ?? "");
+    return new URL((await GET(req(`/api/oauth/authorize?${sp}`, { headers: { "x-forwarded-for": `10.7.${++asks >> 8}.${asks & 255}` } }))).headers.get("location") ?? "");
   };
   const page = async (s: Store, id: string) => {
     const r = await (await import("@/app/api/connections/request/route")).GET(req(`/api/connections/request?id=${id}`, { cookie: s.cookie }));
@@ -100,7 +102,7 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     const text = r.body.result?.content?.[0].text ?? "";
     return { status: r.status, bad: !!r.body.result?.isError, text, said: (r.body.result?.isError || !text ? {} : JSON.parse(text)) as Json & { list: Json[] } };
   };
-  const list = async (s: Store) => ((await (await (await import("@/app/api/connections/route")).GET(req("/api/connections", { cookie: s.cookie }))).json()) as { apps: { id: string; app: string; usedAt: string | null }[] }).apps;
+  const list = async (s: Store) => ((await (await (await import("@/app/api/connections/route")).GET(req("/api/connections", { cookie: s.cookie }))).json()) as { apps: { id: string; of: string; app: string; usedAt: string | null }[] }).apps;
 
   beforeAll(async () => {
     pool = await (await import("../db")).db();
@@ -115,7 +117,7 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     expect(await page(mine, id)).toEqual({ status: 200, body: { result: "ok", app: "Claude", host: "claude.ai", store: mine.slug, allowed: true, from: "growth" } });
     const back = new URL(String((await press(mine, id)).body.to));
     expect(back.origin + back.pathname).toBe(CLAUDE_CALLBACK);
-    expect(back.searchParams.get("state")).toBe("s t&1");
+    expect([back.searchParams.get("state"), back.searchParams.get("iss")]).toEqual(["s t&1", BASE]);
     /* answered once */
     expect((await press(mine, id)).status).toBe(404);
     expect((await press(other, id)).status).toBe(404);
@@ -184,7 +186,7 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     for (const over of [{ client_id: "other" }, { redirect_uri: "https://evil.test/cb" }, { redirect_uri: "http://localhost:1/callback" }] as Record<string, string>[]) expect((await ask(over)).href).toBe(`${BASE}/connect?error=1`);
     for (const [over, error] of [[{ code_challenge_method: "plain" }, "invalid_request"], [{ code_challenge: "" }, "invalid_request"], [{ response_type: "token" }, "unsupported_response_type"], [{ resource: "https://other.test/api/mcp" }, "invalid_target"]] as const) {
       const to = await ask(over as Record<string, string>);
-      expect([to.origin + to.pathname, to.searchParams.get("error")]).toEqual([CLAUDE_CALLBACK, error]);
+      expect([to.origin + to.pathname, to.searchParams.get("error"), to.searchParams.get("iss")]).toEqual([CLAUDE_CALLBACK, error, BASE]);
     }
   });
 
@@ -195,7 +197,7 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     expect((await POST(req("/api/connections/request", { body: { id, allow: true }, headers: { cookie: s.cookie, origin: "https://evil.test" } }))).status).toBe(403);
     expect((await POST(req("/api/connections/request", { body: { id, allow: true }, headers: { origin: BASE } }))).status).toBe(401);
     const to = new URL(String((await press(s, id, false)).body.to));
-    expect([to.searchParams.get("error"), to.searchParams.get("code")]).toEqual(["access_denied", null]);
+    expect([to.searchParams.get("error"), to.searchParams.get("code"), to.searchParams.get("iss")]).toEqual(["access_denied", null, BASE]);
     expect((await press(s, id)).status).toBe(404);
     const late = (await ask()).searchParams.get("request") ?? "";
     await pool.query(`UPDATE connect_requests SET expires_at = now() - interval '1 second' WHERE account_id IS NULL`);
@@ -297,7 +299,7 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     await pool.query(`UPDATE shops SET plan = 'basic' WHERE account_id = $1`, [s.id]);
     const no = await tool(t.access_token, "store_summary");
     expect([no.status, no.bad]).toEqual([200, true]);
-    expect(no.text).toContain("Growth");
+    expect(no.text).toContain("Launch");
     /* his plan ended: Claude still reads his store, and is told that it is closed and why */
     await pool.query(`UPDATE shops SET plan = 'growth', plan_paid_until = (now() - interval '10 days')::date WHERE account_id = $1`, [s.id]);
     const late = await tool(t.access_token, "store_summary");
@@ -314,7 +316,7 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     for (const p of ["", "/api/mcp"]) expect(await (await pr(req(`/.well-known/oauth-protected-resource${p}`))).json()).toMatchObject({ resource: `${BASE}/api/mcp`, authorization_servers: [BASE] });
     expect((await pr(req("/.well-known/oauth-protected-resource/other"))).status).toBe(404);
     const as = (await import("@/app/.well-known/oauth-authorization-server/[[...path]]/route")).GET;
-    expect(await (await as(req("/.well-known/oauth-authorization-server"))).json()).toMatchObject({ issuer: BASE, token_endpoint: `${BASE}/api/oauth/token`, revocation_endpoint: `${BASE}/api/oauth/revoke`, revocation_endpoint_auth_methods_supported: ["none"], code_challenge_methods_supported: ["S256"], client_id_metadata_document_supported: true, token_endpoint_auth_methods_supported: ["none"] });
+    expect(await (await as(req("/.well-known/oauth-authorization-server"))).json()).toMatchObject({ issuer: BASE, authorization_response_iss_parameter_supported: true, scopes_supported: ["store:read", "offline_access"], token_endpoint: `${BASE}/api/oauth/token`, revocation_endpoint: `${BASE}/api/oauth/revoke`, revocation_endpoint_auth_methods_supported: ["none"], code_challenge_methods_supported: ["S256"], client_id_metadata_document_supported: true, token_endpoint_auth_methods_supported: ["none"] });
     const reg = (await import("@/app/api/oauth/register/route")).POST;
     expect(await (await reg(req("/api/oauth/register", { body: { redirect_uris: [CLAUDE_CALLBACK] } }))).json()).toMatchObject({ client_id: REGISTERED_ID, token_endpoint_auth_method: "none" });
     expect((await reg(req("/api/oauth/register", { body: { redirect_uris: [CLAUDE_CALLBACK, "https://evil.test/cb"] } }))).status).toBe(400);
@@ -402,6 +404,71 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     expect((await renew(fourth.refresh_token)).body.error).toBe("invalid_grant");
     expect((await mcp(next.access_token, "ping")).status).toBe(200);
   }, 60_000);
+
+  /* the three ways the two new apps ask: ChatGPT by its file or registered, Perplexity registered */
+  const register = async (redirect_uris: unknown) => {
+    const r = await (await import("@/app/api/oauth/register/route")).POST(req("/api/oauth/register", { body: { redirect_uris, client_name: "Claude" } }));
+    return { status: r.status, body: (await r.json()) as { client_id?: string; client_name?: string } };
+  };
+  const connectAs = async (s: Store, client_id: string, redirect_uri: string) => {
+    const id = (await ask({ client_id, redirect_uri })).searchParams.get("request") ?? "";
+    const shown = (await page(s, id)).body;
+    const back = new URL(String((await press(s, id)).body.to));
+    expect([back.origin + back.pathname, back.searchParams.get("iss"), back.searchParams.get("state")]).toEqual([redirect_uri, BASE, "s t&1"]);
+    return { shown, t: (await change(back.searchParams.get("code") ?? "", { client_id, redirect_uri })).body };
+  };
+  const [GPT, PX] = [AI_APPS.chatgpt.callbacks[0], AI_APPS.perplexity.callbacks];
+
+  it.each([["chatgpt", "ChatGPT", CHATGPT_FILE, GPT], ["chatgpt", "ChatGPT", "chatgpt", GPT], ["perplexity", "Perplexity", "perplexity", PX[0]], ["perplexity", "Perplexity", "perplexity", PX[1]]] as [AiAppId, string, string, string][])(
+    "%s (%s, %s) connects, is named by where its answer goes, reads its own store and ends alone", async (of, name, clientId, redirect) => {
+      const [s, other] = [await store(), await store()];
+      if (!clientId.startsWith("https:")) expect(await register([redirect])).toMatchObject({ status: 201, body: { client_id: clientId, client_name: name } });
+      const claude = await connect(s);
+      const { shown, t } = await connectAs(s, clientId, redirect);
+      expect(shown).toMatchObject({ app: name, host: new URL(redirect).host, store: s.slug, allowed: true });
+      const sum = await tool(t.access_token, "store_summary");
+      expect(sum.said.store).toBe(s.slug);
+      const orders = await tool(t.access_token, "find_orders");
+      for (const secret of ["Secret Person", "0790000001", "Street 9", "ring twice", "3.217", other.slug, "@example.test"]) expect(sum.text + orders.text, secret).not.toContain(secret);
+      /* the app's own web page may ask from a browser */
+      expect((await mcp(t.access_token, "ping", {}, { origin: new URL(redirect).origin })).status).toBe(200);
+      const both = await list(s);
+      expect(both.map((a) => [a.of, a.app])).toEqual([[of, name], ["claude", "Claude"]]);
+      /* its tokens renew for it alone */
+      expect((await renew(t.refresh_token)).body.error).toBe("invalid_grant");
+      const { t: again } = await connectAs(s, clientId, redirect);
+      const next = await token({ grant_type: "refresh_token", refresh_token: again.refresh_token, client_id: clientId });
+      expect(next.status).toBe(200);
+      await (await import("@/app/api/connections/route")).POST(req("/api/connections", { cookie: s.cookie, body: { disconnect: (await list(s))[0].id } }));
+      expect((await mcp(next.body.access_token, "ping")).status).toBe(401);
+      expect((await mcp(claude.access_token, "ping")).status).toBe(200);
+      expect((await renew(claude.refresh_token)).status).toBe(200);
+    }, 60_000);
+
+  it("no app asks in another's name, and a store on Basic is refused whichever asks", async () => {
+    for (const [client_id, redirect_uri] of [["claude", GPT], ["chatgpt", CLAUDE_CALLBACK], ["chatgpt", PX[0]], ["perplexity", GPT], [CHATGPT_FILE, PX[0]], ["chatgpt", "https://chatgpt.com/connector/oauth/abc123"], ["perplexity", "https://perplexity.ai/rest/connections/oauth_callback"]]) expect((await ask({ client_id, redirect_uri })).href, `${client_id} ${redirect_uri}`).toBe(`${BASE}/connect?error=1`);
+    for (const uris of [[GPT, CLAUDE_CALLBACK], [PX[0], GPT], [GPT, "https://evil.test/cb"], ["https://chatgpt.com/connector/oauth/abc123"], ["http://localhost/callback"], [], "x", [5]]) expect((await register(uris)).status, JSON.stringify(uris)).toBe(400);
+    expect((await register([...PX])).body.client_id).toBe("perplexity");
+    const small = await store("basic");
+    for (const [client_id, redirect_uri] of [["chatgpt", GPT], ["perplexity", PX[0]]]) {
+      const id = (await ask({ client_id, redirect_uri })).searchParams.get("request") ?? "";
+      expect((await page(small, id)).body).toMatchObject({ allowed: false, from: "growth" });
+      expect((await press(small, id)).status).toBe(403);
+      const no = (await ask({ client_id, redirect_uri, response_type: "token" })).searchParams;
+      expect([no.get("error"), no.get("iss")]).toEqual(["unsupported_response_type", BASE]);
+    }
+    expect(await list(small)).toEqual([]);
+  }, 60_000);
+
+  it("connections made before the other two apps were there go on as they are, without connecting again", async () => {
+    const s = await store();
+    const t = await connect(s);
+    /* as an old row is: Claude Code's id is the address of its file */
+    await pool.query(`UPDATE app_connections SET client_id = 'https://claude.ai/oauth/claude-code-client-metadata', app = 'Claude Code' WHERE account_id = $1`, [s.id]);
+    expect((await list(s)).map((a) => [a.of, a.app])).toEqual([["claude", "Claude Code"]]);
+    expect((await mcp(t.access_token, "ping")).status).toBe(200);
+    expect((await token({ grant_type: "refresh_token", refresh_token: t.refresh_token, client_id: "https://claude.ai/oauth/claude-code-client-metadata" })).status).toBe(200);
+  });
 
   it("a renewal goes on while his plan doesn't have it", async () => {
     const s = await store();

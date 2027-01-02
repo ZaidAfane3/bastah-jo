@@ -9,6 +9,7 @@ import { usePrefs } from "./Prefs";
 import { linkAttrs, withSupport, type MenuIcon, type SiteView } from "./siteContent";
 import { supportLinks, useSupportContact } from "./platformPublic";
 import { useHomeLink, useSite, useSiteLang } from "./useSiteContent";
+import { AppTurn } from "./site/AppTurn";
 import { appInLang, CLAUDE_PAGE, twinPath } from "./site/sitePages";
 import { BastahLogo } from "./BastahLogo";
 import { holdScroll } from "./scrollLock";
@@ -124,8 +125,18 @@ export function SiteLogo({ navItem = false, label, dark = false }: { navItem?: b
   );
 }
 
-/** The page shown as new in the header, in orange (home.css [data-new]): Bastah in Claude */
+/** The page shown as new in the header, in orange (home.css [data-new]): Bastah in Claude, ChatGPT and Perplexity */
 const isNew = (l: { href: string }) => l.href.endsWith(CLAUDE_PAGE) || undefined;
+/** Its words: "Bastah in", then the app's name that changes by itself (owner, 1 Jan 2027). The rest of the label ("AI apps")
+    is what a screen reader reads, and what is seen with less motion asked for. */
+const NewLink = ({ label }: { label: string }) => {
+  const [a, b, ...rest] = label.split(" ");
+  return (
+    <span>
+      {a} {b} <AppTurn all={rest.join(" ")} />
+    </span>
+  );
+};
 const star = <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5c1 6.2 4.3 9.5 10.5 10.5C16.3 13 13 16.3 12 22.5 11 16.3 7.7 13 1.5 12 7.7 11 11 7.7 12 1.5Z" /></svg>;
 
 /** A header menu's links with their own addresses: "#faq" stays on the landing page and leads back to it from the
@@ -321,7 +332,7 @@ export function Nav() {
             {links.map((l, i) => (
               <a key={i} data-nav-item data-new={isNew(l)} {...linkAttrs(l.href)} {...soon(l)}>
                 {isNew(l) && star}
-                {l.label}
+                {isNew(l) ? <NewLink label={l.label} /> : l.label}
               </a>
             ))}
             <Dropdown id="dd-res" label={nav.resources} items={resources} narrow open={menu === "res"} setOpen={(o) => setMenu(o ? "res" : null)} />
@@ -381,7 +392,7 @@ export function Nav() {
           {links.map((l, i) => (
             <a key={i} className="sl" data-new={isNew(l)} {...linkAttrs(l.href)} {...soon(l)} onClick={closeSheet}>
               {isNew(l) && star}
-              {l.label}
+              {isNew(l) ? <NewLink label={l.label} /> : l.label}
             </a>
           ))}
           {resources.length > 0 && <div className="sheet__group">{nav.resources}</div>}

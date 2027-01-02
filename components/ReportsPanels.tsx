@@ -339,7 +339,7 @@ function FormatIcon({ pdf, className }: { pdf: boolean; className: string }) {
       ) : (
         <path d="M7 13 H26 V25 H7 Z M7 19 H26 M13.3 13 V25 M19.6 13 V25" fill="none" stroke="#FFFFFF" strokeWidth="1.5" strokeLinejoin="round" />
       )}
-      <text x="20" y="42.5" textAnchor="middle" direction="ltr" fontFamily="Readex Pro, system-ui, sans-serif" fontSize="10" fontWeight="700" fill="#FFFFFF">
+      <text x="20" y="42.5" textAnchor="middle" direction="ltr" fontSize="10" fontWeight="700" fill="#FFFFFF">
         {pdf ? "PDF" : "CSV"}
       </text>
     </svg>

@@ -26,6 +26,7 @@ import { storeIsLive } from "./storefront/storage";
 import { StoreQrCard } from "./StoreQrCard";
 import { CustomDomainCard } from "./CustomDomainCard";
 import { headChip } from "./dash/looks";
+import { TitleWords } from "./Stretch";
 
 /* the undo note at the bottom (UndoToast.tsx) */
 const undoLink: Record<Lang, (s: string) => string> = { en: (s) => `Store link changed to ${s}`, ar: (s) => `تغيّر رابط المتجر إلى ${s}` };
@@ -272,8 +273,7 @@ export function StoreLink() {
         </span>
         <div className="mb-[22px] mt-2.5">
           <h1 className="text-[32px] font-bold leading-tight">
-            {c.headPre}
-            <span className="font-[family-name:var(--font-ruqaa)] text-[1.12em] text-primary ltr:font-[family-name:var(--font-lp-calli)] ltr:text-[1em] ltr:italic">{c.headAccent}</span>
+            <TitleWords before={c.headPre} accent={c.headAccent} />
           </h1>
           <p className="mt-1.5 max-w-[620px] text-muted">{c.headLine}</p>
         </div>

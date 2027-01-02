@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { facesIn, filesOf } from "./fontFiles";
+import { bastahFilesOf, facesIn, filesOf } from "./fontFiles";
 
 const ARABIC = "U+6??,U+750-77F", LATIN = "U+??,U+131", EXT = "U+100-2BA,U+20A0-20AB";
 const face = (family: string, weight: string, range: string, file: string, style = "normal") =>
@@ -9,6 +9,9 @@ const css = [
   face("Readex Pro", "160 700", EXT, "readex-ext"),
   face("Readex Pro", "160 700", LATIN, "readex-la"),
   "@font-face{font-family:Readex Pro Fallback;src:local(Arial);ascent-override:92.3%}",
+  "@font-face{font-family:sans;src:url(../media/thm-bold.woff2)format(\"woff2\");font-display:swap;font-weight:700;font-style:normal}",
+  "@font-face{font-family:sans;src:url(../media/thm-regular.woff2)format(\"woff2\");font-display:swap;font-weight:400;font-style:normal}",
+  "@font-face{font-family:sans;src:url(../media/thm-black.woff2)format(\"woff2\");font-display:swap;font-weight:900;font-style:normal}",
   face("Almarai", "700", ARABIC, "almarai-bold"),
   face("Almarai", "400", ARABIC, "almarai-ar"),
   face("Cormorant Garamond", "400", LATIN, "cormorant-slanted", "italic"),
@@ -23,5 +26,6 @@ describe("the files a page asks for early", () => {
   it("are its own font's plain letters, Arabic and Latin", () => expect(filesOf(faces, "readex")).toEqual(of("readex-ar", "readex-la")));
   it("a font with Arabic letters only takes the Latin ones from Readex Pro, as the store does", () => expect(filesOf(faces, "almarai")).toEqual(of("almarai-ar", "readex-la")));
   it("the elegant font is two families, upright", () => expect(filesOf(faces, "elegant")).toEqual(of("amiri-ar", "cormorant-la")));
+  it("Bastah's own pages take its regular and bold, each one file for all letters", () => expect(bastahFilesOf(faces)).toEqual(of("thm-regular", "thm-bold")));
   it("none when the build's styles are not there", () => expect(filesOf([], "cairo")).toEqual([]));
 });

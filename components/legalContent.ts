@@ -30,7 +30,7 @@ import type { Bi } from "./siteContent";
    - ways to pay at a store: CliQ, cash on delivery, and "card" which asks for no card details (components/safeOrder.ts
      PAYMENTS, components/storefront/Cart.tsx)
 
-   - an AI app a merchant connects (Claude): read-only, and never a customer's name, mobile, email, address or note
+   - an AI app a merchant connects (Claude, ChatGPT or Perplexity): read-only, and never a customer's name, mobile, email, address or note
      (components/claudeConnect.ts, server/connect)
    - Claude for Bastah's own team, off until turned on in Diwan: read-only, counts, store names, ticket subjects, and the
      merchant's name, email and mobile when they are what is asked for (server/staffConnect/tools.ts)
@@ -44,7 +44,8 @@ import type { Bi } from "./siteContent";
      are "coming soon", not tied to the levels (owner, 12 Dec 2026; the Wallet mock-up, not in the app yet)
 
    Text may hold {email} (Bastah support's email as staff set it in Diwan, shown as a link), {number} (the commercial
-   registration number in siteContent.ts legal), {privacy} and {terms} (links to the other page). */
+   registration number in siteContent.ts legal), {privacy}, {terms} and {usage} (links to the other pages; the usage policy
+   has its own words and look: components/usagePolicyContent.ts, UsagePolicy.tsx). */
 
 /** A paragraph, or a list of points */
 type LegalBlock = Bi | { list: Bi[] };
@@ -73,7 +74,8 @@ export const LEGAL_WORDS = {
   ),
   privacy: bi("Privacy policy", "سياسة الخصوصية"),
   terms: bi("Terms and conditions", "الشروط والأحكام"),
-  /* the link at the end of each page to the other one */
+  usage: bi("Usage policy", "سياسة الاستخدام"),
+  /* the links at the end of each page to the other two */
   seeAlso: bi("See also:", "اطّلع أيضًا على:"),
   details: bi("The details", "التفاصيل"),
   contents: bi("Contents", "المحتويات"),
@@ -253,8 +255,8 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
               "OpenRouter، وهي خدمة ذكاء اصطناعي خارجية، وشركة الذكاء الاصطناعي التي تمرّر إليها الصورة، فقط عندما تضغط «حسّن الصورة» على صورة منتج (حيث تكون متاحة). تصل إليهما تلك الصورة، دون موقعها أو بياناتها المخفية الأخرى، مع تعليماتنا، ولا يصل إليهما اسمك أو متجرك أو بيانات عملائك. ونطلب ألا تُحفظ الصورة لتدريب الذكاء الاصطناعي، وتنطبق عليها شروطهما.",
             ),
             bi(
-              "An AI app the merchant connects, such as Claude, where Bastah offers this: only when the merchant connects it to their store and allows it. It can read that store's orders (number, date, status, products, amounts, payment method and city), its products and its reports. It never gets customers' names, mobile numbers, emails, addresses or notes, and it can't change anything. The merchant can disconnect it at any time in Connect Apps. What the app has already read is then covered by that app's own terms and privacy policy.",
-              "تطبيق ذكاء اصطناعي يربطه التاجر، مثل Claude، حيث توفّر بسطة ذلك: فقط عندما يربطه التاجر بمتجره ويسمح له بذلك. يمكنه قراءة طلبات ذلك المتجر (الرقم والتاريخ والحالة والمنتجات والمبالغ وطريقة الدفع والمدينة) ومنتجاته وتقاريره. لا يحصل أبدًا على أسماء العملاء أو أرقام هواتفهم أو بريدهم أو عناوينهم أو ملاحظاتهم، ولا يستطيع تغيير أي شيء. ويستطيع التاجر فصله في أي وقت من «ربط التطبيقات». أما ما قرأه التطبيق قبل ذلك فتسري عليه شروط ذلك التطبيق وسياسة خصوصيته.",
+              "An AI app the merchant connects (Claude, ChatGPT or Perplexity), where Bastah offers this: only when the merchant connects it to their store and allows it. It can read that store's orders (number, date, status, products, amounts, payment method and city), its products and its reports. It never gets customers' names, mobile numbers, emails, addresses or notes, and it can't change anything. The merchant can disconnect it at any time in Connect Apps. What the app has already read is then covered by that app's own terms and privacy policy.",
+              "تطبيق ذكاء اصطناعي يربطه التاجر (Claude أو ChatGPT أو Perplexity)، حيث توفّر بسطة ذلك: فقط عندما يربطه التاجر بمتجره ويسمح له بذلك. يمكنه قراءة طلبات ذلك المتجر (الرقم والتاريخ والحالة والمنتجات والمبالغ وطريقة الدفع والمدينة) ومنتجاته وتقاريره. لا يحصل أبدًا على أسماء العملاء أو أرقام هواتفهم أو بريدهم أو عناوينهم أو ملاحظاتهم، ولا يستطيع تغيير أي شيء. ويستطيع التاجر فصله في أي وقت من «ربط التطبيقات». أما ما قرأه التطبيق قبل ذلك فتسري عليه شروط ذلك التطبيق وسياسة خصوصيته.",
             ),
             bi(
               "Claude, an AI app from Anthropic, when Bastah's team uses it to ask about Bastah (where this is turned on). It can read things like stores' names, links, plans and status, how many products and orders they have, sales totals, what merchants paid Bastah, and the subjects of support tickets. When the team asks who a store's merchant is or how to reach them, it also gets that merchant's name, email and mobile number. It can't change anything, and every question is logged. We don't give it customers' names, mobile numbers, emails or addresses, merchants' addresses, or what is written inside tickets; it only sees such a detail if someone typed it in a store's name or a ticket's subject. Anthropic is outside Jordan, and its own terms and privacy policy apply to what Claude reads.",
@@ -393,7 +395,7 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
   },
 
   terms: {
-    updated: "2026-12-30",
+    updated: "2027-01-01",
     title: bi("Terms and conditions", "الشروط والأحكام"),
     description: bi(
       "The terms for using Bastah to create an account and run an online store: accounts, what merchants sell, payments, delivery, suspension and which law applies.",
@@ -434,10 +436,6 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
         title: bi("Your store and what you sell", "متجرك وما تبيعه"),
         body: [
           list(
-            bi(
-              "Sell only goods and services that are lawful in Jordan. No fake, stolen or banned goods, and no misleading descriptions or pictures.",
-              "بِع فقط السلع والخدمات المسموح بها قانونًا في الأردن. لا سلع مقلّدة أو مسروقة أو محظورة، ولا أوصاف أو صور مضلّلة.",
-            ),
             bi("Keep your prices and product details accurate. Prices are in Jordanian dinars.", "حافظ على دقة أسعارك وتفاصيل منتجاتك. الأسعار بالدينار الأردني."),
             bi(
               "Deliver what you sell as promised, with Bastah Ship, your own courier, or pickup from your store.",
@@ -541,10 +539,10 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
       {
         title: bi("What is not allowed", "ما هو غير مسموح"),
         body: [
-          list(
-            bi("Pretending to be Bastah, or using a store to collect passwords or payment details by deceit.", "انتحال صفة بسطة، أو استخدام متجر لجمع كلمات المرور أو بيانات الدفع بالخداع."),
-            bi("Sending spam, or messages to people who did not agree to get them.", "إرسال رسائل مزعجة، أو رسائل لأشخاص لم يوافقوا على تلقّيها."),
-            bi("Attacking, overloading or copying Bastah in bulk, or getting into what isn't yours.", "مهاجمة بسطة أو إثقالها أو نسخها على نطاق واسع، أو الدخول إلى ما لا يخصّك."),
+          /* the rules themselves are there only (components/usagePolicyContent.ts) */
+          bi(
+            "What can't be sold, and what can't be done with a store or an account, is in the {usage}, which is part of these terms.",
+            "ما لا يجوز بيعه، وما لا يجوز فعله بمتجر أو حساب، تجده في {usage}، وهي جزء من هذه الشروط.",
           ),
         ],
       },

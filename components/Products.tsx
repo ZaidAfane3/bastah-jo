@@ -77,6 +77,7 @@ import { ProductRows } from "./ProductRows";
 import { showRow } from "./showRow";
 import { EmptyState } from "./dash/EmptyState";
 import { SALES_TAX, type SalesTax } from "./diwan/platformSettings";
+import { TitleWords } from "./Stretch";
 
 type Draft = {
   kind: ProductKind;
@@ -1251,8 +1252,7 @@ export function Products() {
         <div className="pp-phead">
           <div>
             <h1>
-              {p.head1}
-              <span className="pp-accent">{p.head2}</span>
+              <TitleWords before={p.head1} accent={p.head2} />
             </h1>
             <p>{p.headP}</p>
           </div>

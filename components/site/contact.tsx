@@ -13,6 +13,7 @@ import { PageHero } from "./parts";
 import { ABOUT_WORDS } from "./aboutContent";
 import { CONTACT_META, CONTACT_WORDS } from "./contactContent";
 import "./resources.css";
+import { Stretch } from "@/components/Stretch";
 
 /* The Contact page (/contact): one white panel with the ways to reach Bastah as rows (email, phone or WhatsApp, the
    place, the commercial registration) and the FAQ link as its last row, beside the form. Email, phone and WhatsApp are the
@@ -182,7 +183,11 @@ function ContactForm({ title, address }: { title?: string; address: string }) {
      from here would take it away and leave the form unseen) */
   return (
     <form ref={sending.hold} className="form ct__form" data-rv="l" noValidate onSubmit={(e) => void submit(e)}>
-      {title && <h2 className="ct__title">{title}</h2>}
+      {title && (
+        <h2 className="ct__title">
+          <Stretch>{title}</Stretch>
+        </h2>
+      )}
       <div aria-hidden className="sr-only">
         <label>
           Website
@@ -245,7 +250,9 @@ export function ContactPage() {
       <section className="sec sec--soft sec--tight pattern ct">
         <div className="wrap ct__grid">
           <div className="ct__panel" data-rv="r">
-            <h2 className="ct__title">{ABOUT_WORDS.facts[2].title[lang]}</h2>
+            <h2 className="ct__title">
+              <Stretch>{ABOUT_WORDS.facts[2].title[lang]}</Stretch>
+            </h2>
             <ul className="ct__ways">
               <Way icon={icons.mail} label={w.form.email[lang]} value={email} href={`mailto:${email}`} copy={email} ltr />
               {support.whatsapp && <Way icon={icons.chat} label={s.contact.whatsapp} value={raw.whatsapp} href={support.whatsapp} external copy={raw.whatsapp} ltr />}

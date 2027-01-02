@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <!-- Bastah's share card, public/opengraph-image.png (components/shareMeta.ts). Drawn at 1200×630 in headless Chrome
-     (a screenshot of this page) and saved over that file. Bastah's purple palette and its full logo on dark. -->
+     (a screenshot of this page) and saved over that file. Bastah's purple palette, its full logo on dark and its own font (README, Typography). -->
 <style>
-@font-face { font-family: R; src: url(https://fonts.gstatic.com/s/readexpro/v27/SLXnc1bJ7HE5YDoGPuzj_dh8uc7wUy8ZQQyX2KY8TL0kGZN6blTC4USmgg.ttf); font-weight: 400; }
-@font-face { font-family: R; src: url(../../public/og/readex-pro-bold.ttf); font-weight: 700; }
+@font-face { font-family: R; src: url(../../app/fonts/thmanyah/thmanyahsans-Regular.woff2); font-weight: 400; }
+@font-face { font-family: R; src: url(../../app/fonts/thmanyah/thmanyahsans-Bold.woff2); font-weight: 700; }
 * { box-sizing: border-box; margin: 0; }
 body { width: 1200px; height: 630px; overflow: hidden; font-family: R, sans-serif; background: #1F0433; color: #F5F4F6; position: relative; }
 .glow { position: absolute; border-radius: 50%; filter: blur(70px); }
@@ -17,7 +17,7 @@ body { width: 1200px; height: 630px; overflow: hidden; font-family: R, sans-seri
 /* Bastah's full logo on dark, the brand file itself (public/brand/bastah-logo-on-dark.svg), 96px tall: no shadow or glow */
 .brand { display: flex; }
 .brand img { display: block; height: 96px; width: auto; }
-h1 { margin-top: 30px; font-size: 64px; line-height: 1.18; font-weight: 700; }
+h1 { margin-top: 30px; font-size: 64px; line-height: 1.18; font-weight: 700; font-feature-settings: "calt", "ccmp", "liga", "rlig", "ss01", "swsh"; }
 h1 em { font-style: normal; color: #AE72FF; text-shadow: 0 0 40px rgba(174,114,255,.4); }
 p { margin-top: 22px; font-size: 25px; line-height: 1.6; color: #B9AEC6; }
 .chips { position: absolute; right: 70px; bottom: 64px; display: flex; gap: 8px; }

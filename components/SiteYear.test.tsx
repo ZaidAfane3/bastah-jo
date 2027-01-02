@@ -15,7 +15,7 @@ import { Footer } from "./Sections";
 
 afterEach(() => vi.useRealTimers());
 const line = (lang: "ar" | "en") =>
-  /class="ftr__base"><span>([\s\S]*?)<\/span><span class="ftr__legal/.exec(renderToString(<PrefsProvider><PageLangContext.Provider value={lang}>{createElement(Footer)}</PageLangContext.Provider></PrefsProvider>))![1].replace(/<!-- -->|<[^>]+>/g, "");
+  /<span>(©[\s\S]*?)<\/span><span class="ftr__made"/.exec(renderToString(<PrefsProvider><PageLangContext.Provider value={lang}>{createElement(Footer)}</PageLangContext.Provider></PrefsProvider>))![1].replace(/<!-- -->|<[^>]+>/g, "");
 
 describe("the footer's year", () => {
   it.each([

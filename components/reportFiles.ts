@@ -231,7 +231,7 @@ export function absoluteFontUrls(cssText: string, base: string): string {
   });
 }
 
-/* the page's own font (Readex Pro, kept by the site), so the printed report looks like Bastah: its @font-face rules,
+/* the page's own font (kept by the site), so the printed report looks like Bastah: its @font-face rules,
    with their file addresses made whole */
 function pageFonts(): { faces: string; family: string } {
   const family = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";

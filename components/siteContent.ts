@@ -15,7 +15,7 @@ export type Bi = { en: string; ar: string };
 /** A link: its words in both languages and where it goes. An empty `href` hides the link instead of a dead "#".
     `soon`: a part that does not exist yet (none today): it gets a «قريبًا» / "Coming soon" badge (home.css a[data-pricing]). */
 type SiteLink = { label: Bi; href: string; soon?: boolean };
-/** A heading with one word in the purple calligraphic hand: before, the word, after (partGap puts the spaces) */
+/** A heading with one word in purple: before, the word, after (partGap puts the spaces) */
 export type Headline = { before: Bi; highlight: Bi; after: Bi };
 
 /** A link's address that stands for Bastah support's email as staff set it in Diwan (Platform settings > Support
@@ -109,8 +109,9 @@ export type SiteContent = {
     /** the industries column lists the industries above; its place among the columns */
     industriesTitle: Bi;
     industriesAt: number;
-    /** the legal pages and the file for AI apps (public/llms.txt), on the last line */
+    /** the legal pages and the file for AI apps (public/llms.txt), on a line of their own */
     legal: SiteLink[];
+    follow: Bi;
     rights: Bi;
     made: Bi;
   };
@@ -162,8 +163,9 @@ const CREATE = link("Create your store for free", "أنشئ متجرك مجان�
 const DEMO = link("Try the demo", "تجربة المنصة", "/demo");
 const THEMES = link("Themes", "الثيمات", "/solutions/themes");
 const PRICING = link("Pricing", "الأسعار", "/pricing");
-/* its Arabic name as the owner wrote it. In orange in the header (home.css a[data-new]) */
-const CLAUDE = link("Bastah in Claude", "بسطة في كلود", "/solutions/claude");
+/* Claude, ChatGPT and Perplexity: one short, steady name in the menus; in the header the app's name after "Bastah in" changes by
+   itself (Nav.tsx NewLink). In orange there (home.css a[data-new]) */
+const CLAUDE = link("Bastah in AI apps", "بسطة في مساعدك الذكي", "/solutions/claude");
 
 /* Questions the FAQ page and the solutions pages ask too (components/site). The ones the landing page doesn't ask are in
    components/site/questions.ts, so it doesn't load them. */
@@ -433,7 +435,8 @@ export const SITE_DEFAULTS: SiteContent = {
     ],
     industriesTitle: bi("Industries", "القطاعات"),
     industriesAt: 1,
-    legal: [link("Privacy policy", "سياسة الخصوصية", "/privacy"), link("Terms of service", "الشروط والأحكام", "/terms"), link("For AI apps", "لتطبيقات الذكاء الاصطناعي", "/llms.txt")],
+    legal: [link("Privacy policy", "سياسة الخصوصية", "/privacy"), link("Usage policy", "سياسة الاستخدام", "/usage-policy"), link("Terms of service", "الشروط والأحكام", "/terms"), link("For AI apps", "لتطبيقات الذكاء الاصطناعي", "/llms.txt")],
+    follow: bi("Follow us", "تابعنا على"),
     rights: bi("Bastah. All rights reserved.", "جميع الحقوق محفوظة لبسطة"), /* after "© " and the year (SiteYear.tsx) */
     made: bi("Made in Jordan", "صُنع في الأردن"),
   },

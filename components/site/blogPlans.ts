@@ -6,7 +6,7 @@ import type { BlogPost } from "./blogContent";
 /* What an article says of Bastah's plans is never typed in its text: {basic.price} is written there, and the plans' own
    data (components/plans.ts) fills it, so an article and the pricing page never disagree. `basic`, `growth` and `pro` are
    the plans' ids, whatever they are called:
-   {basic.name} "Basic" · {basic.phrase} "the Basic plan" · {basic.price} "9.99" · {basic.year} twelve months of it ·
+   {basic.name} "Start" · {basic.phrase} "the Start plan" · {basic.price} "9.99" · {basic.year} twelve months of it ·
    {basic.products} how many products it holds
    and of the free orders before a plan is chosen (Diwan's number too):
    {free.first} "first 5 orders are free" · {free.orders} "first 5 orders" · {free.all} "the 5 free orders" */

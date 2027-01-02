@@ -878,7 +878,7 @@ function PlanInfo({ p }: { p: MerchantPlan }) {
     <Info title={t("Plan", "الباقة")}>
       {p.free ? (
         <>
-          <Line k={t("Plan", "الباقة")} v={t("None yet (free start)", "لا باقة بعد (بداية مجانية)")} />
+          <Line k={t("Plan", "الباقة")} v={t("None yet (free period)", "لا باقة بعد (فترة مجانية)")} />
           <Line k={t("Free orders used", "الطلبات المجانية المستخدمة")} v={of(f.num(p.free.used), f.num(p.free.total))} />
           {p.free.done && (
             <Line
@@ -1182,7 +1182,7 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null | "
         {!planTo && d.noPlan?.done && (
           <p role="alert" className="text-sm font-semibold text-red-600">
             {d.noPlan.paused
-              ? t("This store already used its free start: its new orders pause at once.", "استخدم هذا المتجر بدايته المجانية من قبل: تتوقف طلباته الجديدة فورًا.")
+              ? t("This store already used its free period: its new orders pause at once.", "استخدم هذا المتجر فترته المجانية من قبل: تتوقف طلباته الجديدة فورًا.")
               : d.noPlan.endsAt
                 ? t(`This store already used its free orders: its new orders pause on ${f.dateTime(d.noPlan.endsAt)}.`, `استخدم هذا المتجر طلباته المجانية من قبل: تتوقف طلباته الجديدة في ${f.dateTime(d.noPlan.endsAt)}.`)
                 : t("This store already has all its free orders: its days to choose a plan start now, then its new orders pause.", "استخدم هذا المتجر كل طلباته المجانية: تبدأ الآن أيام اختيار الباقة، ثم تتوقف طلباته الجديدة.")}
@@ -1205,7 +1205,7 @@ function ActionPanel({ panel, d, close, done }: { panel: Exclude<Panel, null | "
                 if (!v) setUntil("");
               }}
               className="w-full"
-              options={[{ value: "", label: t("None (free start)", "بلا باقة (بداية مجانية)") }, ...PLAN_IDS.map((x) => ({ value: x, label: t(PLAN_NAMES[x].en, PLAN_NAMES[x].ar) }))]}
+              options={[{ value: "", label: t("None (free period)", "بلا باقة (فترة مجانية)") }, ...PLAN_IDS.map((x) => ({ value: x, label: t(PLAN_NAMES[x].en, PLAN_NAMES[x].ar) }))]}
             />
           </label>
           <label className="block text-sm">

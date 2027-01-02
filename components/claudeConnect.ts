@@ -3,6 +3,7 @@
    the pages and the server share: the addresses, the prompt the website's button copies, and what the routes answer.
    The plans that have it: components/plans.ts claudeConnect. */
 
+import type { AiAppId } from "./aiApps";
 import type { PlanId } from "./plans";
 import { SITE_HOST } from "./siteAddress";
 
@@ -21,14 +22,15 @@ export const AGENT_PROMPT = {
 /** Claude's own icon on the website: beside its answers in the chat (site/ClaudeChat.tsx) and on the button that copies the
     prompt (AgentButton.tsx; owner, 28 Dec 2026). Anthropic has been asked and has not answered: if it says no, or the site
     opens to the public without its yes (docs/ON-LAUNCH.md), set this to false and Bastah's own icons show instead. The icon's
-    file is the chat kit's, as it is. The button shows Claude's star alone, in the icon's own orange, without the square
-    behind it (owner, 29 Dec 2026): the same drawing, its shape and colour unchanged. */
+    file is the chat kit's, as it is. The button shows Claude's star, in the icon's own orange, without the square
+    behind it (owner, 29 Dec 2026), beside the marks of ChatGPT and Perplexity (owner, 1 Jan 2027, aiApps.ts): each drawing
+    with its shape and colour unchanged. Off, the button shows Bastah's spark in place of all three. */
 export const SHOW_CLAUDE_ICON: boolean = true;
 export const CLAUDE_ICON = "/landing/claude-chat/claude-icon.webp";
 export const CLAUDE_STAR = "/landing/claude-chat/claude-star.webp";
 
-/** One connection, as the settings page lists it: GET /api/connections */
-export type AppConnection = { id: string; app: string; madeAt: string; usedAt: string | null };
+/** One connection, as its app's page lists it: GET /api/connections. `of`: which app it is (aiApps.ts) */
+export type AppConnection = { id: string; of: AiAppId; app: string; madeAt: string; usedAt: string | null };
 /** GET /api/connections → { result: "ok" } with this.
     POST /api/connections { disconnect: id } → { result: "ok" }: the app stops at once (one already gone: "ok" too) */
 export type ConnectionsAnswer = { allowed: boolean; from: PlanId | null; apps: AppConnection[] };

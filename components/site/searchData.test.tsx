@@ -122,7 +122,7 @@ describe("the plans' prices", () => {
 /* Each article's words, as a mark, and the day they were last changed. Changed the words? Put today's date (Amman) in `updated`
    (blogContent.ts), then the new date and mark here. Nothing else may move the date. */
 const WORDS: Record<BlogSlug, [string, string]> = {
-  "online-store-cost-jordan": ["2027-01-01", "8d8d3c47aa6f"],
+  "online-store-cost-jordan": ["2027-01-02", "b155fe5473a3"],
   "busy-season-checklist": ["2026-12-27", "c2244cd399d0"],
   "instagram-to-online-store": ["2026-12-26", "0bbf2d8db39b"],
   "cliq-or-cash-on-delivery": ["2026-12-26", "ffa8d1044645"],

@@ -3,14 +3,14 @@
    for a sent one, a progress bar while it sends), and who stopped the store's emails with the reasons as bars. The
    owner's spec of 19 Dec 2026 ("a coloured edge").
    The rules below are the owner's, byte for byte, with one change: the font, "Readex Pro" in the spec, is the app's own
-   Readex Pro from next/font (app/layout.tsx --font-sans), as components/cartsList.css does. The hex colours are the
+   font from next/font (app/layout.tsx --font-sans), as components/cartsList.css does. The hex colours are the
    owner's art and stay as they are (CLAUDE.md: a hard-coded hex needs a comment; this is it). Everything is under .cm,
    so nothing reaches another page. Every size is 7/8 of the spec's (owner, 19 Dec 2026: "everything is perfect but it's so zoomed, a bit smaller"); lines of 1-2 px and the width breakpoints are kept. The dashboard page is white, so .cm keeps its Neutral panel, corners and padding.
    The blocks at the end (not in the
    spec) are the app's: the stopped-emails panel alone on the lower row, the draft's Edit / Delete beside "View", the
    card's look while loading, and the right-to-left strips. */
 
-.cm { container-type: inline-size; display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 24px; background: #F5F4F6; color: #1F0433; font-family: var(--font-sans), "Readex Pro", system-ui, sans-serif; }
+.cm { container-type: inline-size; display: flex; flex-direction: column; gap: 14px; padding: 24px; border-radius: 24px; background: #F5F4F6; color: #1F0433; font-family: var(--font-sans), system-ui, sans-serif; }
 .cm *, .cm *::before, .cm *::after { box-sizing: border-box; }
 .cm h3, .cm h4, .cm p, .cm ul { margin: 0; padding: 0; }
 .cm-defs { position: absolute; }

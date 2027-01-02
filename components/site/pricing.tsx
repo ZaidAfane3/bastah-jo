@@ -5,19 +5,21 @@ import { inLang } from "./sitePages";
 import { Icon, useSignedIn } from "@/components/Nav";
 import { usePlan } from "@/components/planClient";
 import { payPlanHref } from "@/components/planPay";
+import { PLAN_NAMES, PLANS_DEFAULT, type PlansSetting } from "@/components/plans";
 import { moneyText } from "@/components/moneyText";
-import { PLANS_DEFAULT } from "@/components/plans";
 import { linkAttrs } from "@/components/siteContent";
 import { useSiteLang } from "@/components/useSiteContent";
-import { AFTER_FREE } from "./freeOrders";
-import { usePlansText } from "./PlansSeed";
+import { AFTER_FREE, freeOrdersText } from "./freeOrders";
 import { PageCta, PageFaq, PageLinks } from "./parts";
-import { planCards, PRICING_FAQ, PRICING_META, PRICING_WORDS, type Plan, type PlanIcon } from "./pricingContent";
+import { PlanTable } from "./planTable";
+import { PLANS, pointsOf, PRICING_FAQ, PRICING_META, PRICING_WORDS, type PlanIcon } from "./pricingContent";
 import "./pricing.css";
+import { drawn, markStretch, Stretch } from "@/components/Stretch";
 
 /* The pricing page (/pricing): glass cards over a lavender sky, the middle plan raised (owner, 22 Dec 2026, after the look of
    Pinstack's "cloud glass pricing"; the drawing, clouds and code are our own). The clouds glide in once.
-   Words: pricingContent.ts. Prices and limits: Diwan's (`plans`, from the page). Styles: pricing.css. */
+   Words: pricingContent.ts. Prices, limits and which plan has what: `plans`, as Diwan has them now (server/websitePlans.ts).
+   Under the cards, the table that compares the plans (planTable.tsx). Styles: pricing.css. */
 
 const icons: Record<PlanIcon, React.ReactNode> = {
   store: <path d="M4 10v9a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-9M3 9l2-5h14l2 5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM10 20v-5h4v5" />,
@@ -120,21 +122,21 @@ function Offer({ text, children }: { text: string; children: React.ReactNode }) 
 }
 
 /** The sky, the title and the plans: also the page's loading screen (SiteSkeleton.tsx), which is in the page's HTML) */
-export function PricingSky({ plans = planCards(PLANS_DEFAULT) }: { plans?: Plan[] }) {
+export function PricingSky({ plans = PLANS_DEFAULT }: { plans?: PlansSetting }) {
   const lang = useSiteLang();
-  const counted = usePlansText();
   /* signed in, a button opens the payment page with that plan picked (components/PayPlan.tsx), and the plan he is on
      opens his plan in Settings */
   const signedIn = useSignedIn();
   const mine = usePlan();
   const current = signedIn && mine && !mine.free ? mine.plan : null;
-  const goOf = (p: Plan) =>
+  const goOf = (p: (typeof PLANS)[number]) =>
     !signedIn
       ? { href: inLang("/signup", lang), label: p.go }
       : p.id === current
         ? { href: inLang("/settings#plan", lang), label: w.current }
-        : { href: inLang(payPlanHref(p.id), lang), label: p.id === "basic" ? w.goBasic : p.go };
+        : { href: inLang(payPlanHref(p.id), lang), label: p.id === "basic" ? w.goFirst : p.go };
   const w = PRICING_WORDS;
+  const counted = (t: string) => freeOrdersText(t, plans.freeOrders);
   return (
     <section className="pr-sky">
       <div className="pr-clouds" aria-hidden="true">
@@ -146,25 +148,25 @@ export function PricingSky({ plans = planCards(PLANS_DEFAULT) }: { plans?: Plan[
         <div className="pr-head">
           <span className="pr-pill">{PRICING_META.title[lang]}</span>
           <h1>
-            {w.title.map((t, i) => (
-              <span key={i}>{t[lang]} </span>
+            {markStretch(w.title.map((t) => t[lang]), 2).map((t, i) => (
+              <span key={i}>{drawn(t)} </span>
             ))}
           </h1>
           <p>{w.lead[lang]}</p>
           <p className="pr-start">{counted(w.start[lang])}</p>
         </div>
         <div className="pr-plans">
-          {plans.map((p) => {
+          {PLANS.map((p) => {
             const card = (
               <article key={p.id} className={`pr-card${p.main ? " pr-card--main" : ""}`} aria-labelledby={`plan-${p.id}`}>
                 <div className="pr-top">
-                  <h2 id={`plan-${p.id}`}>{p.name[lang]}</h2>
+                  <h2 id={`plan-${p.id}`}>{PLAN_NAMES[p.id][lang]}</h2>
                   {p.main && <span className="pr-tag">{w.popular[lang]}</span>}
                 </div>
                 <p className="pr-price">
                   {p.free && <span className="pr-then">{w.then[lang]} </span>}
                   <b>
-                    <bdi dir="ltr">{moneyText(p.price)}</bdi>
+                    <bdi dir="ltr">{moneyText(plans.plans[p.id].price)}</bdi>
                   </b>
                   <span>
                     {w.currency[lang]} {w.per[lang]}
@@ -174,9 +176,11 @@ export function PricingSky({ plans = planCards(PLANS_DEFAULT) }: { plans?: Plan[
                 <a className={`pr-go dk-press${p.free ? " pr-go--free" : ""}`} {...linkAttrs(goOf(p).href)}>
                   {goOf(p).label[lang]}
                 </a>
-                <h3>{p.listTitle[lang]}</h3>
+                <h3>
+                  <Stretch>{p.listTitle[lang]}</Stretch>
+                </h3>
                 <ul>
-                  {p.points.map((x) => (
+                  {pointsOf(p, plans).map((x) => (
                     <li key={x.icon}>
                       <Icon>{icons[x.icon]}</Icon>
                       {x.text[lang]}
@@ -201,10 +205,11 @@ export function PricingSky({ plans = planCards(PLANS_DEFAULT) }: { plans?: Plan[
   );
 }
 
-export function PricingPage({ plans }: { plans: Plan[] }) {
+export function PricingPage({ plans }: { plans: PlansSetting }) {
   return (
     <>
       <PricingSky plans={plans} />
+      <PlanTable plans={plans} />
       <PageFaq items={PRICING_FAQ} />
       <PageLinks path="/pricing" />
       <PageCta />

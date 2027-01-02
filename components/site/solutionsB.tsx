@@ -1,18 +1,19 @@
 "use client";
 
 import { Icon } from "@/components/Nav";
-import { Headline, plainTitle, Shot } from "@/components/Sections";
+import { Headline, plainTitle } from "@/components/Sections";
 import { useSiteLang } from "@/components/useSiteContent";
 import type { Bi } from "./words";
 import "./solutions-b.css";
 
-/* What the store design, marketing and themes pages (components/site/storeDesign.tsx, marketing.tsx, themes.tsx) share:
-   the text half of a row (small label, heading, ticked points), a picture in the sizes it was made in, a phone frame, and
+/* What the store design and marketing pages (components/site/storeDesign.tsx, marketing.tsx) share:
+   the text half of a row (small label, heading, ticked points), a picture in the sizes it was made in, and
    a link under a row. Styles: components/home.css, and components/site/solutions-b.css for the few it lacks. */
 
 const DIR = "/landing/pages/solutions-b";
 
-const tick = (
+/** The tick before a point */
+export const tick = (
   <Icon>
     <path d="M12 2C17.5228 2 22 6.47715 22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2Z" />
     <path d="M8 12L10.6667 15L16 9" />
@@ -63,15 +64,6 @@ export function Pic({ name, widths, sizes, alt, width, height, eager = false }: 
         height={height}
       />
     </picture>
-  );
-}
-
-/** A phone screenshot (public/landing/shots) laid over the corner of a row's picture (home.css .phone.float-a) */
-export function FloatPhone({ name, alt }: { name: string; alt: string }) {
-  return (
-    <div className="phone float-a">
-      <Shot name={name} widths={[300, 500, 700]} fallback={700} sizes="260px" alt={alt} width={1170} height={2532} />
-    </div>
   );
 }
 

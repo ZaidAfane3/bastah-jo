@@ -4,7 +4,7 @@ import { PaymentsBarSkeleton, PaymentsSkeleton, SkelBtn, SkelPage } from "@/comp
    shows while the data loads, so nothing jumps when it arrives. */
 export default function Loading() {
   return (
-    <SkelPage accent={false} actions={<SkelBtn w="w-[108px]" />} bar={<PaymentsBarSkeleton />}>
+    <SkelPage actions={<SkelBtn w="w-[108px]" />} bar={<PaymentsBarSkeleton />}>
       <PaymentsSkeleton />
     </SkelPage>
   );

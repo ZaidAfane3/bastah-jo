@@ -6,7 +6,7 @@ import { SITE_HOST } from "@/components/siteAddress";
 
    Open to crawlers: the landing page and the website's pages (components/site/sitePages.ts: /solutions/..., /industries,
    /pricing, /blog and its posts, /faq, /about, /contact, and their English twins under /en), every store at /<link name> (with its products ?p= and pages ?page=), the store
-   pictures under /media, the sign-up page, the privacy policy, the terms and the example store
+   pictures under /media, the sign-up page, the privacy policy, the terms, the usage policy and the example store
    address's page (/your-store), and their English twins, and the guide for AI apps (/SKILL.md). A new store needs no change here: only the platform's own private pages
    are listed, everything else is allowed.
    Closed: the API, Diwan, the merchant dashboard and its pages, onboarding, previews, the demo and the theme samples

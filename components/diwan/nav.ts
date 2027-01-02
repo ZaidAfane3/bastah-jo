@@ -18,7 +18,7 @@ export type NavItem = { href: string; en: string; ar: string; perm: Perm; group:
 export const DIWAN_NAV: NavItem[] = [
   { href: "/diwan", en: "Overview", ar: "نظرة عامة", perm: "shops.read", group: null, icon: "grid" },
   { href: "/diwan/shops", en: "Stores", ar: "المتاجر", perm: "shops.read", group: "stores", badge: "shops", icon: "home" },
-  /* the stores by plan: on the free start, choosing one, paused, on each plan, past the paid date (no red number: owner) */
+  /* the stores by plan: on the free period, choosing one, paused, on each plan, past the paid date (no red number: owner) */
   { href: "/diwan/plans", en: "Plans", ar: "الباقات", perm: "billing", group: "stores", icon: "tag" },
   { href: "/diwan/payments", en: "Payments", ar: "المدفوعات", perm: "billing", group: "stores", badge: "payments", icon: "card" },
   { href: "/diwan/ship", en: "Bastah Ship", ar: "شحن بسطة", perm: "settings", group: "stores", badge: "ship", icon: "truck" },
@@ -78,8 +78,8 @@ export const NAV_HELP: Record<string, { en: string; ar: string }> = {
     ar: "كل المتاجر على بسطة. ابحث عن متجر وافتحه لترى تفاصيله وسجله، وتتواصل مع التاجر، وتغيّر باقته أو تعطيه أيامًا مجانية أو تسترجعها أو توقفه.",
   },
   "/diwan/plans": {
-    en: "Where each store stands with its plan: on the free start, choosing a plan, paid, near its end or closed. Open a store to give or change its plan. The prices are in Platform settings.",
-    ar: "أين يقف كل متجر من باقته: في البداية المجانية، أو يختار باقة، أو دفع، أو اقترب موعد انتهائها، أو أُغلق. افتح المتجر لتعطيه باقة أو تغيّرها. الأسعار في إعدادات المنصة.",
+    en: "Where each store stands with its plan: on the free period, choosing a plan, paid, near its end or closed. Open a store to give or change its plan. The prices are in Platform settings.",
+    ar: "أين يقف كل متجر من باقته: في الفترة المجانية، أو يختار باقة، أو دفع، أو اقترب موعد انتهائها، أو أُغلق. افتح المتجر لتعطيه باقة أو تغيّرها. الأسعار في إعدادات المنصة.",
   },
   "/diwan/photos": {
     en: "The product photos merchants improved with AI: the original beside the result, what each one cost, how much each store uses it, and every photo credit bought, used or returned. Under Stores you can add credits to a store or remove some, with a reason and your password. The limits, the packs and the on/off switch are in Platform settings.",

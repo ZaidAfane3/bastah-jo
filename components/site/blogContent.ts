@@ -54,7 +54,7 @@ const POSTS: Record<BlogSlug, Omit<BlogPost, "slug" | "title">> = {
   "online-store-cost-jordan": {
     topic: bi("Costs", "التكلفة"),
     date: "2027-01-01",
-    updated: "2027-01-01",
+    updated: "2027-01-02",
     coverAlt: bi("A stack of folded jeans on a white shelf", "بناطيل جينز مطوية فوق بعضها على رف أبيض"),
     summary: bi(
       "What an online store costs in Jordan: Bastah's monthly prices in JOD, what else you pay for, such as delivery, photos and ads, and how to start for less.",

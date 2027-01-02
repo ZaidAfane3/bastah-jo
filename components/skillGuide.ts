@@ -1,11 +1,14 @@
 /* The guide an AI app reads first, https://bastah.co/SKILL.md (app/SKILL.md/route.ts): what the website's "Start with your
-   agent" button points to (claudeConnect.ts AGENT_PROMPT). In English for the app, which answers in the person's own
+   agent" button points to (claudeConnect.ts AGENT_PROMPT). For any AI app. In English for the app, which answers in the person's own
    language.
-   Facts: public/llms.txt (the setup), components/plans.ts (the plans), server/connect (what the tools give). */
+   Facts: public/llms.txt (the setup), components/plans.ts (the plans), server/connect (what the tools give), aiApps.ts
+   (the steps and plans of ChatGPT and Perplexity, from their own help pages). */
 
+import { AI_APP_SETUP } from "./aiApps";
 import { MCP_ADDRESS } from "./claudeConnect";
 import { AFTER_FREE } from "./site/freeOrders";
-import { FOLLOW_ORDERS, WAYS_TO_DELIVER, WAYS_TO_PAY } from "./site/facts";
+import { FOLLOW_ORDERS, WAYS_TO_DELIVER, WAYS_TO_PAY_NOW } from "./site/facts";
+import { plansWithText } from "./plans";
 import { SITE_HOST } from "./siteAddress";
 
 const SITE = `https://${SITE_HOST}`;
@@ -19,7 +22,17 @@ export const GUIDE_TOOLS = {
   sales_report: "sales, orders and best sellers of a month, a quarter or a year.",
 } as const;
 
-const EXISTING = `Connecting lets you read the store's orders, products and reports. The store must be on Bastah's Growth or Pro plan (${SITE}/pricing).
+/* ChatGPT's or Perplexity's steps, the same as on the website: the first, "copy the address", gives it here */
+const setupOf = (app: keyof typeof AI_APP_SETUP) => {
+  const { open, plans, steps } = AI_APP_SETUP[app];
+  return `${[`Copy this address: ${MCP_ADDRESS}`, ...steps.en.slice(1)].map((s, i) => `${i + 1}. ${s}`).join("\n")}
+
+The page that opens in step 2: ${open}
+
+${plans.en}`;
+};
+
+const EXISTING = `Connecting lets you read the store's orders, products and reports. It works in Claude, ChatGPT and Perplexity: follow the steps of the app you are. In any other app, say that it cannot be connected. The store must be on a plan that has it: ${plansWithText("claudeConnect", "en")} (${SITE}/pricing).
 
 In Claude (web, desktop or phone):
 
@@ -34,13 +47,21 @@ In Claude Code:
 1. Run: claude mcp add --transport http bastah ${MCP_ADDRESS}
 2. Run /mcp, choose bastah, then sign in and press Allow on Bastah's page.
 
-Check that it works by calling store_summary. If the tools do not appear, the person may need to turn the connector on in this chat (the + button, then Connectors), or start a new one. Then go on with what the person asked for.
+In ChatGPT (tell the person these steps):
+
+${setupOf("chatgpt")}
+
+In Perplexity (tell the person these steps):
+
+${setupOf("perplexity")}
+
+Check that it works by calling store_summary. If the tools do not appear, start a new chat. In Claude, the person may need to turn the connector on in the chat first (the + button, then Connectors). Then go on with what the person asked for.
 
 The tools, all read-only:
 
 ${Object.entries(GUIDE_TOOLS).map(([name, what]) => `- ${name}: ${what}`).join("\n")}
 
-The person can disconnect at any time in Bastah: in the dashboard, "Connect Apps" («ربط التطبيقات»), then Claude.
+The person can disconnect at any time in Bastah: in the dashboard, "Connect Apps" («ربط التطبيقات»), then the app. Disconnecting one leaves the others connected.
 
 Bastah's page about it, for the person: ${SITE}/solutions/claude`;
 
@@ -52,7 +73,7 @@ description: Helps a merchant in Jordan start an online store on Bastah (بسط�
 
 # Bastah
 
-Bastah (بسطة) is an online store builder for merchants in Jordan. This guide helps you start a new store with someone, or connect the one they have.
+Bastah (بسطة) is an online store builder for merchants in Jordan. This guide is for any AI app: Claude, ChatGPT, Perplexity or another. It helps you start a new store with someone, or connect the one they have.
 
 Answer in the person's language, Arabic or English. Keep it short and use simple words.
 
@@ -71,15 +92,15 @@ You cannot create the store yourself. Explain the steps, then send the person to
 2. Follow the guided setup: store name and logo, customer service number, store link, first product, delivery and payment, store design.
 3. Open the store and share its link: ${SITE}/ followed by the name they chose.
 
-Shoppers can pay the merchant by ${WAYS_TO_PAY.en}. Delivery: ${WAYS_TO_DELIVER.en}. ${FOLLOW_ORDERS.en}. In Arabic, say: «${WAYS_TO_PAY.ar}», «${WAYS_TO_DELIVER.ar}» and «${FOLLOW_ORDERS.ar}».
+Shoppers can pay the merchant by ${WAYS_TO_PAY_NOW.en}. Delivery: ${WAYS_TO_DELIVER.en}. ${FOLLOW_ORDERS.en}. In Arabic, say: «${WAYS_TO_PAY_NOW.ar}», «${WAYS_TO_DELIVER.ar}» and «${FOLLOW_ORDERS.ar}».
 
-It is free to start. ${AFTER_FREE.en} In Arabic, say: «${AFTER_FREE.ar}» The plans are monthly, with no commission on sales: ${SITE}/pricing
+It is free to start. ${AFTER_FREE.en} In Arabic, say: «${AFTER_FREE.ar}» The plans are monthly, with no commission on sales, and a table compares them: ${SITE}/pricing
 
 The merchant pays for the plan by CliQ from the dashboard (Settings, "Your plan"), one month at a time: they send the money from their bank's app, then upload the transfer receipt and type the transfer number there. It starts once Bastah's team confirms the transfer, within 5 to 60 minutes after the request is sent. Another plan paid for while one runs starts the day after that one's last paid day. Every payment to Bastah is listed in Settings, "Payments to Bastah", with its payment number, the transfer receipt they uploaded and a payment receipt to print. If a plan isn't renewed, the store closes to customers when its last paid day ends and opens again once a payment is confirmed; nothing is deleted. A transfer sent by the last paid day keeps the store open while it is checked, and the renewed month goes on from that day. You cannot pay for them, and never ask for bank details.
 
-To see their visitors in Google Analytics, on the Growth and Pro plans: in the dashboard, "Connect Apps" («ربط التطبيقات»), then "Google Analytics". The person pastes their Measurement ID there (it starts with G-). No code is needed. Visitors in Europe and the UK are asked first, in a cookie notice.
+To see their visitors in Google Analytics, on ${plansWithText("googleAnalytics", "en")}: in the dashboard, "Connect Apps" («ربط التطبيقات»), then "Google Analytics". The person pastes their Measurement ID there (it starts with G-). No code is needed. Visitors in Europe and the UK are asked first, in a cookie notice.
 
-For ads on Facebook and Instagram, the Growth and Pro plans have Meta Pixel, an advertising tool: in the dashboard, "Connect Apps" («ربط التطبيقات»), then "Meta Pixel" («بكسل ميتا»). The person pastes their Pixel ID there. No code is needed. Visitors in Europe and the UK are asked first, in a cookie notice.
+For ads on Facebook and Instagram, use Meta Pixel, an advertising tool, on ${plansWithText("metaPixel", "en")}: in the dashboard, "Connect Apps" («ربط التطبيقات»), then "Meta Pixel" («بكسل ميتا»). The person pastes their Pixel ID there. No code is needed. Visitors in Europe and the UK are asked first, in a cookie notice.
 
 You can help them get ready: a store name, a product description in Arabic and English, or a list of what to photograph. They type it into Bastah themselves.
 
@@ -102,5 +123,6 @@ ${EXISTING}
 - Plans and prices: ${SITE}/pricing
 - Questions and answers: ${SITE}/faq
 - Privacy policy: ${SITE}/en/privacy (in Arabic: ${SITE}/privacy)
+- Usage policy (what can't be sold): ${SITE}/en/usage-policy (in Arabic: ${SITE}/usage-policy)
 - Contact: ${SITE}/contact (a form that reaches Bastah's team by email)
 `;

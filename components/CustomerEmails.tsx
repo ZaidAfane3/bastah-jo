@@ -30,7 +30,7 @@ import { whyRefused } from "./whyRefused";
 import { EmptyState } from "./dash/EmptyState";
 import { useStoreLanguage } from "./storefront/storeLanguageNow";
 import { InfoNote, marketingNotes } from "./dash/InfoNote";
-import { accent } from "./headAccent";
+import { TitleWords } from "./Stretch";
 import { dateText } from "./jordanTime";
 import { field, headChip } from "./dash/looks";
 
@@ -454,8 +454,7 @@ export function CustomerEmails() {
             {c.title}
           </span>
           <h1 className="mt-2.5 text-[32px] font-bold leading-[1.2] tracking-[-0.01em] text-dk-ink">
-            {c.head.title}
-            <span className={accent(lang)}>{c.head.accent}</span>
+            <TitleWords before={c.head.title} accent={c.head.accent} />
             <InfoNote title={marketingNotes.emails.title[lang]} text={marketingNotes.emails[lang]} />
           </h1>
           <p className="mt-1.5 max-w-[620px] text-muted">{c.head.sub}</p>

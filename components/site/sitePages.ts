@@ -7,7 +7,7 @@
 type Bi = { en: string; ar: string };
 const bi = (en: string, ar: string): Bi => ({ en, ar });
 
-/** The page about Bastah in Claude, shown as new in the header (Nav.tsx) */
+/** The page about Bastah in Claude, ChatGPT and Perplexity (Claude alone at first, and its address stayed), shown as new in the header (Nav.tsx) */
 export const CLAUDE_PAGE = "/solutions/claude";
 
 export type SitePage = { path: string; title: Bi };
@@ -42,7 +42,7 @@ export const SITE_PAGES: SitePage[] = [
   { path: "/solutions/shipping", title: bi("Shipping", "الشحن") },
   { path: "/solutions/store-design", title: bi("Store design", "تصميم المتجر") },
   { path: "/solutions/marketing", title: bi("Marketing", "التسويق") },
-  { path: CLAUDE_PAGE, title: bi("Bastah in Claude", "بسطة في كلود") },
+  { path: CLAUDE_PAGE, title: bi("Bastah in AI apps", "بسطة في مساعدك الذكي") },
   { path: "/solutions/themes", title: bi("Themes", "الثيمات") },
   { path: "/industries", title: bi("Industries", "القطاعات") },
   ...INDUSTRY_SLUGS.map((s) => ({ path: `/industries/${s}`, title: INDUSTRY_TITLES[s] })),
@@ -70,11 +70,11 @@ export function sitePageOf(pathname: string): string | null {
 }
 
 /* Bastah's other public pages with an address per language, the English one under /en like the website's: signing up and in
-   (app/(signin)), the privacy policy and the terms (components/LegalPage.tsx), and the example store address, where a visitor
+   (app/(signin)), the privacy policy and the terms (components/LegalPage.tsx), the usage policy (components/UsagePolicy.tsx), and the example store address, where a visitor
    checks a store name (components/YourStore.tsx). Their old English address, ?lang=en, is sent
    on to it for good (middleware.ts). A page added here needs its page under en/, its address in the sitemaps
    (server/sitemaps.ts) and pageLanguages in its metadata. */
-export const TWIN_PAGES = ["/signup", "/privacy", "/terms", "/your-store"];
+export const TWIN_PAGES = ["/signup", "/privacy", "/terms", "/usage-policy", "/your-store"];
 const TWINS = new Set(TWIN_PAGES);
 
 /** One of TWIN_PAGES, in either language: gives its Arabic address, or null for any other page */

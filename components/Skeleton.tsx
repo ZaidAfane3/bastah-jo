@@ -89,12 +89,12 @@ function PageSkeleton() {
       <div className="relative px-[18px] pt-[clamp(44px,6vw,88px)] min-[521px]:px-6">
         <div className="mx-auto flex max-w-[980px] flex-col items-center">
           <Bone className="h-[27px] w-[193px] !rounded-full max-sm:w-[178px] ltr:w-[251px] ltr:max-sm:w-[233px]" />
-          {/* the title: its line boxes are the real ones (1.48 em in Arabic, with the calligraphic word; 1.12 em in English) */}
+          {/* the title: its line boxes are the real ones (1.42 em in Arabic, 1.1 em in English) */}
           <div className="mt-[23px] flex w-full flex-col items-center text-[clamp(34px,4.2vw,56px)]">
-            <div className="flex h-[1.48em] w-full items-center justify-center ltr:h-[1.12em]">
+            <div className="flex h-[1.42em] w-full items-center justify-center ltr:h-[1.1em]">
               <Bar className="h-[0.78em] w-[6.8em] max-w-full ltr:w-[8.4em] ltr:max-sm:w-[9.65em] ltr:max-[363px]:w-[6.1em]" />
             </div>
-            <div className="flex h-[1.48em] w-full items-center justify-center ltr:h-[1.12em]">
+            <div className="flex h-[1.42em] w-full items-center justify-center ltr:h-[1.1em]">
               <Bar className="h-[0.78em] w-[6.8em] max-w-full ltr:w-[7.9em] ltr:max-sm:w-[5.35em] ltr:max-[363px]:w-[8.9em]" />
             </div>
           </div>
@@ -183,14 +183,14 @@ const SitePageScreen = lazy(() => import("./site/SiteSkeleton").then((m) => ({ d
 
 /** The loading screen of app/loading.tsx, by the address (it covers the addresses that have none of their own, and is
     also drawn first, for a moment, while a page's own one is on its way): the landing page and /your-store get the
-    landing page's; a website page (components/site/sitePages.ts, Arabic or /en), the privacy policy and the terms get
+    landing page's; a website page (components/site/sitePages.ts, Arabic or /en), the privacy policy, the terms and the usage policy get
     their own, with the website's header while it comes; any other page only the app's page colour, as no shape could be
     sure to match it. */
 export function RouteSkeleton() {
   const path = (usePageAddress() || "/").replace(/(.)\/+$/, "$1");
   const page = sitePageOf(path);
   if (page === "/" || path === "/your-store") return <PageSkeleton />;
-  const legal = path === "/privacy" || path === "/terms" ? path : null;
+  const legal = path === "/privacy" || path === "/terms" || path === "/usage-policy" ? path : null;
   if (page || legal) {
     return (
       <Suspense

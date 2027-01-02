@@ -281,7 +281,7 @@ function signInFirst(req: NextRequest): NextResponse | null {
   return res;
 }
 
-/* The old English address of sign-up, the privacy policy and the terms (/signup?lang=en) is their page under /en now: sent there
+/* The old English address of sign-up, the privacy policy, the terms and the usage policy (/signup?lang=en) is their page under /en now: sent there
    for good (301), with the rest of the address (?tab=login, ?next=...) */
 function toEnglishTwin(req: NextRequest): NextResponse | null {
   const { pathname: path, searchParams } = req.nextUrl;

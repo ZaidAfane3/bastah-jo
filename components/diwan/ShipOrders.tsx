@@ -227,7 +227,7 @@ function OrderCard({ o, open, onToggle, onChanged, onStale }: { o: ShipOrder; op
         }}
       >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span dir="ltr" className="rounded-lg bg-primary/10 px-2.5 py-1 font-mono text-[13px] font-bold text-primary ring-1 ring-primary/20">#{o.number}</span>
+          <span dir="ltr" className="rounded-lg bg-primary/10 px-2.5 py-1 text-[13px] font-bold tabular-nums text-primary ring-1 ring-primary/20">#{o.number}</span>
           <Badge tone={st.tone}>{t(st.en, st.ar)}</Badge>
           <SpeedBadge level={o.level} lang={lang} />
           {/* the speed's delivery fee beside its badge, as the mock-up's list has it (the details below keep it too) */}

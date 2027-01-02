@@ -9,7 +9,7 @@ PostgreSQL.
 
 ## What is in it
 
-- **Website:** the landing page, solutions, industries, pricing, blog, FAQ, about, contact, a page to check a store name (`/your-store`), privacy and terms, in Arabic (right to left,
+- **Website:** the landing page, solutions, industries, pricing, blog, FAQ, about, contact, a page to check a store name (`/your-store`), privacy, terms and usage policy, in Arabic (right to left,
   the default) and English (`/en/...`). The form on the Contact page emails the visitor's message to the support address set in
   Diwan > Platform settings, with the visitor's own address as its Reply-To; nothing is kept in the database. When the email can't go, the visitor is told so
   and keeps his words (`components/site/contact.tsx`, `/api/site-contact`, `server/siteContact.ts`).
@@ -95,22 +95,25 @@ PostgreSQL.
   `server/campaignResults.ts`.
 - **Store designer** (`/design`) and the **theme store** (`/themes`, `/themes/mine`).
 - **Public stores** at `/<store-address>`, with cart, checkout, order lookup and reviews.
-- **Plans:** Basic, Growth and Pro (`components/plans.ts`: prices, limits and the first plan with each feature, the
-  defaults of Diwan's `plans` setting). A store's plan and paid-until date are on its `shops` row and changed only from
+- **Plans:** Start, Launch and Growth («البداية»، «الانطلاقة»، «النمو»). Their ids in the code and the database are older:
+  `basic`, `growth` and `pro`. `components/plans.ts` has their names, prices, limits and the first plan with each feature, the
+  defaults of Diwan's `plans` setting. The pricing page's cards and its table, «قارن بين الباقات» / "Compare the plans"
+  (`components/site/planCompare.ts`), show Diwan's numbers and features (`server/websitePlans.ts`) and are drawn again as
+  soon as staff change them. A store's plan and paid-until date are on its `shops` row and changed only from
   Diwan; nothing is charged online. The server checks the plan where something is added, sent or read
   (`server/plans.ts`): products, picture space, campaign emails per Jordan month, automatic cart reminders, own domain,
   Instagram import, back-in-stock emails, the next-order code, the background video, how far back reports go, costs and
-  profit, busiest times, report files, Bastah in Claude, Google Analytics and Meta Pixel. A lower plan never hides or deletes what the merchant made and never stops
+  profit, busiest times, report files, Bastah in Claude, ChatGPT and Perplexity, Google Analytics and Meta Pixel. A lower plan never hides or deletes what the merchant made and never stops
   his customers ordering; it only stops him adding more.
   **A plan's end** (`server/planEnd.ts`, `server/planRenewals.ts`, until there is a payment gateway): the paid-until date is
   the last paid day. From 3 days before it (a Diwan setting) the merchant is told every day (bell and email, from 9 in the
   morning), and a pop-up tells him each time he signs in and once a day while he stays signed in
-  (`components/PlanEndPopup.tsx`). When that day ends in Jordan the store closes to customers at once, as if its merchant had
+  (`components/PlanEndPopup.tsx`: the first time after the end a calendar with its last day and the amount due, then the closed sign). When that day ends in Jordan the store closes to customers at once, as if its merchant had
   closed it; it is worked out whenever the store is read, so no job has to run and his own open or closed choice is not
   touched. A CliQ transfer he sent by that day keeps the store open until staff answer it, and a renewal confirmed after that
   day goes on from it, not from the day it was confirmed (`payOutcome`, `sentInTime`); such transfers are first in Diwan > Payments. His dashboard stays open to him,
   and a recorded payment opens the store again by itself. A plan with no paid-until date never ends.
-  **The free start** (`server/freeStart.ts`): a store with no plan has Basic's features and its first 5 customer orders free, then 3 days to
+  **The free start** (`server/freeStart.ts`): a store with no plan has Start's features and its first 5 customer orders free, then 3 days to
   choose a plan while it keeps selling, then its new customer orders pause (the store stays visible and says only
   "Orders are paused for now") until staff give it a plan. Both numbers are Diwan settings. The website, `/llms.txt`
   (`public/llms.txt`, sent by `app/api/llms`) and `/SKILL.md` show Diwan's number of free orders (`server/websitePlans.ts`). The prices, products and campaign emails on the Pricing page are Diwan's
@@ -140,14 +143,14 @@ PostgreSQL.
   each plan month, theme and pack of photo credits he paid for, and the transfers still waiting or not confirmed, with the amount, date, transfer
   number and state. One opens with its details, the transfer receipt he uploaded and, once paid, a payment receipt he can print (a receipt, not a tax invoice). Its payment
   number («P-000017», `components/paidToBastah.ts`: the payment's id) is the same in Diwan > Payments, where the search finds
-  it. When staff confirm a CliQ transfer for any of them, a pop-up tells him once (`components/PaymentAccepted.tsx`);
+  it. When staff confirm or refuse a CliQ transfer for any of them, a pop-up tells him once (`components/PaymentAccepted.tsx`);
   that it showed is kept on the server (`plan_requests.told_at`, `theme_requests.told_at`,
   `photo_credit_requests.told_at`). Credits staff add or remove by hand are no payment and are not in it.
 - **Improve photo** («حسّن الصورة», the product editor, `components/ImprovePhoto.tsx`, `server/photoAi.ts`): a merchant sends a
   product's photo to an outside AI service (OpenRouter, `server/photoModel.ts`), picks one of three styles (clean background,
   studio, real setting) and sees both side by side: Use, Try again or Cancel. His own photo never changes; Use adds the new
   one. He accepts once that he may use the photo and will check the result (the date is on `accounts`). Every photo made
-  counts, up to his plan's a month (Basic 30, Growth 75, Pro 300) and Bastah's (3,000); a failed one doesn't. Only a photo of
+  counts, up to his plan's a month (Start 30, Launch 75, Growth 300) and Bastah's (3,000); a failed one doesn't. Only a photo of
   his own store is sent, drawn again without its hidden data. **Off** until staff turn it on in Diwan > Settings (setting
   `photo_ai`: switch, model, limits, days kept) and the server has `OPENROUTER_API_KEY`. Diwan > Photos (`/diwan/photos`)
   shows every one (`photo_edits`) with what was sent, its cost and each store's use; a photo nobody used is deleted after
@@ -183,19 +186,22 @@ PostgreSQL.
   Campaigns and cart reminders carry the same one-click unsubscribe link, one list per store: whoever unsubscribes gets
   neither, and order emails still come (`server/campaigns.ts`). A shopper who turned promotional messages off in his
   account gets neither from any store.
-- **Bastah in Claude** («بسطة في Claude»): a merchant on Growth or Pro connects Claude to his store and asks about his
-  orders, products and reports. Claude only reads, through five tools at `/api/mcp`, and never gets a customer's name,
-  mobile, email, address or note. He connects and disconnects it on its page of Connect Apps (`/apps/claude`), and allows it once on `/connect`. Which
+- **Bastah in Claude, ChatGPT and Perplexity** («بسطة في Claude وChatGPT وPerplexity»): a merchant on Launch or Growth connects one or more
+  of these AI apps to his store and asks about his
+  orders, products and reports. The app only reads, through five tools at `/api/mcp`, one address for all three, and never gets a customer's name,
+  mobile, email, address or note. He connects and disconnects each on its own page of Connect Apps (`/apps/claude`, `/apps/chatgpt`, `/apps/perplexity`), and allows it once on `/connect`.
+  The apps, their exact sign-in addresses (any other is refused), and the steps and plans of ChatGPT and Perplexity: `components/aiApps.ts`. Which
   plans have it is set in Diwan's Plans card. On the website: the landing page's "Start with your agent" button
   (`components/AgentButton.tsx`, copies a prompt), a question in the FAQ and its page `/solutions/claude`
-  (`components/site/claude.tsx`, with the animated chat `ClaudeChat.tsx`: an example, not a working chat; while it "thinks", a light passes over the words beside Claude's star). `/SKILL.md` (`app/SKILL.md`, words in `components/skillGuide.ts`) is the public guide
+  (`components/site/claude.tsx`: the app's name in its title changes by itself, `AppTurn.tsx`, Claude and ChatGPT for 5 seconds and Perplexity for 3; how to
+  connect each app; and the animated chat `ClaudeChat.tsx`: an example, not a working chat; while it "thinks", a light passes over the words beside Claude's star). `/SKILL.md` (`app/SKILL.md`, words in `components/skillGuide.ts`) is the public guide
   that prompt sends an AI app to: how to start a store and how to connect one. Addresses and
   the prompt: `components/claudeConnect.ts`; the server: `server/connect`.
 - **Connect Apps** («ربط التطبيقات», `/apps`, the last row of the side menu, under Reports): a card and a page (`/apps/<app>`) for each app a store can
-  be connected to: Claude, Meta Pixel and Google Analytics. Each is set up on its own page and nowhere else. Claude's page says whether it is connected and when it was last
+  be connected to: Claude, ChatGPT, Perplexity, Meta Pixel and Google Analytics. Each is set up on its own page and nowhere else. An AI app's page says whether it is connected and when it was last
   used, and has the address, the steps and Disconnect. The list of apps:
   `components/appsList.ts`; the pages: `components/Apps.tsx`.
-- **Google Analytics** («ربط التطبيقات» / "Connect Apps" > Google Analytics, Growth and Pro): the merchant pastes
+- **Google Analytics** («ربط التطبيقات» / "Connect Apps" > Google Analytics, Launch and Growth): the merchant pastes
   his Measurement ID (`G-...`), never code, and turns it on or off (`components/googleAnalytics.ts`,
   `server/googleAnalytics.ts`, `/api/google-analytics`, `shops.ga_id` and `ga_on`). Diwan > Settings turns it off for every
   store. His public store asks visitors in Europe and the UK first, with a cookie notice (`components/storefront/consent.ts`,
@@ -209,7 +215,7 @@ PostgreSQL.
   or the shopper's account pages. Another tool adds its word to `consent.ts` and its own frame.
 - **Campaign labels in emails** (`components/emailLabels.ts`): the store links in campaign, cart reminder and back-in-stock
   emails carry utm_source, utm_medium and utm_campaign, and the visitor report counts those visits under "Email".
-- **Meta Pixel** («بكسل ميتا», Connect Apps > Meta Pixel, `/apps/meta-pixel`, Growth and Pro): the merchant saves his Pixel ID, only its digits, and can
+- **Meta Pixel** («بكسل ميتا», Connect Apps > Meta Pixel, `/apps/meta-pixel`, Launch and Growth): the merchant saves his Pixel ID, only its digits, and can
   switch it off and on (`components/metaPixel.ts`, `server/metaPixel.ts`, `/api/meta-pixel`, `shops.meta_pixel`,
   `shops.meta_pixel_on`). Diwan > Settings stops it in every store (platform setting `meta_pixel`). His public store then asks
   visitors in Europe and the UK the same way as for Google Analytics, as a choice of its own named as advertising; elsewhere it runs until he turns it off in the footer. Allowed, the store runs Meta's script, in an empty hidden frame of its own
@@ -234,7 +240,7 @@ PostgreSQL.
   sales and last visit, under the number of stores in each status, which filters the list (`components/diwan/StoresList.tsx`).
   Diwan in Claude (`/diwan/claude`, «Diwan في Claude»): a staff member connects their own Claude to Diwan and asks about stores, payments
   and tickets. It is **off** until staff turn it on in Diwan > Settings (setting `staff_claude`), and has nothing to do with the merchants'
-  Bastah in Claude: its own address `/api/diwan/mcp`, its own tables and tokens (`server/staffConnect`), neither side's tokens
+  Bastah in Claude, ChatGPT and Perplexity: its own address `/api/diwan/mcp`, its own tables and tokens (`server/staffConnect`), neither side's tokens
   known to the other. Claude only reads, through seven tools (`server/staffConnect/tools.ts`), and gets a merchant's
   name, email and mobile only when they are asked for, one store at a time and 30 an hour, as the button in Diwan. It never gets a store's customer list, the messages inside a ticket, receipts or keys. Store names and ticket
   subjects are shown as merchants wrote them: emails and phone numbers in them are hidden where they can be spotted, but a
@@ -244,6 +250,9 @@ PostgreSQL.
   (a connection whose time ended by itself gets its line at the daily clean-up, `server/endedRows.ts`).
 - **Privacy policy and terms** (`/privacy`, `/terms`, in English `/en/privacy`, `/en/terms`): an opening picture, for the privacy policy its points in short, then the whole text
   beside its contents (`components/LegalPage.tsx`, `legal.css`; the words, in both languages: `components/legalContent.ts`).
+- **Usage policy** (`/usage-policy`, in English `/en/usage-policy`): what can't be sold, what can't be done with a store or an account, and how to report a store, drawn as
+  a market stall with what stays off it set aside (`components/UsagePolicy.tsx`, `usageArt.tsx`, `usagePolicy.css`; the words:
+  `components/usagePolicyContent.ts`). It is part of the terms, which link to it and don't repeat its rules.
 - **Charts and forms:** the merchant's sales chart is a line chart drawn in plain SVG (`components/LineChart.tsx`: a smooth line
   over a soft fill, last month's in pale dashes, a day's amounts under the pointer, a name pressed in the legend, and for more than six weeks a strip
   to look at some of the days). A field with an error shakes once on every page (`components/ErrorShake.tsx`;
@@ -252,9 +261,17 @@ PostgreSQL.
 
 ## Typography
 
-Both English and Arabic use **Readex Pro** (open license, SIL OFL), loaded through `next/font/google`. The setup's
-"your store is ready" card alone uses **Alexandria** (also SIL OFL). A page asks for its font early: Readex Pro, or on a
-store's page the font that store is drawn in (`server/fontFiles.ts`, `components/PageFont.tsx`).
+The website, the dashboard and Diwan use **Thmanyah Sans** in English and Arabic (`next/font/local` in `app/bastahFont.ts`, the
+`--font-sans` variable), the purple words of a heading too. Arabic titles use its long tails (`--title-forms` in `app/globals.css`), and
+a word of a title can be stretched: the words and where each one stretches are listed in `components/Stretch.tsx`.
+
+Its five files are in `app/fonts/thmanyah/` (`thmanyahsans-Light`, `-Regular`, `-Medium`, `-Bold` and `-Black`, all `.woff2`), as they
+came from the official download (<https://thmanyah.com>). Without them the build stops. They are kept in git by the owner's decision;
+the font is Thmanyah's, not part of this repository's own code, and its licence covers it: don't copy the files elsewhere.
+
+A merchant's store never uses it: a store is in **Readex Pro** (`--font-readex`) until its merchant picks another of the open-licensed
+fonts (`fontFamily` in `components/storefront/config.ts`). Emails also stay in Readex Pro. A page asks for its font early:
+Thmanyah, or on a store's page the font that store is drawn in (`server/fontFiles.ts`, `components/PageFont.tsx`).
 
 ## Getting started
 
@@ -426,7 +443,9 @@ These are the logos and icons the prototype uses today. Remember that most of th
 | <img src="public/logos/visa.png" height="28" alt="Visa"> | Visa, payment methods | `public/logos/visa.png` |
 | <img src="public/logos/mastercard.svg" height="28" alt="Mastercard"> | Mastercard, the plan payment page | `public/logos/mastercard.svg` |
 | <img src="public/logos/applepay.png" height="28" alt="Apple Pay"> | Apple Pay, payment methods | `public/logos/applepay.png` |
-| <img src="public/landing/claude-chat/claude-star.webp" height="28" alt="Claude"> | Claude, the "Start with your agent" button, each answer in the website's chat, and Connect Apps | `public/landing/claude-chat/claude-star.webp` |
+| <img src="public/landing/claude-chat/claude-star.webp" height="28" alt="Claude"> | Claude, the "Start with your agent" button, the page about the AI apps, each answer in the website's chat, and Connect Apps | `public/landing/claude-chat/claude-star.webp` |
+| <img src="public/landing/ai-apps/chatgpt.svg" height="28" alt="ChatGPT"> | ChatGPT, the "Start with your agent" button, the page about the AI apps, Connect Apps and the Allow page (black, always on a light surface) | `public/landing/ai-apps/chatgpt.svg` |
+| <img src="public/landing/ai-apps/perplexity.svg" height="28" alt="Perplexity"> | Perplexity, in the same places | `public/landing/ai-apps/perplexity.svg` |
 | Meta | Meta Pixel, on Connect Apps | drawn in `components/Apps.tsx` |
 | Google Analytics | Google Analytics, on Connect Apps | drawn in `components/Apps.tsx` |
 | <img src="public/logos/cliq.png" height="40" alt="CliQ"> | CliQ, payment methods | `public/logos/cliq.png` (`cliq-tight.png` is the same logo without the empty space, the one the app shows) |

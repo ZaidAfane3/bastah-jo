@@ -8,7 +8,7 @@ import { homeJsonLd } from "@/components/jsonLd";
 import { SITE_DEFAULTS } from "@/components/siteContent";
 import { SKILL_GUIDE } from "@/components/skillGuide";
 import { FAQ_ITEMS } from "./faqContent";
-import { FOLLOW_ORDERS, WAYS_TO_DELIVER, WAYS_TO_PAY } from "./facts";
+import { FOLLOW_ORDERS, WAYS_TO_DELIVER, WAYS_TO_PAY, WAYS_TO_PAY_NOW } from "./facts";
 import { INDUSTRIES } from "./industriesContent";
 import { PAYMENTS, PAYMENTS_META } from "./paymentsContent";
 import { sitePageDescription } from "./pageTitles";
@@ -57,6 +57,9 @@ const WAYS: Record<string, RegExp> = {
   CliQ: /\bcliq\b|كليك/i,
   cash: /cash on delivery|(?:^|[^ا-ي])و?الدفع عند الاستلام/i,
 };
+/* read as facts (the plans' cards and table, llms.txt, SKILL.md): only the ways that work today, until Visa and Apple Pay have
+   been tried for real (facts.ts) */
+const FACTS_ONLY = /^(facts\.ts\.WAYS_TO_PAY_NOW|pricingContent\.ts\.|llms|SKILL|public\/llms|components\/skillGuide)/i;
 const waysIn = (s: string) => Object.keys(WAYS).filter((w) => WAYS[w].test(s));
 /* texts about two of the ways on purpose, not a list of what a store offers */
 const SOME_WAYS = (t: Text) =>
@@ -69,7 +72,7 @@ const SOME_WAYS = (t: Text) =>
 
 describe("paying", () => {
   it("whoever lists the ways to pay lists all four, by the same names", () => {
-    const wrong = TEXTS.filter((t) => !SOME_WAYS(t)).filter((t) => t.text.split(/(?<=[.؟?])\s|\n/).some((s) => [2, 3].includes(waysIn(s).length)));
+    const wrong = TEXTS.filter((t) => !SOME_WAYS(t) && !(FACTS_ONLY.test(t.at) && t.text.includes(WAYS_TO_PAY_NOW[t.lang]))).filter((t) => t.text.split(/(?<=[.؟?])\s|\n/).some((s) => [2, 3].includes(waysIn(s).length)));
     expect(wrong).toEqual([]);
     expect(waysIn(PAYMENTS.checkout.points.map((p) => p.en).join("\n"))).toHaveLength(4);
     expect(waysIn(PAYMENTS.checkout.points.map((p) => p.ar).join("\n"))).toHaveLength(4);
@@ -81,21 +84,25 @@ describe("the same sentence on every page", () => {
   const says = (v: unknown, lang: Lang) => textsOf(v, "").filter((t) => t.lang === lang).map((t) => t.text).join("\n");
   const jsonLd = (lang: Lang) => JSON.stringify(homeJsonLd("", lang));
   /* (the Shipping and FAQ pages' descriptions are the owner's own words: pageTitles.test.tsx) */
-  const PLACES: [string, (l: Lang) => string, { pay?: true; deliver?: true; follow?: true }][] = [
+  const PLACES: [string, (l: Lang) => string, { pay?: true | "now"; deliver?: true; follow?: true }][] = [
     ["the landing page", (l) => says(SITE_DEFAULTS, l), { pay: true, deliver: true, follow: true }],
     ["the landing page's structured data", jsonLd, { pay: true, deliver: true, follow: true }],
     ["the Payments page", (l) => says(PAYMENTS, l), { pay: true }],
     ["the Payments page's description", (l) => PAYMENTS_META.description[l], { pay: true }],
     ["the Shipping page", (l) => says(SHIPPING, l), { deliver: true, follow: true }],
-    ["the Pricing page", (l) => says(planCards(PLANS_DEFAULT), l), { pay: true, deliver: true }],
+    ["the Pricing page", (l) => says(planCards(PLANS_DEFAULT), l), { pay: "now", deliver: true }],
     ["the FAQ", (l) => says(FAQ_ITEMS, l), { pay: true, deliver: true, follow: true }],
     ...Object.entries(INDUSTRIES).map(([k, d]) => [`/industries/${k}`, (l: Lang) => says(d, l), { pay: true, deliver: true }] as (typeof PLACES)[number]),
-    ["llms.txt", () => LLMS, { pay: true, deliver: true, follow: true }],
-    ["SKILL.md", () => SKILL_GUIDE, { pay: true, deliver: true, follow: true }],
+    ["llms.txt", () => LLMS, { pay: "now", deliver: true, follow: true }],
+    ["SKILL.md", () => SKILL_GUIDE, { pay: "now", deliver: true, follow: true }],
   ];
   it.each(PLACES)("%s", (_, text, { pay, deliver, follow }) => {
     for (const l of LANGS) {
-      if (pay) expect(text(l)).toContain(WAYS_TO_PAY[l]);
+      if (pay === "now") {
+        expect(text(l)).toContain(WAYS_TO_PAY_NOW[l]);
+        expect(text(l)).not.toMatch(WAYS.Visa);
+        expect(text(l)).not.toMatch(WAYS["Apple Pay"]);
+      } else if (pay) expect(text(l)).toContain(WAYS_TO_PAY[l]);
       if (deliver) expect(text(l)).toContain(WAYS_TO_DELIVER[l]);
       if (follow) expect(text(l)).toContain(FOLLOW_ORDERS[l]);
     }

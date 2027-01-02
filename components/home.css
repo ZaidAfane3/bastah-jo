@@ -1,6 +1,6 @@
 /* Bastah's landing page: the styles of components/Nav.tsx, Hero.tsx, Sections.tsx and
    LiveCards.tsx. Every rule is inside .lp, so the dashboard, Diwan, the stores and the sign-up page look as before. The
-   fonts are the app's own (app/layout.tsx: --font-sans, --font-lp-body, --font-ruqaa, --font-lp-calli). Imported by the
+   font is the app's own (app/bastahFont.ts: --font-sans). Imported by the
    pages that show the website's header and footer (HomePage, LegalPage, YourStore). */
 /* app/globals.css loosens Arabic headings, paragraphs and list items for the app's pages ([dir=rtl] h1, p, li...); the
    landing page has its own line heights, so inside .lp they take their parent's (same weight as those rules, and later) */
@@ -34,7 +34,7 @@
   --on-brand: rgb(var(--dark));    /* text and icons on a Lavender fill */
   --good: rgb(var(--success));
   --shade: 31, 4, 51;    /* Dark as channels, for shadows: rgba(var(--shade), .18) */
-  --ease: cubic-bezier(.22, 1, .36, 1);--spring: cubic-bezier(.34, 1.56, .64, 1);--r-sm: 10px;--r: 18px;--r-lg: 28px;--wrap: 1140px;--display: var(--font-sans), system-ui, sans-serif;--body: var(--font-lp-body), var(--font-sans), system-ui, sans-serif;--shadow: 0 1px 2px rgba(var(--shade),.06), 0 12px 40px -12px rgba(var(--shade),.18);--shadow-lg: 0 2px 4px rgba(var(--shade),.06), 0 40px 80px -24px rgba(var(--shade),.28)}
+  --ease: cubic-bezier(.22, 1, .36, 1);--spring: cubic-bezier(.34, 1.56, .64, 1);--r-sm: 10px;--r: 18px;--r-lg: 28px;--wrap: 1140px;--display: var(--font-sans), system-ui, sans-serif;--body: var(--font-sans), system-ui, sans-serif;--shadow: 0 1px 2px rgba(var(--shade),.06), 0 12px 40px -12px rgba(var(--shade),.18);--shadow-lg: 0 2px 4px rgba(var(--shade),.06), 0 40px 80px -24px rgba(var(--shade),.28)}
 .lp *,.lp *:before,.lp *:after{box-sizing:border-box}
 html:has(.lp){overflow-x:hidden;-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 @media(prefers-reduced-motion:reduce){html:has(.lp){scroll-behavior:auto}}
@@ -85,26 +85,31 @@ html[dir=rtl] .lp .btn .flip{transform:scaleX(-1)}
    beside the dashboard picture on his screen without covering it (owner's picture, 1 Jan 2027). It stays there. Over the page and under the header and the phone's menu. --up: how high it stands. Only the pill takes the pointer. */
 .lp .agent-side{position:fixed;z-index:90;inset-inline-end:max(5px,env(safe-area-inset-right));--up:80px;bottom:calc(var(--up) + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:12px;max-width:calc(100vw - 32px);pointer-events:none;transition:bottom .4s var(--ease)}
 .lp .agent-side>*{pointer-events:auto}
-/* its three texts share one place, so the pill never changes size. The copy icon
-   and the check sit at its end. Not a .btn: those are text links here, this one is a pill (owner). The mouse's text only where there is a mouse: on a phone a tap goes straight to "copied". */
-.lp .agent{display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:42px;padding:0;padding-inline:8px 14px;border:1.5px solid color-mix(in srgb,var(--ink) 55%,transparent);border-radius:999px;background:color-mix(in srgb,var(--card) 56%,transparent);-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);color:var(--ink);font:600 14px/1 var(--display);white-space:nowrap;cursor:pointer;transition:background .3s var(--ease),border-color .3s var(--ease)}
+/* its three texts share one place, so the pill never changes size. Not a .btn: those are text links here, this one is a pill (owner).
+   At rest the three apps' marks, then its words; under the mouse, with the keyboard and once copied it is Bastah's own copy button
+   (CopyButton.tsx, "big"): a quiet outline on a plain ground, the glyph, then the words. The mouse's text only where there is a mouse: on
+   a phone a tap goes straight to "copied". Its width is what the picture leaves: 206px at 1515 wide, so measure it again before a word or a mark grows. */
+.lp .agent{display:inline-grid;align-items:center;max-width:100%;min-height:42px;padding:0;padding-inline:7px 9px;border:1.5px solid color-mix(in srgb,var(--ink) 55%,transparent);border-radius:999px;background:color-mix(in srgb,var(--card) 56%,transparent);-webkit-backdrop-filter:blur(10px) saturate(150%);backdrop-filter:blur(10px) saturate(150%);color:var(--ink);font:600 14px/1.5 var(--display);white-space:nowrap;cursor:pointer;transition:background .3s var(--ease),border-color .3s var(--ease)}
+.lp .agent>span{grid-area:1/1;display:flex;align-items:center;justify-content:center;gap:8px;transition:opacity .2s var(--ease),transform .3s var(--ease)}
+.lp .agent .agent__rest{justify-content:flex-start;gap:6px;font-size:12.5px}
+.lp .agent__marks{display:flex;flex:none;align-items:center;justify-content:center;gap:3px}
+.lp .agent__marks img{flex:none;width:14px;height:14px;object-fit:contain}
+.lp .agent__words{flex:1;text-align:center}
 .lp .agent__ic{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;background:var(--card);color:var(--brand-deep)}
-.lp .agent__logo{flex:none;width:25px;height:25px;object-fit:contain}
 .lp .agent svg{flex:none;width:20px;height:20px}
 .lp .agent__ic2{color:var(--brand)}
-.lp .agent__words{display:grid;flex:1;line-height:1.5;text-align:start}
-.lp .agent__words>span{grid-area:1/1;display:flex;align-items:center;justify-content:space-between;gap:10px;transition:opacity .2s var(--ease),transform .3s var(--ease)}
 .lp .agent__go,.lp .agent__done,.lp .agent[data-copy-state=copied] .agent__rest{opacity:0;transform:translateY(5px)}
 .lp .agent:focus-visible:not([data-copy-state=copied]) .agent__rest{opacity:0;transform:translateY(-5px)}
 .lp .agent:focus-visible:not([data-copy-state=copied]) .agent__go,.lp .agent[data-copy-state=copied] .agent__done{opacity:1;transform:none}
-@media(hover:hover){.lp .agent:hover{background:color-mix(in srgb,var(--card) 72%,transparent);border-color:var(--ink)}
+.lp .agent:focus-visible,.lp .agent[data-copy-state=copied]{background:var(--card);border-color:color-mix(in srgb,var(--ink) 20%,transparent)}
+@media(hover:hover){.lp .agent:hover{background:var(--soft);border-color:color-mix(in srgb,var(--ink) 20%,transparent)}
 .lp .agent:hover:not([data-copy-state=copied]) .agent__rest{opacity:0;transform:translateY(-5px)}
 .lp .agent:hover:not([data-copy-state=copied]) .agent__go{opacity:1;transform:none}}
-@media(max-width:640px){.lp .agent-side{inset-inline-end:16px;--up:clamp(96px,24vh,240px)}.lp .agent{min-height:44px;padding-inline:7px 16px}.lp .agent__logo{width:30px;height:30px}
+@media(max-width:640px){.lp .agent-side{inset-inline-end:16px;--up:clamp(96px,24vh,240px)}.lp .agent{min-height:44px;padding-inline:11px 15px}.lp .agent .agent__rest{gap:9px;font-size:14px}.lp .agent__marks{gap:5px}.lp .agent__marks img{width:18px;height:18px}
 /* at the top of the page the first section's words and buttons fill a phone down to about 600px: it waits under them, as high
    as the screen leaves room for, and rises once the page is scrolled */
 .lp:not(:has(.hdr.scrolled)) .agent-side{--up:clamp(16px,100svh - 650px,24vh)}}
-@media(prefers-reduced-motion:reduce){.lp .agent-side,.lp .agent,.lp .agent__words>span{transition:none}}
+@media(prefers-reduced-motion:reduce){.lp .agent-side,.lp .agent,.lp .agent>span{transition:none}}
 /* the prompt to copy by hand, when the browser refused */
 .lp .agent-hand{max-width:420px;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card);font-size:15px;line-height:1.6;text-align:start}
 .lp .agent-hand p{margin:0;color:var(--ink-2)}
@@ -432,23 +437,28 @@ html[dir=rtl] .lp .phero:before{inset:-40% auto auto -20%}
 .lp .form input,.lp .form textarea{width:100%;font:400 16px/1.5 var(--body);padding:14px 16px;border-radius:12px;border:1px solid rgb(var(--control));background:var(--card);color:var(--ink);min-height:50px}
 .lp .form input:focus,.lp .form textarea:focus{outline:none;border-color:var(--brand-deep);box-shadow:0 0 0 3px rgb(var(--purple-text) / .2)}
 .lp .form__done{background:rgb(var(--emerald-tint));color:var(--good);border-radius:12px;padding:14px 16px;font-size:15.5px}
-.lp .ftr{background:var(--foot);color:var(--on-night-muted);padding-top:80px;font-size:15px}
+.lp .ftr{background:var(--foot);color:var(--on-night-muted);padding-block:72px 44px;font-size:15px}
 .lp .ftr__grid{display:grid;grid-template-columns:1.4fr repeat(4,minmax(0,1fr));gap:32px}
 .lp .ftr .logo{color:var(--on-night)}
-.lp .ftr .ftr__h{font:600 15px/1.3 var(--display);color:var(--on-night);margin-bottom:14px;letter-spacing:0}
+.lp .ftr .ftr__h{font:500 24px/30px var(--display);color:var(--on-night);margin-bottom:12px;letter-spacing:0}
 .lp .ftr ul{list-style:none;padding:0;margin:0;display:grid;gap:4px}
 .lp .ftr a{color:var(--on-night-muted);text-decoration:none;display:inline-flex;min-height:36px;align-items:center}
 .lp .ftr a:hover{color:var(--on-night)}
 .lp .ftr__about p{margin-top:16px;max-width:320px}
-.lp .ftr .ftr__social{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.lp .ftr__social a,.lp .ftr__social span{display:grid;place-items:center;width:38px;height:38px;min-height:0;border-radius:10px;border:1px solid color-mix(in srgb,var(--on-night) 14%,transparent);color:var(--on-night-muted);transition:color .3s var(--ease),border-color .3s var(--ease),transform .3s var(--ease)}
+.lp .ftr .ftr__social{display:flex;flex-wrap:wrap;gap:8px}
+.lp .ftr__social a,.lp .ftr__social span{display:grid;place-items:center;width:36px;height:36px;min-height:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--on-night) 55%,transparent);color:var(--on-night);transition:border-color .3s var(--ease),transform .3s var(--ease)}
 .lp .ftr__social svg{width:18px;height:18px}
-.lp .ftr__social a:hover{color:var(--on-night);border-color:color-mix(in srgb,var(--on-night) 35%,transparent);transform:translateY(-2px)}
-.lp .ftr__base{margin-top:64px;border-top:1px solid color-mix(in srgb,var(--on-night) 12%,transparent);padding-block:24px 32px;display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between;font-size:14px}
-.lp .ftr__base a{min-height:0;color:var(--on-night-2);text-decoration:underline;text-underline-offset:3px}
-.lp .ftr__legal{display:flex;flex-wrap:wrap;gap:4px 24px}
+.lp .ftr__social a:hover{border-color:var(--on-night);transform:translateY(-2px)}
+.lp .ftr__legal{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 28px;margin:44px 0 30px;font-weight:500}
+.lp .ftr__legal a{color:var(--on-night)}
+.lp .ftr__base{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;border:1px solid rgb(var(--lavender)/.26);border-radius:24px;padding:22px 26px;font-size:14px;color:var(--on-night)}
+.lp .ftr__follow{display:flex;align-items:center;gap:14px}
+.lp .ftr__made{justify-self:end}
 @media(max-width:980px){.lp .ftr__grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.lp .ftr__about{grid-column:1 / -1}}
+.lp .ftr__about{grid-column:1 / -1}
+.lp .ftr .ftr__h{font-size:19px;line-height:26px}
+.lp .ftr__base{grid-template-columns:1fr;justify-items:center;text-align:center;gap:14px}
+.lp .ftr__made{justify-self:center}}
 html[data-rv-on] .lp [data-rv]{opacity:0;transform:translateY(28px);transition:opacity .9s var(--ease),transform .9s var(--ease)}
 html[data-rv-on] .lp [data-rv=l]{transform:translate(-36px)}
 html[data-rv-on] .lp [data-rv=r]{transform:translate(36px)}
@@ -482,10 +492,9 @@ html[data-rv-on]:not([lang=en]) .lp [data-rv=r]:has(>.h2):not(.cta,.in)>:not(.h2
 }
 .lp .theme__cap svg{width:20px;height:20px;flex:none}
 html[dir=rtl] .lp .theme__cap svg.flip{transform:scaleX(-1)}
-.lp .calli{font-family:var(--font-ruqaa),var(--display);font-weight:700;color:var(--brand-deep);letter-spacing:0;font-size:1.28em;line-height:.9}
-/* the painted words stay together on one line where there is room */
+.lp .calli{color:var(--brand-deep)}
+/* the coloured words stay together on one line where there is room */
 @media(min-width:700px){.lp .calli,.lp .calli-run{white-space:nowrap}}
-html[lang=en] .lp .calli{font-family:var(--font-lp-calli),Georgia,serif;font-style:italic;font-weight:700;font-size:1.02em;letter-spacing:-.01em}
 .lp .on-dark .calli,.lp .cta .calli{color:var(--on-night-brand)}
 .lp .eyebrow:before{content:"";width:11px;height:11px;background:currentColor;-webkit-mask:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTEyIDBsMy41IDYuNUwyMiA0bC0yLjUgNi41TDI0IDEybC00LjUgMS41TDIyIDIwbC02LjUtMi41TDEyIDI0bC0zLjUtNi41TDIgMjBsMi41LTYuNUwwIDEybDQuNS0xLjVMMiA0bDYuNSAyLjV6Ii8+PC9zdmc+Cg==") center / contain no-repeat;mask:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTEyIDBsMy41IDYuNUwyMiA0bC0yLjUgNi41TDI0IDEybC00LjUgMS41TDIyIDIwbC02LjUtMi41TDEyIDI0bC0zLjUtNi41TDIgMjBsMi41LTYuNUwwIDEybDQuNS0xLjVMMiA0bDYuNSAyLjV6Ii8+PC9zdmc+Cg==") center / contain no-repeat;flex:none}
 .lp .pattern{position:relative;isolation:isolate}
@@ -730,7 +739,7 @@ html[lang=en] .lp .h2{line-height:1.12}
 .lp .rp.is-printing .rp-dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:#fbbf24;animation:rpPing 1s cubic-bezier(0,0,.2,1) infinite}
 @keyframes rpPing{75%,100%{transform:scale(2);opacity:0}}
 .lp .rp.is-done .rp-dot{background:#34d399}
-.lp .rp-state{font:10px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#525252}
+.lp .rp-state{font:10px/1 var(--body);color:#525252}
 .lp .rp-chassis{width:100%;position:relative;display:flex;flex-direction:column;align-items:center}
 .lp .rp-body{width:100%;position:relative;z-index:20;padding:14px;border-radius:16px;background:linear-gradient(#141414,#0e0e0e,#0b0b0b);border:1px solid #1f1f1f;box-shadow:0 12px 28px rgba(0,0,0,.6);direction:ltr}
 .lp .rp.is-printing .rp-body{animation:rpShake .18s ease-in-out infinite}
@@ -740,17 +749,17 @@ html[lang=en] .lp .h2{line-height:1.12}
 .lp .rp-model{display:flex;align-items:center;gap:8px}
 .lp .rp-model span{width:20px;height:20px;border-radius:6px;background:#0e0e0e;border:1px solid #1f1f1f;display:grid;place-items:center;color:#a1a1a1}
 .lp .rp-model svg{width:12px;height:12px}
-.lp .rp-model b{font:500 11px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#fafafa;letter-spacing:-.02em}
+.lp .rp-model b{font:500 11px/1 var(--body);color:#fafafa;letter-spacing:-.02em}
 .lp .rp-led{display:flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;background:#050505;border:1px solid #1f1f1f}
 .lp .rp-led i{width:6px;height:6px;border-radius:50%;background:#444}
 .lp .rp.is-printing .rp-led i{background:#34d399;box-shadow:0 0 8px rgba(52,211,153,.8);animation:rpLed .8s infinite}
 .lp .rp.is-done .rp-led i{background:#10b981;box-shadow:0 0 5px rgba(52,211,153,.4)}
 @keyframes rpLed{0%,100%{opacity:.4;transform:scale(.9)}50%{opacity:1;transform:scale(1.1)}}
-.lp .rp-led span{font:9px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#6b6b6b;text-transform:uppercase}
+.lp .rp-led span{font:9px/1.5 var(--body);color:#6b6b6b;text-transform:uppercase}
 .lp .rp-slot{position:relative;width:100%;height:12px;border-radius:99px;background:#050505;border:1px solid #1f1f1f;overflow:hidden;box-shadow:inset 0 2px 4px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}
 .lp .rp-slot i{width:75%;height:1px;background:linear-gradient(90deg,transparent,#1f1f1f,transparent)}
 .lp .rp-out{width:100%;position:relative;z-index:10;margin-top:-6px;padding:4px 0 16px;overflow:hidden;display:flex;justify-content:center}
-.lp .rp-paper{position:relative;width:92%;padding:20px 20px 24px;border:1px solid #e2e2e0;border-radius:0 0 6px 6px;background:#f9f9f8;color:#111;box-shadow:0 15px 35px rgba(0,0,0,.4);font:10px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;text-align:start}
+.lp .rp-paper{position:relative;width:92%;padding:20px 20px 24px;border:1px solid #e2e2e0;border-radius:0 0 6px 6px;background:#f9f9f8;color:#111;box-shadow:0 15px 35px rgba(0,0,0,.4);font:10px/1.5 var(--body);text-align:start}
 [dir=rtl] .lp .rp-paper{font-family:var(--body),sans-serif;font-size:10.5px}
 .lp .rp-cut{position:absolute;left:0;right:0;height:6px;overflow:hidden;color:#f9f9f8}
 .lp .rp-cut svg{width:100%;height:6px}
@@ -783,7 +792,7 @@ html[lang=en] .lp .h2{line-height:1.12}
 .lp .rp-total b{font-size:14px}
 .lp .rp-bar{padding:12px 0 4px;display:flex;flex-direction:column;align-items:center;text-align:center}
 .lp .rp-bar svg{width:100%;max-width:200px;height:28px;opacity:.8}
-.lp .rp-bar span{margin-top:4px;font:8px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.1em;opacity:.6}
+.lp .rp-bar span{margin-top:4px;font:8px/1 var(--body);letter-spacing:.1em;opacity:.6}
 .lp .rp-msg{padding-top:8px;text-align:center;font-size:9px;opacity:.7}
 .lp .rp-msg p{margin:0;font-weight:500}
 .lp .rp-msg small{display:block;margin-top:2px;font-size:8px;opacity:.5}
@@ -904,10 +913,12 @@ html[lang=ar] .lp .rp-model b,html[lang=ar] .lp .rp-led span{font-family:var(--d
 .lp .sheet__body a.sl{min-height:48px;font-size:17px}
 .lp .sheet__body a.sl[data-new=true]{grid-column:1/-1}
 .lp .sheet__cta{position:sticky;bottom:0;display:flex;justify-content:center;gap:32px;margin:18px -18px 0;padding:8px 18px calc(8px + env(safe-area-inset-bottom));background:var(--page);border-top:1px solid var(--line)}
-/* the agent's pill: its words at the top of the page, then only its star, so it covers no text while reading. Its words
-   come back to say that the prompt was copied. */
+/* the agent's pill: its words at the top of the page, then only the three marks, two over one in a small round, so it covers no
+   text while reading. Its words come back to say that the prompt was copied. */
 .lp:has(.hdr.scrolled) .agent:not([data-copy-state=copied]){width:44px;padding-inline:0;justify-content:center}
-.lp:has(.hdr.scrolled) .agent:not([data-copy-state=copied]) .agent__words{display:none}
+.lp:has(.hdr.scrolled) .agent:not([data-copy-state=copied]) :is(.agent__words,.agent__go,.agent__done){display:none}
+.lp:has(.hdr.scrolled) .agent:not([data-copy-state=copied]) .agent__marks{flex-wrap:wrap;gap:2px 3px;width:31px}
+.lp:has(.hdr.scrolled) .agent:not([data-copy-state=copied]) .agent__marks img{width:14px;height:14px}
 /* the top of a page says its name once, in the breadcrumbs; an article's breadcrumbs leave out its title */
 .lp .phero .eyebrow--page,.lp .crumbs--topic>:last-child{display:none!important}
 .lp .crumbs{margin-bottom:14px}
@@ -924,5 +935,5 @@ html[lang=ar] .lp .rp-model b,html[lang=ar] .lp .rp-led span{font-family:var(--d
 .lp .ftr__grid{gap:24px 20px}
 .lp .ftr .ftr__h{margin-bottom:6px}
 .lp .ftr__social a,.lp .ftr__social span{width:44px;height:44px}
-.lp .ftr__base{margin-top:28px}
+.lp .ftr__legal{margin:28px 0 22px}
 }

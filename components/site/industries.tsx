@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Nav";
 import { landingPicture } from "@/components/landingPicture";
 import { Headline, IndustriesStall, plainTitle, Shot } from "@/components/Sections";
@@ -8,13 +9,15 @@ import { INDUSTRIES, INDUSTRIES_PAGE, INDUSTRY_ORDER, INDUSTRY_PAGE, type Indust
 import { PageCta, PageFaq, PageHero, PageLinks } from "./parts";
 import type { IndustrySlug } from "./sitePages";
 import { ThemeCards, type ThemePrices } from "./themeCards";
-import { INDUSTRY_THEMES } from "./themesContent";
+import { INDUSTRY_THEMES, THEMES_META, THEMES_PAGE } from "./themesContent";
+import { Stretch } from "@/components/Stretch";
 
-/* /industries (in Arabic the landing page's drawn stall is the page's title; in English the landing page's line on industries stands over the cards; then a card each) and /industries/<slug> (one industry: every theme made for it, what a
+/* /industries (in Arabic the landing page's drawn stall is the page's title, and under it the themes of the industry picked on it; in English
+   the landing page's line on industries, then a card each) and /industries/<slug> (one industry: every theme made for it, what a
    store selling it gets, a picture, its question, the other industries). Words in components/site/industriesContent.ts; styles are the landing page's
    (components/home.css: phero, inds, ind, row, ticks, frame). */
 
-/* The landing page's line icons for the industries (components/Sections.tsx industryIcons), by page */
+/* The landing page's line icons for the industries, by page */
 const icons: Record<IndustrySlug, React.ReactNode> = {
   fashion: <path d="M15 2L19.649 3.6905C20.1899 3.8872 20.6199 4.3074 20.8289 4.8437L21.9316 7.672C22.1156 8.1442 21.9173 8.6795 21.47 8.9178L19.0041 10.2315C18.6917 10.3979 18.4906 10.717 18.4752 11.0706L18.0832 20.0869C18.0367 21.1566 17.1558 22 16.0851 22L7.9149 22C6.8442 22 5.9633 21.1566 5.9168 20.0869L5.5248 11.0706C5.5094 10.717 5.3083 10.3979 4.9959 10.2315L2.53 8.9178C2.0827 8.6795 1.8844 8.1442 2.0684 7.672L3.1711 4.8437C3.3801 4.3074 3.8101 3.8872 4.351 3.6905L9 2C9 3.6569 10.3431 5 12 5C13.6569 5 15 3.6569 15 2Z" />,
   perfumes: <><path d="M15 9L19 9C20.6569 9 22 10.3431 22 12L22 19C22 20.6569 20.6569 22 19 22L15 22C13.3431 22 12 20.6569 12 19L12 12C12 10.3431 13.3431 9 15 9ZM15 9L15 4.6404C15 4.3151 15.3057 4.0764 15.6213 4.1553L18.2425 4.8106C18.6877 4.9219 19 5.3219 19 5.7808L19 9" fill="none" /><path d="M3 2C3 2.5523 2.5523 3 2 3C1.4477 3 1 2.5523 1 2C1 1.4477 1.4477 1 2 1C2.5523 1 3 1.4477 3 2ZM3 6C3 6.5523 2.5523 7 2 7C1.4477 7 1 6.5523 1 6C1 5.4477 1.4477 5 2 5C2.5523 5 3 5.4477 3 6ZM3 10C3 10.5523 2.5523 11 2 11C1.4477 11 1 10.5523 1 10C1 9.4477 1.4477 9 2 9C2.5523 9 3 9.4477 3 10ZM7 4C7 4.5523 6.5523 5 6 5C5.4477 5 5 4.5523 5 4C5 3.4477 5.4477 3 6 3C6.5523 3 7 3.4477 7 4ZM7 8C7 8.5523 6.5523 9 6 9C5.4477 9 5 8.5523 5 8C5 7.4477 5.4477 7 6 7C6.5523 7 7 7.4477 7 8ZM11 6C11 6.5523 10.5523 7 10 7C9.4477 7 9 6.5523 9 6C9 5.4477 9.4477 5 10 5C10.5523 5 11 5.4477 11 6Z" fill="currentColor" fillRule="evenodd" clipRule="evenodd" stroke="none" /></>,
@@ -32,34 +35,88 @@ const tick = (
   </Icon>
 );
 
-/** /industries: a card for every industry, each leading to its page */
+/** The themes under the stall: the themes page's own, in a new order each visit, until an industry is picked on the stall; then
+    the ones made for it, with a way to its page and a way back to them all (owner, 2 Jan 2027). No prices, as on the themes page. */
+function StallThemes({ picked, clear }: { picked: IndustrySlug | null; clear: () => void }) {
+  const lang = useSiteLang();
+  const homeLink = useHomeLink();
+  const title = useRef<HTMLHeadingElement>(null);
+  /* mixed once the page is open: the page is kept for an hour for everyone, so the server sends the list's own order */
+  const [mixed, setMixed] = useState(THEMES_PAGE.list);
+  useEffect(() => setMixed((list) => shuffled(list)), []);
+  const d = picked && INDUSTRIES[picked];
+  return (
+    <section className="sec thp-sec">
+      <div className="wrap">
+        <div className="thp-head">
+          <h2 className="h2" ref={title} tabIndex={-1} aria-live="polite">
+            {(d ? d.themesTitle : THEMES_META.title)[lang]}
+          </h2>
+          {d && (
+            <p className="thp-ways">
+              <a href={homeLink(`/industries/${picked}`)}>{d.listTitle[lang]}</a>
+              <button
+                type="button"
+                onClick={() => {
+                  clear();
+                  title.current?.focus({ preventScroll: true });
+                }}
+              >
+                {THEMES_PAGE.all[lang]}
+              </button>
+            </p>
+          )}
+        </div>
+        <div key={picked ?? "all"} className={picked ? "thp-in" : undefined}>
+          <ThemeCards ids={picked ? INDUSTRY_THEMES[picked] : mixed} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The same things in a random order, each order as likely as any other */
+export function shuffled<T>(list: readonly T[], random: () => number = Math.random): T[] {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** /industries: in Arabic the stall, where each good picks its industry, and the themes under it; in English a card for every
+    industry, each leading to its page */
 export function IndustriesPage() {
   const { s, lang } = useSite();
   const homeLink = useHomeLink();
+  const [picked, setPicked] = useState<IndustrySlug | null>(null);
   const p = INDUSTRIES_PAGE;
   return (
     <>
-      <PageHero crumbs={[{ label: p.title }]} eyebrow={p.title} title={p.headline} lead={p.description} actions={false} drawn={<IndustriesStall here />} />
-      <section className="sec" style={{ paddingTop: 0 }}>
-        <div className="wrap">
-          {lang === "en" && (
+      <PageHero crumbs={[{ label: p.title }]} eyebrow={p.title} title={p.headline} lead={p.description} actions={false} drawn={<IndustriesStall here pick={{ now: picked, set: setPicked }} />} />
+      {lang === "ar" ? (
+        <StallThemes picked={picked} clear={() => setPicked(null)} />
+      ) : (
+        <section className="sec" style={{ paddingTop: 0 }}>
+          <div className="wrap">
             <h2 className="h2" style={{ margin: "24px 0 32px" }}>
               <Headline h={s.industries.title} />
             </h2>
-          )}
-          <div className="inds inds--rows" style={{ marginTop: 0 }}>
-            {INDUSTRY_ORDER.map((slug, i) => (
-              <a key={slug} className="ind" href={homeLink(`/industries/${slug}`)} data-rv={i % 2 ? "l" : "r"}>
-                <span className="ind__ic">
-                  <Icon>{icons[slug]}</Icon>
-                </span>
-                <b>{INDUSTRIES[slug].name[lang]}</b>
-                <span>{INDUSTRIES[slug].blurb[lang]}</span>
-              </a>
-            ))}
+            <div className="inds inds--rows" style={{ marginTop: 0 }}>
+              {INDUSTRY_ORDER.map((slug, i) => (
+                <a key={slug} className="ind" href={homeLink(`/industries/${slug}`)} data-rv={i % 2 ? "l" : "r"}>
+                  <span className="ind__ic">
+                    <Icon>{icons[slug]}</Icon>
+                  </span>
+                  <b>{INDUSTRIES[slug].name[lang]}</b>
+                  <span>{INDUSTRIES[slug].blurb[lang]}</span>
+                </a>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
       <PageCta />
     </>
   );
@@ -129,7 +186,9 @@ export function IndustryPage({ slug, prices }: { slug: IndustrySlug; prices: The
       {d.question && <PageFaq items={[d.question]} open />}
       <section className="sec sec--tight">
         <div className="wrap">
-          <h2 className="h3">{INDUSTRY_PAGE.others[lang]}</h2>
+          <h2 className="h3">
+            <Stretch>{INDUSTRY_PAGE.others[lang]}</Stretch>
+          </h2>
           <div className="inds inds--rows" style={{ marginTop: 22 }}>
             {INDUSTRY_ORDER.filter((s) => s !== slug).map((s) => (
               <a key={s} className="ind" href={homeLink(`/industries/${s}`)}>

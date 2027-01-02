@@ -496,7 +496,7 @@ function TicketView({ first, embedded, onChanged }: { first: Data; embedded: boo
       <div className="mb-5 mt-2 flex flex-wrap items-start gap-3">
         {/* what it is and its number: "Ticket #1001", "Bug report #1003", "Idea #1004" */}
         <span className="mt-0.5 whitespace-nowrap rounded-xl bg-primary/10 px-3 py-1.5 text-lg font-extrabold text-primary ring-1 ring-primary/25">
-          {tk.kind === "bug" ? t("Bug report", "بلاغ خطأ") : tk.kind === "idea" ? t("Idea", "فكرة") : t("Ticket", "تذكرة")} <span dir="ltr" className="font-mono">#{tk.number}</span>
+          {tk.kind === "bug" ? t("Bug report", "بلاغ خطأ") : tk.kind === "idea" ? t("Idea", "فكرة") : t("Ticket", "تذكرة")} <span dir="ltr" className="tabular-nums">#{tk.number}</span>
         </span>
         <div className="min-w-0 flex-1 max-sm:basis-full">
           <h1 className="break-words text-2xl font-bold">{tk.subject}</h1>
