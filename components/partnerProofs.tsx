@@ -447,7 +447,7 @@ export function ProofRows({ proofs, s, onRemove, phone }: { proofs: ProofFile[];
             <p dir="ltr" className="text-start text-xs text-muted">{f.size}</p>
             <ProofStatusLine f={f} s={s} phone={phone} />
           </div>
-          <button type="button" onClick={() => onRemove(f)} className="rounded-lg px-3 py-1.5 text-sm font-semibold text-rose-600 transition hover:bg-rose-500/10">
+          <button type="button" onClick={() => onRemove(f)} className="dk-del px-3 py-1.5 text-sm font-semibold">
             {s.remove}
           </button>
         </li>

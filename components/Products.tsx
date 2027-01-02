@@ -1435,7 +1435,7 @@ export function Products() {
                     <p className="pp-hint">{p.deletedNote}</p>
                     <div className="pp-acts">
                       <button type="button" onClick={() => void restore([deletedItem.id])} className="pp-btn pp-btn--ink">{p.restore}</button>
-                      <button type="button" onClick={() => askForever([deletedItem.id])} className="pp-btn pp-btn--ghost pp-danger">{p.deleteForever}</button>
+                      <button type="button" onClick={() => askForever([deletedItem.id])} className="pp-btn pp-danger">{p.deleteForever}</button>
                     </div>
                   </div>
                 </div>

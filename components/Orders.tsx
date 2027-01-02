@@ -1711,7 +1711,7 @@ export function Orders() {
           const whyText = why === "sold" ? o.deleteSold : why === "checking" ? o.deleteChecking : why === "failed" ? o.deleteCheckFailed : "";
           return (
             <div>
-              <button type="button" onClick={() => setConfirmDelete(true)} disabled={!!why} aria-describedby={why ? "o-delete-why" : undefined} className="rounded-lg border border-rose-500/50 px-4 py-2 text-sm max-md:min-h-[44px] font-semibold text-rose-600 transition hover:bg-rose-500/10 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent">{o.delete}</button>
+              <button type="button" onClick={() => setConfirmDelete(true)} disabled={!!why} aria-describedby={why ? "o-delete-why" : undefined} className="dk-del px-4 py-2 text-sm max-md:min-h-[44px] font-semibold disabled:cursor-not-allowed disabled:opacity-40">{o.delete}</button>
               {whyText && <p id="o-delete-why" className="mt-1.5 text-xs text-muted">{whyText}</p>}
             </div>
           );

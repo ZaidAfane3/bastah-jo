@@ -93,7 +93,7 @@ export function ItemCard({ lang, name, empty, icon, force, extra, end, note, onR
         <div className="space-y-4">
           {children}
           {onRemove && (
-            <button type="button" onClick={onRemove} className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-rose-500/40 text-xs font-semibold text-rose-600 transition hover:bg-rose-500/10">
+            <button type="button" onClick={onRemove} className="flex h-9 w-full items-center justify-center gap-2 dk-del text-xs font-semibold">
               {ic.trash}
               {removeLabel ?? dc[lang].form.removeItem}
             </button>

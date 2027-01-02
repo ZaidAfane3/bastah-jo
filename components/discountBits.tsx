@@ -24,11 +24,11 @@ export const tone = {
 };
 /* a white field on a soft panel, as the mock-up's .field */
 export const field = `w-full rounded-xl border border-control bg-white px-3 py-2.5 text-sm outline-none transition focus:border-primary focus:shadow-[0_0_0_3px_rgb(var(--primary)/.2)] aria-[invalid=true]:border-dk-bad`;
-/* the mock-up's pill buttons: black (ink), outlined (ghost), pale red (bad) */
+/* the mock-up's pill buttons: black (ink), outlined (ghost), white with red words (bad: app/globals.css .dk-del) */
 const btn = "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 py-[9px] text-[13px] font-semibold transition duration-200 dk-press max-md:min-h-[44px]";
 export const btnInk = `${btn} bg-btn-ink text-white hover:bg-btn-ink-hover`;
 export const btnGhost = `${btn} border ${tone.line} bg-white text-dk-ink hover:bg-dk-soft`;
-export const btnBad = `${btn} bg-dk-bad-tint text-dk-bad hover:bg-[#f7d3cf]`;
+export const btnBad = `${btn} dk-del`;
 /* the mock-up's spring for the windows */
 export const spring = "[transition-timing-function:cubic-bezier(.34,1.56,.64,1)]";
 

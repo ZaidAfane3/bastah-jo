@@ -659,7 +659,7 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
               {info.checkedAt ? c.lastChecked(when(info.checkedAt)) : ""} {ready && info.status !== "active" && c.auto}
             </p>
             {!confirming && (
-              <button type="button" onClick={() => setConfirming(true)} className="h-10 rounded-full border border-dk-line bg-white px-4 text-[13px] font-semibold text-dk-bad transition hover:bg-dk-bad-tint/50">
+              <button type="button" onClick={() => setConfirming(true)} className="dk-del h-10 px-4 text-[13px] font-semibold">
                 {c.remove}
               </button>
             )}

@@ -729,7 +729,7 @@ html[lang=en] .sp-h2 { line-height: 1.08; letter-spacing: -.02em; }
 
 /* buttons: a round pill that lifts on hover and shrinks a little while pressed. The main one
    is Dark with white words (--dk-btn-ink, Royal on hover); ghost is white with a Line border and Dark words; good is
-   the Emerald fill with Dark words; bad is the soft red; sm is the small size. Focus rings are Purple text. */
+   the Emerald fill with Dark words; bad is white with red words; sm is the small size. Focus rings are Purple text. */
 .dk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 16px; border-radius: 999px; font: 600 13px/1.55 var(--font-sans), system-ui, sans-serif; white-space: nowrap; transition: transform .2s var(--dk-ease), scale .16s var(--dk-ease), filter .12s, background-color .25s, color .25s, box-shadow .25s, border-color .25s; cursor: pointer; border: 1px solid transparent; }
 .dk-btn:hover:not(:disabled) { transform: translateY(-1px); }
 .dk-btn:active:not(:disabled) { transform: none; }
@@ -740,7 +740,11 @@ html[lang=en] .sp-h2 { line-height: 1.08; letter-spacing: -.02em; }
 .dk-btn--ink:hover:not(:disabled) { background: rgb(var(--dk-btn-ink-hover)); }
 .dk-btn--ghost { border-color: rgb(var(--divider)); background: #fff; color: rgb(var(--dk-ink)); }
 .dk-btn--good { background: rgb(var(--emerald)); color: rgb(var(--dk-ink)); }
-.dk-btn--bad { background: rgb(var(--dk-bad-tint)); color: rgb(var(--dk-bad)); }
+/* deleting and removing (owner, 2 Jan 2027): white, red words, 12px corners, a thin Silver line and a soft shadow. One look for every
+   such button: .dk-btn--bad here, .pp-btn.pp-danger and .pp-mini.bad on Products, and .dk-del on a button that sets only its own size. */
+.dk-btn--bad, .dk-del, .pp-btn.pp-danger, .pp-mini.bad { border: 1px solid rgb(var(--silver)); border-radius: 12px; background: #fff; color: rgb(var(--dk-bad)); box-shadow: 0 3px 14px rgb(var(--dark) / .07); }
+.dk-del { transition: transform .2s var(--dk-ease), scale .16s var(--dk-ease), background-color .25s, border-color .25s, box-shadow .25s; }
+.dk-btn--bad:hover:not(:disabled), .dk-del:hover:not(:disabled), .pp-btn.pp-danger:hover:not(:disabled), .pp-mini.bad:hover:not(:disabled) { border-color: rgb(var(--dk-bad) / .45); background: rgb(var(--dk-bad-tint)); }
 /* the Lavender-outline pill of a row's second action («إغلاق التذكرة», «إعادة فتح»): Purple text words */
 .dk-btn--line { border-color: rgb(var(--brand)); background: #fff; color: rgb(var(--brand-deep)); }
 .dk-btn--line:hover:not(:disabled) { background: rgb(var(--dk-tint)); }

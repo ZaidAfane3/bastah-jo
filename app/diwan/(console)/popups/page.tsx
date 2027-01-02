@@ -316,7 +316,7 @@ function PopupRow({ r, shops, past, ring = "", onEdit, onCopy, beforeDelete, onD
             {POPUP_NEXT[r.status].map((to) => (
               <Btn key={to} kind={to === "live" ? "primary" : "ghost"} disabled={busy} onClick={() => setAsking(to)}>{moveWord(to)}</Btn>
             ))}
-            {r.status === "draft" && <Btn kind="ghost" className="!text-red-600" onClick={() => setAsking("delete")}>{t("Delete", "حذف")}</Btn>}
+            {r.status === "draft" && <Btn kind="danger" onClick={() => setAsking("delete")}>{t("Delete", "حذف")}</Btn>}
           </>
         )}
         {err && <p role="alert" className="text-sm font-semibold text-red-600">{err}</p>}

@@ -698,7 +698,7 @@ export function ElementForm({ lang, section, home, focusField, nonce, onBack, on
         {asking ? (
           <DeleteAsk lang={lang} boxRef={askBox} name={t.elements[s.type]} onYes={onDelete} onNo={() => setAsking(false)} />
         ) : (
-          <button type="button" onClick={() => setAsking(true)} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-rose-500/50 text-sm font-semibold text-rose-600 transition hover:bg-rose-500/10">
+          <button type="button" onClick={() => setAsking(true)} className="flex h-11 w-full items-center justify-center gap-2 dk-del text-sm font-semibold">
             {ic.trash}
             {/* the whole block, not one of its items (designer notes: a red «حذف» under «إزالة هذا البنر») */}
             {lang === "ar" ? `حذف «${t.elements[s.type]}» كاملًا` : `Delete the whole “${t.elements[s.type]}” block`}

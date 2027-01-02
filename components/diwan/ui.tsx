@@ -411,7 +411,7 @@ export function Badge({ tone = "grey", children }: { tone?: Tone; children: Reac
 }
 
 /* Diwan's buttons are the mock-up's pills (the shared .dk-btn): the main action black, the second white with
-   a thin line, a removal or decline pale red, an approval green. They lift 1px on hover and shrink while pressed. */
+   a thin line, a removal or decline white with red words, an approval green. They lift 1px on hover and shrink while pressed. */
 type BtnKind = "primary" | "ghost" | "danger" | "good";
 const btnClass = (kind: BtnKind, className: string) =>
   dkBtn(kind === "primary" ? "ink" : kind === "danger" ? "bad" : kind === "good" ? "good" : "ghost", "md", className);

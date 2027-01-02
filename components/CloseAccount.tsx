@@ -24,13 +24,13 @@ import { thumbArea } from "./touchArea";
    Support like any other ticket. When the app can close an account by itself, this is the place to change.
    Before it goes (owner, 15 Dec 2026): a reason, chosen from a short list (components/closeReasons.ts) with an optional
    note, and a 6-digit code emailed to the account's address (server/emailVerify.ts, purpose "close"); the server checks
-   both. While a request is open the button is hidden and the page points to its ticket instead. The button is red, like
-   log out.
+   both. While a request is open the button is hidden and the page points to its ticket instead. The button has red words,
+   like every delete button.
    Signed in only: the tour shows it switched off, and signed out there is no account to close. */
 
 const card = "rounded-2xl bg-card p-5 shadow-sm ring-1 ring-fg/10 sm:p-7";
-/* red like log out (LogOut.tsx), in the settings page's button size */
-const red = "h-11 rounded-xl border border-rose-500/50 px-5 text-sm font-semibold text-rose-600 transition hover:bg-rose-500/10";
+/* the look of every delete button (app/globals.css .dk-del), in the settings page's button size */
+const red = "dk-del h-11 px-5 text-sm font-semibold";
 const ghost = "h-11 rounded-xl border border-fg/20 px-5 text-sm font-semibold transition hover:bg-soft";
 const sendCls = "inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-rose-600 px-5 text-sm font-semibold text-white transition hover:bg-rose-700";
 const link = `text-sm font-semibold text-primary underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-muted disabled:no-underline ${thumbArea}`;

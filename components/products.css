@@ -106,8 +106,6 @@
 .pp-ib.spin svg { animation: ppspin 0.7s var(--ease); }
 .pp-mini { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--white); border-radius: 999px; padding: 6px 12px; font: 600 12px/1 var(--display); color: rgb(var(--dark)); cursor: pointer; transition: all 0.2s var(--ease); }
 .pp-mini:hover { border-color: var(--ink-2); }
-.pp-mini.bad { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
-.pp-mini.bad:hover { background: var(--bad-tint); }
 .pp-mini svg { width: 16px; height: 16px; }
 /* «تحديد» at the end of the filter row */
 .pp-selbtn { margin-inline-start: auto; min-height: 36px; padding-inline: 14px; }
@@ -264,7 +262,6 @@ html[dir="ltr"] .pp-back svg { transform: scaleX(-1); }
 .pp-foot.dirty .pp-save::after { content: ""; position: absolute; top: 2px; inset-inline-end: 2px; width: 9px; height: 9px; border-radius: 50%; background: rgb(var(--lavender)); border: 2px solid var(--white); animation: ppin 0.3s var(--ease); }
 .pp-danger { color: var(--bad) !important; }
 .pp-ib.pp-danger:hover { border-color: var(--bad); background: var(--bad-tint); }
-.pp-btn.pp-danger { border-color: color-mix(in srgb, var(--bad) 35%, transparent); }
 /* a deleted product */
 .pp-delcard { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 20px; align-items: center; border-radius: var(--r-lg); padding: 22px; }
 .pp-delpic { width: 120px; height: 120px; border-radius: 18px; overflow: hidden; background: rgb(var(--neutral)); filter: grayscale(1); opacity: 0.7; }

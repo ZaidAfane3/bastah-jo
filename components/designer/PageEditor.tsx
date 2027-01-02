@@ -108,7 +108,7 @@ export function PageEditor({ lang, textLang: tl = lang, id, version, links, onBa
                 </div>
               </div>
             ) : (
-              <button type="button" disabled={locked} onClick={() => setAsking(true)} className="flex h-11 w-full items-center justify-center rounded-xl border border-rose-500/50 text-sm font-semibold text-rose-600 transition hover:bg-rose-500/10 disabled:opacity-40">{w.delete}</button>
+              <button type="button" disabled={locked} onClick={() => setAsking(true)} className="flex h-11 w-full items-center justify-center dk-del text-sm font-semibold disabled:opacity-40">{w.delete}</button>
             )}
           </div>
         </div>

@@ -174,7 +174,7 @@ export function CampaignResults() {
                       ) : (
                         <>
                           <button type="button" onClick={() => setLinksOf(x)} aria-label={`${c.links}: ${x.name}`} className="h-10 rounded-full border border-fg/20 px-5 text-sm font-semibold hover:bg-soft">{c.links}</button>
-                          <button type="button" onClick={() => { askedAt.current = Date.now(); setAsking(x.id); setDelFailed(""); }} disabled={live === false} title={live === false ? demoOffText(lang) : undefined} aria-label={`${c.del}: ${x.name}`} className={`h-10 rounded-full px-4 text-sm font-bold text-rose-600 transition hover:bg-rose-600/10 ${demoOff}`}>{c.del}</button>
+                          <button type="button" onClick={() => { askedAt.current = Date.now(); setAsking(x.id); setDelFailed(""); }} disabled={live === false} title={live === false ? demoOffText(lang) : undefined} aria-label={`${c.del}: ${x.name}`} className={`dk-del h-10 px-4 text-sm font-bold ${demoOff}`}>{c.del}</button>
                         </>
                       )}
                     </div>

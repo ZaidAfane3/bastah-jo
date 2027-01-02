@@ -948,7 +948,7 @@ export function Support() {
                   setLeaveAsk(null);
                   then();
                 }}
-                className="h-11 flex-1 whitespace-nowrap rounded-xl border border-rose-500/50 px-4 text-sm font-semibold text-rose-600 transition hover:bg-rose-500/10"
+                className="dk-del h-11 flex-1 whitespace-nowrap px-4 text-sm font-semibold"
               >
                 {dw.discard}
               </button>
@@ -966,7 +966,7 @@ export function Support() {
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <button ref={keepRef} type="button" onClick={() => setDeleteAsk(null)} className="h-11 flex-1 rounded-xl bg-ink px-6 text-sm font-semibold text-onink transition hover:bg-deep">{dw.deleteKeep}</button>
-              <button type="button" onClick={() => deleteDraft(deleteAsk)} className="h-11 flex-1 rounded-xl border border-rose-500/50 px-6 text-sm font-semibold text-rose-600 transition hover:bg-rose-500/10">{dw.deleteYes}</button>
+              <button type="button" onClick={() => deleteDraft(deleteAsk)} className="dk-del h-11 flex-1 px-6 text-sm font-semibold">{dw.deleteYes}</button>
             </div>
           </div>
         </div>

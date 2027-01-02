@@ -212,7 +212,7 @@ export default function AnnouncementsPage() {
                           <Btn kind="ghost" onClick={() => askUnsaved(() => edit(r, d.shops))}>{t("Edit", "تعديل")}</Btn>
                           {r.status !== "ended" && r.status !== "draft" && <Btn kind="ghost" onClick={() => void end(r)}>{t("End now", "إنهاء الآن")}</Btn>}
                           {/* quiet like Delete on Pop-ups and Pages: it asks before deleting, so it needn't be the loudest button */}
-                          <Btn kind="ghost" className="!text-red-600" onClick={() => void remove(r)}>{t("Delete", "حذف")}</Btn>
+                          <Btn kind="danger" onClick={() => void remove(r)}>{t("Delete", "حذف")}</Btn>
                         </div>
                       </article>
                     ))}
@@ -241,7 +241,7 @@ export default function AnnouncementsPage() {
                         />
                         <Btn kind="ghost" onClick={() => askUnsaved(() => copy(r, shops))}>{t("Copy into a new one", "نسخه إلى إعلان جديد")}</Btn>
                         {/* the history stays unless someone deletes one on purpose, from here (it asks first) */}
-                        <Btn kind="ghost" className="ms-auto !text-red-600" onClick={() => void remove(r)}>{t("Delete", "حذف")}</Btn>
+                        <Btn kind="danger" className="ms-auto" onClick={() => void remove(r)}>{t("Delete", "حذف")}</Btn>
                       </div>
                     </article>
                   ))}

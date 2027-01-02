@@ -548,7 +548,7 @@ function CampaignCard({ x, i, c, lang, busy, asking, deleting, delFailed, tour, 
               {draft ? c.edit : c.view}
             </button>
             {draft && (
-              <button type="button" onClick={onAsk} disabled={tour} title={tour ? demoOffText(lang) : undefined} aria-label={`${c.del}: ${title}`} className={`h-10 rounded-full px-4 text-sm font-bold text-rose-600 transition hover:bg-rose-600/10 ${demoOff}`}>
+              <button type="button" onClick={onAsk} disabled={tour} title={tour ? demoOffText(lang) : undefined} aria-label={`${c.del}: ${title}`} className={`dk-del h-10 px-4 text-sm font-bold ${demoOff}`}>
                 {c.del}
               </button>
             )}

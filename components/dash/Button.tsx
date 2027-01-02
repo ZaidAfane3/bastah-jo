@@ -8,7 +8,8 @@ import { forwardRef } from "react";
     - ink: the Dark main button («+ تذكرة جديدة», «إنشاء التذكرة», «فتح»)
     - ghost: white with a thin line («إلغاء»)
     - line: the Lavender-outline pill of a row's second action («إغلاق التذكرة», «إعادة فتح»)
-    - good / bad: green, soft red
+    - good: green
+    - bad: deleting and removing, white with red words and 12px corners (a button that isn't a dk-btn wears `dk-del`)
     size: md (9×16), sm (6×12), row (34px tall, for table rows).
     Save buttons that send to the server stay StatefulButton (components/StatefulButton.tsx); give it
     `className={dkBtn("ink")}` to draw it the same way. */

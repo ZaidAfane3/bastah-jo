@@ -844,7 +844,7 @@ export function Editor({
                       <button type="button" autoFocus onClick={() => setAsking(false)} className="h-8 max-md:h-[44px] max-md:px-4 rounded-full border border-dk-line px-3 text-xs font-semibold text-fg">{c.cancel}</button>
                     </motion.div>
                   ) : (
-                    <motion.button key="del" type="button" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setAsking(true)} className="mt-1.5 h-10 basis-full rounded-full border border-dk-bad/45 px-4 text-[12.5px] font-semibold text-dk-bad transition hover:bg-dk-bad-tint">
+                    <motion.button key="del" type="button" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setAsking(true)} className="mt-1.5 dk-del h-10 basis-full px-4 text-[12.5px] font-semibold">
                       {c.delete}
                     </motion.button>
                   ))}

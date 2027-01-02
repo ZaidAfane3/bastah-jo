@@ -505,7 +505,7 @@ export function MyThemes() {
                               </button>
                             )}
                             {(kind === "saved" || kind === "dup") && (
-                              <button type="button" onClick={() => { setNote(""); setAsking({ id: t.id, kind: "delete" }); }} className={`${smallAct} !text-dk-bad hover:!bg-dk-bad-tint`}>
+                              <button type="button" onClick={() => { setNote(""); setAsking({ id: t.id, kind: "delete" }); }} className={`${smallAct} dk-del`}>
                                 <TwoTone name="trash" size={20} />
                                 {w.delete}
                               </button>

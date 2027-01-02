@@ -421,7 +421,7 @@ export function CustomerEmails() {
                               {busy === k ? c.notifying : c.notify}
                             </button>
                             )}
-                            <button type="button" disabled={!!busy} onClick={() => setAsking(k)} className="h-9 rounded-lg px-3 text-xs font-semibold text-rose-600 transition hover:bg-rose-600/10 disabled:opacity-50">{c.clear}</button>
+                            <button type="button" disabled={!!busy} onClick={() => setAsking(k)} className="dk-del h-9 px-3 text-xs font-semibold disabled:opacity-50">{c.clear}</button>
                           </span>
                         ))}
                       {/* all of this row's people are in a batch being sent: nothing for a press to do until it settles */}
