@@ -4,7 +4,7 @@ import { jordanMobile } from "@/components/phone";
 import { cartSteps, CART_AUTO_DEFAULT, checkCartAuto, cleanCartText, fitCartAuto, laterHours, type CartAuto, type CartAutoProblem } from "@/components/cartReminderRules";
 import { CART_REMINDER_LIMITS } from "@/components/diwan/platformSettings";
 import { cleanCoupon, couponDates, nextOrderEnded, parseList, type Coupon } from "@/components/records";
-import { cleanText } from "@/components/safe";
+import { cleanText, personName } from "@/components/safe";
 import { cleanSetup } from "@/components/safeAccount";
 import { maskEmail } from "@/components/safeEmail";
 import { colourIdOf, linesNow, ORDER_LIMITS, priceCart, productId, sameLines, sizeName, visitorEmail, type Sellable } from "@/components/safeOrder";
@@ -204,7 +204,7 @@ export async function saveStoreCart(
   const email = keepEmail ? "" : visitorEmail(body.email);
   const mobile = keepPhone ? "" : jordanMobile(typeof body.phone === "string" ? body.phone.trim() : "");
   const phone = mobile ? `+962${mobile}` : "";
-  const name = cleanText(body.name, ORDER_LIMITS.name).replace(/\s+/g, " ").trim();
+  const name = personName(cleanText(body.name, ORDER_LIMITS.name).replace(/\s+/g, " ").trim());
   /* left out (an older page): the cart keeps the city it has */
   const keepCity = body.city === undefined || body.city === null;
   const city = keepCity ? "" : cleanText(body.city, CITY_MAX).replace(/\s+/g, " ").trim();

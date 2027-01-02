@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { SETTING_DEFAULTS } from "@/components/diwan/platformSettings";
 import { langOr } from "@/components/langs";
 import { CONTACT_HUMAN_MS, CONTACT_LIMITS } from "@/components/limits";
-import { cleanLine, cleanLines } from "@/components/safe";
+import { cleanLine, cleanLines, personName } from "@/components/safe";
 import { visitorEmail } from "@/components/safeOrder";
 import { emailOn, sendEmail } from "./email";
 import { siteContactEmail } from "./emailWords";
@@ -19,7 +19,7 @@ export type SiteMessage = { name: string; email: string; message: string; lang: 
 /** What a visitor sent, read and cleaned: the message, the boxes to correct, or "trap": a script filled the hidden box, or
     sent the form sooner than a person could */
 export function readSiteMessage(body: Record<string, unknown>): { message: SiteMessage } | { bad: string[] } | "trap" {
-  const name = cleanLine(body.name, CONTACT_LIMITS.name);
+  const name = personName(cleanLine(body.name, CONTACT_LIMITS.name));
   const email = visitorEmail(body.email);
   const message = cleanLines(body.message, CONTACT_LIMITS.message);
   const bad = [...(name ? [] : ["name"]), ...(email ? [] : ["email"]), ...(message ? [] : ["message"])];

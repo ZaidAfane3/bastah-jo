@@ -1,4 +1,4 @@
-import { cleanLine, emailOf, isWeakPassword, PASSWORD, visibleLength } from "../safe";
+import { cleanLine, emailOf, isWeakPassword, PASSWORD, personName, visibleLength } from "../safe";
 
 /* The rules for a staff member's details, shared by the sign-in page, the staff page and their routes. Staff passwords are
    longer than merchants' (they open every shop). */
@@ -20,7 +20,7 @@ export function staffPasswordProblem(p: unknown): "short" | "long" | "blank" | "
 
 /** A staff member's name and email as saved, or null when either can't be used */
 export function cleanStaff(v: { name?: unknown; email?: unknown }): { name: string; email: string } | null {
-  const name = cleanLine(v.name, STAFF_NAME_MAX);
+  const name = personName(cleanLine(v.name, STAFF_NAME_MAX));
   const email = emailOf(v.email);
   return visibleLength(name) >= 2 && email ? { name, email } : null;
 }

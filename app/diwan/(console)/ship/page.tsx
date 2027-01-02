@@ -15,6 +15,7 @@ import { useSaveState, type SaveState } from "@/components/saveState";
 import { ShipSkeleton } from "@/components/diwan/skeletons";
 import { cityName, useUrlParam } from "@/components/diwan/shopBits";
 import { ShipOrders } from "@/components/diwan/ShipOrders";
+import { SearchIcon } from "@/components/diwan/SearchIcon";
 import { typedText, useListScroll, useListState } from "@/components/diwan/useListState";
 import { latin } from "@/components/digits";
 import { typedMoney } from "@/components/records";
@@ -941,7 +942,9 @@ function Stores({ total }: { total: number }) {
         </div>
         {/* no store delivers with Bastah Ship at all: no search until there is one (owner, 16 Dec 2026) */}
         {!(total === 0 && !typed && !q) && (
-          <input type="search" aria-label={t("Search stores", "ابحث في المتاجر")} placeholder={t("Search stores", "ابحث في المتاجر")} className={`${field} w-full sm:w-72`} value={typed} onChange={(x) => setTyped(x.target.value)} />
+          <div className="ms-auto flex justify-end max-sm:w-full">
+            <SearchIcon label={t("Search stores", "ابحث في المتاجر")} placeholder={t("Search stores", "ابحث في المتاجر")} value={typed} onChange={setTyped} />
+          </div>
         )}
       </div>
       {s.error ? (

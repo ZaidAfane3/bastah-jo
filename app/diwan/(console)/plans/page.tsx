@@ -6,6 +6,7 @@ import { PLAN_STATES, type FreeStart, type PlanId, type PlanState, type Renewal 
 import { PLAN_STATE_WORDS, timeLeftText } from "@/components/diwan/planBits";
 import { ShopAndOwner } from "@/components/diwan/shopBits";
 import { PlansBarSkeleton, PlansSkeleton } from "@/components/diwan/skeletons";
+import { SearchIcon } from "@/components/diwan/SearchIcon";
 import { ListTop, Accent, Badge, chip, DataTable, ListBar, Loaded, LoadMore, PageHead, td, useFmt, useMore, useT, type Tone } from "@/components/diwan/ui";
 import { oneOf, useListScroll, useListState } from "@/components/diwan/useListState";
 import { SEARCH_BOX_MAX } from "@/components/limits";
@@ -65,14 +66,13 @@ export default function PlansPage() {
           </button>
         ))}
         filters={
-          <input
-            type="search"
-            maxLength={SEARCH_BOX_MAX}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
+          <SearchIcon
+            label={t("Search stores", "البحث في المتاجر")}
             placeholder={t("Store or its number", "المتجر أو رقمه")}
-            aria-label={t("Search stores", "البحث في المتاجر")}
-            className="w-full rounded-xl border border-control bg-white px-3 py-2 text-sm sm:w-56"
+            value={q}
+            onChange={setQ}
+            maxLength={SEARCH_BOX_MAX}
+            room="sm:w-64"
           />
         }
       />

@@ -5,6 +5,7 @@ import { countNum } from "@/components/arCount";
 import { DkIcon } from "@/components/dash/Icon";
 import { CreditsChange } from "@/components/diwan/CreditsChange";
 import { FilterBar } from "@/components/diwan/Filters";
+import { NoteFold } from "@/components/diwan/NoteFold";
 import { PhotoFiguresSkeleton, PhotosSkeleton } from "@/components/diwan/skeletons";
 import { ShopAndOwner, ShopOnly, useUrlParam } from "@/components/diwan/shopBits";
 import { Badge, Btn, card, chip, DataTable, Empty, field, Figures, Loaded, LoadMore, PageHead, td, useApi, useFmt, useMore, useT, type Tone } from "@/components/diwan/ui";
@@ -238,10 +239,9 @@ function PhotoCard({ r }: { r: PhotoRow }) {
           {line(t("Model", "النموذج"), <bdi dir="ltr">{r.model}</bdi>)}
           {r.problem && line(t("Error", "الخطأ"), <bdi dir="ltr" className="text-dk-bad">{r.problem}</bdi>)}
         </dl>
-        <details className="mt-3">
-          <summary className="cursor-pointer text-xs font-semibold text-primary">{t("What was sent to the model", "ما أُرسل إلى النموذج")}</summary>
-          <p dir="ltr" className="mt-2 whitespace-pre-wrap rounded-xl bg-dk-soft p-3 text-left text-xs leading-relaxed">{r.prompt}</p>
-        </details>
+        <NoteFold className="mt-1" title={t("What was sent to the model", "ما أُرسل إلى النموذج")}>
+          <p dir="ltr" className="whitespace-pre-wrap rounded-xl bg-dk-soft p-3 text-left text-xs leading-relaxed">{r.prompt}</p>
+        </NoteFold>
       </div>
     </li>
   );
