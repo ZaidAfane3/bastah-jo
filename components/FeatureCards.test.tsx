@@ -10,26 +10,19 @@ const css = readFileSync("components/featureCards.css", "utf8");
 const f = SITE_DEFAULTS.features;
 const card = (kind: string) => f.items.find((x) => x.kind === kind)!;
 
-it("has eight cards, each once, in the order the grid is laid out for", () => {
-  expect(f.items.map((x) => x.kind)).toEqual(["design", "ai", "orders", "payments", "reports", "invoices", "shipping", "marketing"]);
-  for (const x of f.items) expect(x.title.ar && x.title.en && (x.kind === "payments" || (x.body.ar && x.body.en)), x.kind).toBeTruthy();
+it("has five cards, each once, in the order the grid is laid out for", () => {
+  expect(f.items.map((x) => x.kind)).toEqual(["design", "ai", "shipping", "invoices", "reports"]);
+  for (const x of f.items) expect(x.title.ar && x.title.en && x.body.ar && x.body.en, x.kind).toBeTruthy();
 });
 
 it("has its pictures", () => {
   for (const w of [360, 720, 1044]) for (const ext of ["avif", "webp"]) expect(existsSync(`public/landing/cards/map-${w}.${ext}`)).toBe(true);
-  for (const p of ["hoodie-sage", "trousers-denim", "cap-sun"]) {
-    expect(code).toContain(`"${p}"`);
-    expect(existsSync(`public/landing/cards/${p}.webp`)).toBe(true);
-  }
   for (const w of [300, 500, 700]) expect(existsSync(`public/landing/shots/store-lamma-m-${w}.avif`)).toBe(true);
 });
 
-it("says what is true: AI only reads; the payments card's logos have names; the ways to deliver are the shared words", () => {
+it("says what is true: AI only reads; the ways to deliver are the shared words", () => {
   expect(card("ai").body.en).toMatch(/only reads, and changes nothing/);
   expect(card("ai").body.ar).toMatch(/يقرأ فقط، ولا يغيّر شيئًا/);
-  /* no line under the payments heading: the logos say it, to screen readers too */
-  for (const l of SITE_DEFAULTS.payments.logos) expect(l.name.ar && l.name.en).toBeTruthy();
-  expect(code).toContain("alt={l.name}");
   expect(card("shipping").body.ar).toContain(WAYS_TO_DELIVER.ar);
   expect(JSON.stringify(f)).not.toMatch(/live track|track your driver|تتبع مباشر|تتبّع مباشر/i);
 });

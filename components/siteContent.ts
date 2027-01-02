@@ -29,7 +29,7 @@ export const withSupport = (href: string, mailto: string) => (href === SUPPORT_E
 export type MenuIcon = "card" | "truck" | "brush" | "megaphone" | "help" | "book" | "building" | "mail";
 export type IndustryIcon = "fashion" | "perfume" | "jewelry" | "digital" | "electronics" | "beauty" | "home";
 /** The feature cards; each kind has its own picture (FeatureCards.tsx) */
-export type FeatureKind = "design" | "ai" | "orders" | "payments" | "reports" | "invoices" | "shipping" | "marketing";
+export type FeatureKind = "design" | "ai" | "shipping" | "invoices" | "reports";
 /** Bastah's commercial registration number: written once here, used by the hero's note and the footer and legal line */
 const REGISTRATION_NUMBER = "016703";
 
@@ -99,7 +99,6 @@ export type SiteContent = {
     /* the words inside the cards' pictures, all examples */
     chat: { ask: Bi; answer: Bi }[];
     map: { from: Bi; to: Bi };
-    offers: { coupon: Bi; couponFor: Bi; cart: Bi; cartHas: Bi; reminded: Bi; free: Bi; freeFrom: Bi };
     /** the line under the cards, and its link */
     start: Bi;
     startLink: SiteLink;
@@ -280,26 +279,11 @@ export const SITE_DEFAULTS: SiteContent = {
         alt: none,
       },
       {
-        kind: "orders",
-        title: bi("Every order on one board", "كل طلباتك في لوحة واحدة"),
-        body: bi("From the moment it is placed to the customer’s door.", "من لحظة الطلب حتى باب العميل."),
-        href: "",
-        alt: bi("The orders page in Bastah", "صفحة إدارة الطلبات في بسطة"),
-      },
-      {
-        kind: "payments",
-        title: bi("Paid the way they like", "يدفع عميلك كما يحب"),
-        /* the logos on the card say how (owner, 2 Jan 2027) */
-        body: none,
-        href: "/solutions/payments",
+        kind: "shipping",
+        title: bi("Shipping", "الشحن"),
+        body: sentence(WAYS_TO_DELIVER),
+        href: "/solutions/shipping",
         alt: none,
-      },
-      {
-        kind: "reports",
-        title: bi("Clear reports", "تقارير واضحة"),
-        body: bi("Sales, orders, customers, visitors and inventory, easy to read at a glance.", "المبيعات والطلبات والعملاء والزوار والمخزون، في تقارير تفهمها من أول نظرة."),
-        href: "",
-        alt: bi("The store performance page in Bastah", "صفحة أداء المتجر في بسطة"),
       },
       {
         kind: "invoices",
@@ -309,18 +293,11 @@ export const SITE_DEFAULTS: SiteContent = {
         alt: none,
       },
       {
-        kind: "shipping",
-        title: bi("Shipping", "الشحن"),
-        body: sentence(WAYS_TO_DELIVER),
-        href: "/solutions/shipping",
-        alt: none,
-      },
-      {
-        kind: "marketing",
-        title: bi("Marketing", "التسويق"),
-        body: bi("Coupons and offers, and abandoned cart recovery.", "كوبونات وعروض، واسترجاع السلات المتروكة."),
-        href: "/solutions/marketing",
-        alt: none,
+        kind: "reports",
+        title: bi("Clear reports", "تقارير واضحة"),
+        body: bi("Sales, orders, customers, visitors and inventory, easy to read at a glance.", "المبيعات والطلبات والعملاء والزوار والمخزون، في تقارير تفهمها من أول نظرة."),
+        href: "",
+        alt: bi("The store performance page in Bastah", "صفحة أداء المتجر في بسطة"),
       },
     ],
     /* the same numbers as the reports picture beside it (public/landing/shots/dash-reports-*) */
@@ -329,15 +306,6 @@ export const SITE_DEFAULTS: SiteContent = {
       { ask: bi("And how many visits did I get?", "وكم زيارة لمتجري؟"), answer: bi("905 visits this month.", "905 زيارات هذا الشهر.") },
     ],
     map: { from: bi("Your store", "متجرك"), to: bi("Doorstep", "باب العميل") },
-    offers: {
-      coupon: bi("Discount coupon", "كوبون خصم"),
-      couponFor: bi("On your next order", "على طلبك القادم"),
-      cart: bi("Abandoned cart", "سلة متروكة"),
-      cartHas: bi("3 products", "3 منتجات"),
-      reminded: bi("Reminded", "وصلها تذكير"),
-      free: bi("Free delivery", "توصيل مجاني"),
-      freeFrom: bi("On orders over 30 JOD", "للطلبات فوق 30 د.أ"),
-    },
     start: bi("Ready to open your store?", "جاهز تفتح متجرك؟"),
     startLink: link("Create it for free", "أنشئه مجانًا", "/signup"),
   },

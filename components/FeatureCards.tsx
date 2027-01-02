@@ -11,23 +11,20 @@ import { useEntrance } from "./useEntrance";
 import { useHomeLink, useSite } from "./useSiteContent";
 import "./featureCards.css";
 
-/* The landing page's «منصة واحدة» (components/HomePage.tsx): eight cards, each with a picture of what it says (owner, 2 Jan
-   2027). Two blocks of four: a tall card beside a wide one with two small ones under it, then the same turned round. Words in
+/* The landing page's «منصة واحدة» (components/HomePage.tsx): five cards, each with a picture of what it says (owner, 2 Jan
+   2027). On a computer two tall and two wide ones go round the map in the middle. Words in
    components/siteContent.ts (features), styles in ./featureCards.css. The pictures are decorative: the words say the same. */
 
 /** each card's place and look (featureCards.css): tall or wide, words in the middle, words on a dark card */
 const LOOK: Record<FeatureKind, string> = {
   design: "tall mid",
   ai: "wide",
-  orders: "mid dark",
-  payments: "mid",
   reports: "wide",
   invoices: "tall mid dark",
   shipping: "mid",
-  marketing: "mid dark",
 };
 /** the cards whose picture stands above the words */
-const PICTURE_FIRST: FeatureKind[] = ["payments", "shipping", "marketing", "ai"];
+const PICTURE_FIRST: FeatureKind[] = ["shipping", "ai"];
 
 const AppMark = ({ app }: { app: AiAppId }) => (
   <i>
@@ -102,41 +99,6 @@ function Delivery() {
   );
 }
 
-/** A coupon, a cart left behind and a free delivery offer: three things the dashboard's marketing pages do today */
-function Offers() {
-  const { s } = useSite();
-  const o = s.features.offers;
-  return (
-    <div className="fc-offers" aria-hidden="true">
-      <div className="fc-coupon">
-        <b>
-          {o.coupon}
-          <small>{o.couponFor}</small>
-        </b>
-        <em>10%</em>
-      </div>
-      <div className="fc-cart">
-        <span>
-          {["hoodie-sage", "trousers-denim", "cap-sun"].map((p) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={p} src={`/landing/cards/${p}.webp`} alt="" width={36} height={36} loading="lazy" decoding="async" />
-          ))}
-        </span>
-        <b>
-          {o.cart}
-          <small>{o.cartHas}</small>
-        </b>
-        <u>{o.reminded}</u>
-      </div>
-      <div className="fc-free">
-        <DkIcon name="truck" size={20} />
-        <b>{o.free}</b>
-        <small>{o.freeFrom}</small>
-      </div>
-    </div>
-  );
-}
-
 function Picture({ kind, alt }: { kind: FeatureKind; alt: string }) {
   const { s, lang } = useSite();
   const DASH = { widths: [480, 800, 1200, 1600, 2000], fallback: 1200, sizes: "640px", width: 2880, height: 1800 };
@@ -149,24 +111,6 @@ function Picture({ kind, alt }: { kind: FeatureKind; alt: string }) {
       );
     case "ai":
       return <Chat />;
-    case "orders":
-      return (
-        <div className="fc-screen">
-          <Shot name="dash-orders" alt={alt} {...DASH} />
-        </div>
-      );
-    case "payments":
-      return (
-        <div className="fc-pay">
-          {[...s.payments.logos].reverse().map((l) => (
-            <span key={l.src}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={l.src} alt={l.name} width={l.width} height={l.height} loading="lazy" decoding="async" />
-            </span>
-          ))}
-          <span>{s.payments.cod}</span>
-        </div>
-      );
     case "reports":
       return (
         <div className="fc-screen">
@@ -181,8 +125,6 @@ function Picture({ kind, alt }: { kind: FeatureKind; alt: string }) {
       );
     case "shipping":
       return <Delivery />;
-    case "marketing":
-      return <Offers />;
   }
 }
 
@@ -211,7 +153,7 @@ export function Features() {
                   <h3>
                     <Stretch>{t.title}</Stretch>
                   </h3>
-                  {t.body && <p>{t.body}</p>}
+                  <p>{t.body}</p>
                 </div>
                 {!first && picture}
               </>
