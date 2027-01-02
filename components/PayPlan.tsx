@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { card, head } from "./ClaudeSettings";
+import { useMsg } from "./message";
 import { brandName, type Lang } from "./content";
 import { CopyButton } from "./CopyButton";
 import { DashboardBar } from "./DashboardBar";
@@ -107,7 +108,7 @@ export const copy = {
     pick: "اختر باقتك",
     month: "/ شهريًا",
     yours: "باقتك الآن",
-    compare: "قارن الباقات",
+    compare: "قارن بين الباقات",
     start: "تبدأ حين يؤكد فريق بسطة وصول تحويلك.",
     renew: "شهر إضافي من باقتك.",
     change: "تبدأ يوم تأكيد تحويلك.",
@@ -459,7 +460,7 @@ function Pick({ lang, info, plan, topRef, onPick }: { lang: Lang; info: PlanPayI
           </p>
         </div>
       )}
-      <PlansLink lang={lang} className={`mt-4 inline-block rounded text-[13px] font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${thumbArea}`}>
+      <PlansLink lang={lang} compare className={`mt-4 inline-block rounded text-[13px] font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${thumbArea}`}>
         {c.compare}
       </PlansLink>
     </section>
@@ -515,7 +516,7 @@ function Pay({ lang, info, plan, local, replaces, typed, onType, up, changed, on
   const id = useId();
   const save = useSaveState();
   const [bad, setBad] = useState(false);
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useMsg(lang);
   const box = useRef<HTMLInputElement>(null);
   /* longer than a transfer's number can be: said as it is pasted, never cut to fit */
   const wrong = bad || (typed.length > REFERENCE_MAX && !cleanReference(typed));
@@ -554,9 +555,9 @@ function Pay({ lang, info, plan, local, replaces, typed, onType, up, changed, on
     if (said === "invalid") setBad(true);
     /* the page turns to the one that waits, so this is said over it */
     else if (said === "waiting" || said === "decided" || said === "next") toast({ key: "plan-pay", tone: "bad", title: said === "waiting" ? c.otherWaits : said === "next" ? c.nextWaits : c.decided, role: "alert" });
-    else if (said === "no-receipt") up.set(null, receiptWords[lang].again);
-    else if (said === "cliq-changed") setProblem(c.cliqChanged);
-    else setProblem(said === "price-changed" ? c.priceChanged(jodText(Number(r?.data.price), lang)) : whyRefused(lang, r) || c.notDone);
+    else if (said === "no-receipt") up.set(null, (l) => receiptWords[l].again);
+    else if (said === "cliq-changed") setProblem((l) => copy[l].cliqChanged);
+    else setProblem((l) => said === "price-changed" ? copy[l].priceChanged(jodText(Number(r?.data.price), l)) : whyRefused(l, r) || copy[l].notDone);
     /* the page is out of date: another tab sent one, or Bastah answered it, changed the price or closed paying */
     if (said === "waiting" || said === "decided" || said === "next" || said === "not-open" || said === "price-changed" || said === "cliq-changed") onStale();
   };

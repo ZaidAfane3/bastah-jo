@@ -222,7 +222,7 @@ export function merchantRoute(fn: (req: NextRequest, me: Merchant, ctx: { params
 /* ---------------- Diwan's lists ---------------- */
 
 const PAGE_SIZE = 25;
-/* a Pro store's open ticket comes first (app/api/tickets sets plan_priority), until staff lower its priority or close it */
+/* the open ticket of a store with priority support comes first (app/api/tickets sets plan_priority), until staff lower its priority or close it */
 const PLAN_FIRST = `(t.plan_priority AND t.priority IN ('high', 'urgent') AND t.status NOT IN ('resolved', 'closed')) DESC`;
 const SORTS: Record<string, string> = {
   updated: `${PLAN_FIRST}, t.updated_at DESC`,

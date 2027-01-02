@@ -26,7 +26,7 @@ vi.mock("./Prefs", async (real) => {
   return { ...m, usePrefs: () => ({ ...m.usePrefs(), ...(his.lang ? { lang: his.lang } : {}) }) };
 });
 vi.mock("./DashboardBar", () => ({ DashboardBar: () => null }));
-/* Claude on a plan without it: the Growth plan has it */
+/* Claude on a plan without it: the Launch plan has it */
 vi.mock("./useConnections", async (real) => ({ ...(await real<object>()), useConnections: () => ({ state: { is: "ready", answer: { allowed: false, from: "growth", apps: [] } }, going: [], home: { current: null }, askOff() {}, retry() {}, box: null }) }));
 vi.mock("./planClient", async (real) => ({ ...(await real<object>()), usePlan: () => his.plan }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/settings/plan", useRouter: () => ({}), useSearchParams: () => new URLSearchParams() }));

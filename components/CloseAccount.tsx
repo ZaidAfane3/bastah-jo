@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CLOSE_NOTE_MAX, CLOSE_REASONS } from "./closeReasons";
+import { useMsg, type Msg } from "./message";
 import { DashModal } from "./DashModal";
 import { demoOff, demoOffText, useDemo } from "./demoSandbox";
 import { secondsText } from "./EmailCodeStep";
@@ -120,8 +121,8 @@ export function CloseAccount({ email }: { email?: string }) {
   /* whether the last code asked for really went */
   const [codeSent, setCodeSent] = useState(false);
   const [sendingCode, setSendingCode] = useState(false);
-  const [info, setInfo] = useState("");
-  const [error, setError] = useState("");
+  const [info, setInfo] = useMsg(lang);
+  const [error, setError] = useMsg(lang);
   const saving = useSaveState();
   const busy = saving.state === "loading";
   /* nothing typed while it saves, or as it closes, is lost: the fields wait */
@@ -139,7 +140,8 @@ export function CloseAccount({ email }: { email?: string }) {
 
   if (!signedIn && !tour) return null;
 
-  const why = (r: Said) => {
+  const why = (r: Said): Msg => (l) => {
+    const w = words[l];
     const result = r?.data.result;
     return result === "wrong-code" ? w.wrongCode
     : result === "expired" ? w.expired
@@ -148,7 +150,7 @@ export function CloseAccount({ email }: { email?: string }) {
     : result === "slow-down" ? w.slow
     : result === "send-failed" ? w.sendFailed
     : result === "unavailable" ? w.unavailable
-    : whyRefused(lang, r) || w.server;
+    : whyRefused(l, r) || w.server;
   };
 
   /* the request was already open (another tab or device): the dialog closes and the page points to it */
@@ -173,7 +175,7 @@ export function CloseAccount({ email }: { email?: string }) {
     }
     startWait();
     setCodeSent(true);
-    if (again) setInfo(w.resent);
+    if (again) setInfo((l) => words[l].resent);
   };
 
   const start = () => {
@@ -191,8 +193,8 @@ export function CloseAccount({ email }: { email?: string }) {
 
   const submit = async () => {
     if (saving.state === "loading" || saving.state === "success") return;
-    if (reason === null) return setError(w.pickReason);
-    if (code.length !== 6) return setError(w.typeCode);
+    if (reason === null) return setError((l) => words[l].pickReason);
+    if (code.length !== 6) return setError((l) => words[l].typeCode);
     setError("");
     setInfo("");
     saving.start();

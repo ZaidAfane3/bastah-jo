@@ -21,6 +21,11 @@ a plan, a price, a limit or a setup step that changed. Before a pull request, go
   pages say.
 - The questions people ask (`components/site/faqContent.ts`): a new feature or price gets its short, direct answer there,
   as AI apps quote it.
+- **The table that compares the plans** («قارن بين الباقات» on `/pricing`, owner, 1 Jan 2027): a feature, limit or plan added,
+  changed or removed updates it in the same change. Its lines are in `components/site/planCompare.ts`: a plan feature or
+  number with no line there stops the build, and `components/site/planCompare.test.tsx` guards it. Something every plan gets
+  has no such guard: add its line to `EVERY` yourself, once it works. The values come from the plans' data, never typed there.
+  A plan's name is written only in `PLAN_NAMES` (`components/plans.ts`) and, by hand, in `public/llms.txt` and the README.
 
 Say only what is true for visitors today: a feature still switched off in Diwan is "soon", or not mentioned.
 
@@ -38,18 +43,18 @@ the owner says a price changed in Diwan, the places typed by hand below still ne
 (`components/plans.ts`) is only the start until Diwan saves: change it to match. If it and Diwan differ, ask which is right.
 
 Follow Diwan by themselves, so never type a number there: the dashboard, the payment page, the plan checks on the server, the
-plan emails. Plan names there come from `PLAN_NAMES` (`components/plans.ts`).
+plan emails, and the cards and the comparison table of `/pricing` (`server/websitePlans.ts`). Plan names come from `PLAN_NAMES`
+(`components/plans.ts`), also in the questions, the Claude page and `/SKILL.md` (`plansWithText`).
 
 Typed by hand, so go through all of them each time (one that reads the plans' data by now needs no edit: take it off this list):
 
-- `components/site/pricingContent.ts`: the cards of `/pricing` (prices, products, campaign emails, features, free orders), its
-  questions, and the page's title and description (`PRICING_META`).
+- `components/site/pricingContent.ts`: the page's title and description (`PRICING_META`), and which lines a card holds.
 - The questions: `components/site/questions.ts` (`COST_Q`: the lowest price, the free orders and a theme's price),
-  `components/site/faqContent.ts` (which plans have a feature), and the landing page's own copy in `components/siteContent.ts`.
-- `components/site/claudeContent.ts` (the plans with Claude), and any other page, title or description that names a plan or price.
+  `components/site/faqContent.ts`, and the landing page's own copy in `components/siteContent.ts`.
+- Any other page, title or description that names a plan or price.
 - `public/llms.txt`, its English part and its Arabic part: the prices, the free orders, which plans have each feature, and what
   each plan allows (products and campaign emails a month) once that is written there.
-- `components/skillGuide.ts` (`/SKILL.md`): the free orders and the plans it names.
+- `components/skillGuide.ts` (`/SKILL.md`): the free orders.
 - `components/jsonLd.tsx`, the hidden data search engines read: the landing page's questions follow `siteContent.ts`. Once it gives
   the plan prices, take them from the plans' data; typed ones change with the rest.
 - Blog articles, wherever they are kept (`components/site/blogContent.ts`, or Diwan): text, title and summary. An article about cost,
@@ -58,7 +63,7 @@ Typed by hand, so go through all of them each time (one that reads the plans' da
   prices: keep it so.
 - `README.md`, `docs/ON-LAUNCH.md`, `scripts/email-samples.mjs` (the sample email), and the tests that check these words.
 
-A theme's price is set in Diwan > Themes, and the themes and industry pages follow it. By hand: `components/themePrices.ts`, and the
+A theme's price is set in Diwan > Themes, and the industry pages follow it (the themes page shows none). By hand: `components/themePrices.ts`, and the
 theme named in `COST_Q`.
 
 Before the pull request, search the whole repository for the old number, the old plan name in Arabic and English, and the old limit

@@ -404,11 +404,13 @@ const industryIcons: Record<IndustryIcon, React.ReactNode> = {
 };
 
 /** The industries on the drawn «البســـــطة» (Stall.tsx), in Arabic. `here`: on the industries page itself, so with no link to it,
-    it stays on the clothes until the visitor picks another (owner, 1 Jan 2027), and its line is the page's title */
-export function IndustriesStall({ here = false }: { here?: boolean }) {
+    it stays on the clothes until the visitor picks another (owner, 1 Jan 2027), and its line is the page's title. `pick`: a
+    press on a good picks its industry on the page (site/industries.tsx) */
+export function IndustriesStall({ here = false, pick }: { here?: boolean; pick?: { now: IndustrySlug | null; set: (slug: IndustrySlug) => void } }) {
   const { s } = useSite();
   const homeLink = useHomeLink();
   const d = s.industries;
+  const slugs = d.items.map((x) => industrySlug(x.icon));
   return (
     <StallGoods
       id="industries"
@@ -418,6 +420,7 @@ export function IndustriesStall({ here = false }: { here?: boolean }) {
       all={here ? undefined : { label: d.all, href: homeLink("/industries"), icon: <Arrow /> }}
       turns={!here}
       top={here}
+      pick={pick && { now: pick.now && slugs.indexOf(pick.now), set: (i) => pick.set(slugs[i]) }}
     />
   );
 }

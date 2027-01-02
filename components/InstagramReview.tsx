@@ -11,6 +11,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { arCount } from "./arCount";
+import { type Msg } from "./message";
 import { categoryOver, CategoryPicker, Lbl, useCategoryItems, XIcon } from "./productFields";
 import { leaveAsking, useLeaveGuard } from "./leaveGuard";
 import { useSaveHold } from "./saveHold";
@@ -186,7 +187,7 @@ function useLinger<T>(v: T | null, ms = 320): [T | null, boolean] {
   return [v ?? kept, on && v !== null];
 }
 
-type Errors = { name?: string; price?: string; sale?: string; images?: string; quantity?: string };
+type Errors = { name?: Msg; price?: Msg; sale?: Msg; images?: Msg; quantity?: Msg };
 
 /** The big editor of one draft product. `item` null: closed (it shrinks back toward `origin`, the card pressed).
     `onSave` keeps it in the draft (false: not kept); then "Saved" shows a moment and it closes. */
@@ -195,7 +196,7 @@ export function ReviewEditor({ lang, item, origin, onSave, onClose }: { lang: La
   const sheet = useRef<HTMLDivElement>(null);
   const [f, setF] = useState<DraftItem | null>(item);
   /* a box's mistake goes when the box changes, or what its rule compares it with */
-  const [errors, setErrors] = useBoxErrors<Errors>({ name: f?.name, price: f?.price, sale: [f?.sale, f?.price], images: f?.order, quantity: [f?.quantity, f?.unlimited] });
+  const [errors, setErrors] = useBoxErrors<Errors>({ name: f?.name, price: f?.price, sale: [f?.sale, f?.price], images: f?.order, quantity: [f?.quantity, f?.unlimited] }, lang);
   const saving = useSaveState();
   /* nothing typed while it saves, or as it closes, is lost: the fields wait */
   const hold = useSaveHold<HTMLFormElement>(saving.state === "loading" || saving.state === "success");
@@ -243,14 +244,14 @@ export function ReviewEditor({ lang, item, origin, onSave, onClose }: { lang: La
     if (!f || saving.state === "loading" || saving.state === "success") return;
     const next: Errors = {};
     const price = f.price.trim() === "" ? null : money(f.price);
-    if (visibleLength(cleanLine(f.name, PRODUCT_MAX.name)) < 2) next.name = p.errName;
-    if (!f.order.length) next.images = p.errImages;
-    if (f.price.trim() !== "" && price === null) next.price = p.errPrice;
+    if (visibleLength(cleanLine(f.name, PRODUCT_MAX.name)) < 2) next.name = (l) => productsCopy[l].errName;
+    if (!f.order.length) next.images = (l) => productsCopy[l].errImages;
+    if (f.price.trim() !== "" && price === null) next.price = (l) => productsCopy[l].errPrice;
     if (f.sale.trim() !== "") {
       const sale = money(f.sale);
-      if (price === null || sale === null || !(sale < price)) next.sale = p.errSale;
+      if (price === null || sale === null || !(sale < price)) next.sale = (l) => productsCopy[l].errSale;
     }
-    if (!f.unlimited && f.quantity.trim() === "") next.quantity = p.errQuantity;
+    if (!f.unlimited && f.quantity.trim() === "") next.quantity = (l) => productsCopy[l].errQuantity;
     setErrors(next);
     /* a category typed with no room for it: the picker says so under its box, and nothing typed is lost */
     if (categoryOver(f.categories, typedCat, list)) return document.getElementById("p-category")?.focus();

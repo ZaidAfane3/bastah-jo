@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { Lang } from "./content";
+import type { Msg } from "./message";
 import { useSaveHold } from "./saveHold";
 import { SAME_PRESS_MS, type Answer } from "./sendChange";
 import { useSaveState } from "./saveState";
@@ -8,12 +10,12 @@ import { useSaveState } from "./saveState";
 /* A form's own side of sending (the sending itself: sendChange.ts). A new form:
 
      const form = useSending();                                   // or useSending(row.id): one box for several items
-     const [err, setErr] = useSaid([title, body]);                // goes as soon as one of them changes
+     const [err, setErr] = useSaid([title, body], lang);          // goes as soon as one of them changes
      const leave = useLeaveGuard(!form.saved && changed, form.busy);
      const save = async () => {
        const r = await form.send(() => send("/api/…", "POST", { title, body }));
        if (r === undefined) return;                               // already on its way, or the form shows another item now
-       if (!r.ok) return setErr(saveFailWords(t, saveFail(r)));
+       if (!r.ok) return setErr((l) => whyRefused(l, r) || words[l].notSaved);   // how to say it, not ready words: message.ts
        form.afterSaved(onDone);
      };
      <form ref={form.hold} …> … <SaveBtn state={form.state}>    // nothing can be typed while it saves or closes
@@ -82,16 +84,21 @@ export function useSending(item: unknown = "") {
   return { state, busy, saved, hold, send, reset, afterSaved };
 }
 
-/** Words about what is typed ("write a title", why a save was refused): shown until `typed` changes. In the place of
-    useState(""). */
-export function useSaid(typed: unknown): [string, (words: string) => void] {
-  const [errors, say] = useBoxErrors<{ words?: string }>({ words: typed });
-  return [errors.words ?? "", useCallback((words: string) => say({ words }), [say])];
+/** Words about what is typed ("write a title", why a save was refused): shown until `typed` changes, in `lang`, also after
+    a switch of the language (message.ts). In the place of useState(""). */
+export function useSaid(typed: unknown, lang: Lang): [string, (m: Msg | "") => void] {
+  const [errors, say] = useBoxErrors<{ words?: Msg }>({ words: typed }, lang);
+  return [errors.words ?? "", useCallback((m: Msg | "") => say(m ? { words: m } : {}), [say])];
 }
 
+/* the errors as drawn: a message in the page's language; a code stays the code */
+type Drawn<E> = { [K in keyof E]: Extract<E[K], Msg> extends never ? E[K] : Exclude<E[K], Msg> | string };
+/* ready words are refused: they would stay in the old language after a switch */
+type NoReadyWords<E> = string extends E[keyof E] ? never : unknown;
+
 /** The same for a form that marks each box: a box's error goes when that box changes, the others stay. `values`: what
-    is in each box, by the names the errors use. */
-export function useBoxErrors<E extends object>(values: { [K in keyof E]?: unknown }): [E, (errors: E) => void] {
+    is in each box, by the names the errors use. Each error is a message (message.ts Msg) or a code of the form's own. */
+export function useBoxErrors<E extends object>(values: { [K in keyof E]?: unknown } & NoReadyWords<E>, lang: Lang): [Drawn<E>, (errors: E) => void] {
   const [errors, setErrors] = useState({} as E);
   /* what the errors are about: the values as the errors are first drawn, so with what the form itself changed along with
      them (a wrong code emptied) */
@@ -100,7 +107,8 @@ export function useBoxErrors<E extends object>(values: { [K in keyof E]?: unknow
   if (about.current?.errors !== errors) about.current = { errors, values: now };
   const was = about.current.values;
   const say = useCallback((next: E) => setErrors({ ...next }), []);
-  return [Object.fromEntries(Object.entries(errors).filter(([k, e]) => e && was[k] === now[k])) as E, say];
+  const left = Object.entries(errors).filter(([k, e]) => e && was[k] === now[k]);
+  return [Object.fromEntries(left.map(([k, e]) => [k, typeof e === "function" ? (e as Msg)(lang) : e])) as Drawn<E>, say];
 }
 
 type Send = (path: string, method: "POST" | "PUT" | "PATCH", body: unknown) => Promise<Answer>;
