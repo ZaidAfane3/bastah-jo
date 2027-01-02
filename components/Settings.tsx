@@ -13,7 +13,7 @@ import { FlagJO } from "./Flag";
 import { usePrefs } from "./Prefs";
 import { shipWords, usePublicSettings } from "./platformPublic";
 import { isJordanMobile, phoneError, savedMobile, shownMobile, typedPhone } from "./phone";
-import { cleanLine, emailOf, isBlank, passwordProblem, visibleLength } from "./safe";
+import { emailOf, isBlank, passwordProblem, visibleLength } from "./safe";
 import { ACCOUNT_LIMITS, cleanProfile, passwordError, profileChanges, profileFollows, type Profile } from "./safeAccount";
 import { lineLength, nameTooLong } from "./LengthCounter";
 import { signedInAs, signInAs } from "./demoSandbox";
@@ -461,7 +461,7 @@ export function Settings() {
     /* the password was changed in this save: said even when something after it is refused */
     let pwChanged = false;
     /* what is kept: the name cleaned, the email in lower case and the mobile as +9627XXXXXXXX */
-    let clean: Profile = { ...cleanProfile(p), name: cleanLine(p.name, ACCOUNT_LIMITS.name), email: emailOf(p.email), phone: savedMobile(p.phone) };
+    let clean: Profile = { ...cleanProfile(p), email: emailOf(p.email), phone: savedMobile(p.phone) };
     /* what goes to the server: only what he changed */
     const changes = profileChanges(p, wasP, clean);
     /* the password boxes empty after a save, but not one typed in again while it ran */

@@ -9,6 +9,7 @@ import { PLAN_STATES } from "@/components/plans";
 import { PLAN_STATE_WORDS } from "@/components/diwan/planBits";
 import { askOwnPassword, passwordAgainWords } from "@/components/diwan/passwordAgain";
 import { FilterGlyph } from "@/components/diwan/Filters";
+import { SearchIcon } from "@/components/diwan/SearchIcon";
 import { DkIcon } from "@/components/dash/Icon";
 import { StoreRows, StoreRowsSkeleton, StoreTotals, StoreTotalsSkeleton, type StoreRow } from "@/components/diwan/StoresList";
 import { oneOf, typedText, useListScroll, useListState } from "@/components/diwan/useListState";
@@ -43,7 +44,7 @@ const LIST = {
 };
 
 /* Every shop, searched and filtered by the server, in the owner's design SL1 (29 Dec 2026): the numbers of the stores by
-   status are the filter, one line holds the search, the filters and the sort, and each row starts with the store's little
+   status are the filter, one line holds the search icon, the filters and the sort, and each row starts with the store's little
    front (components/diwan/StoresList.tsx, stores.css). Pressing anywhere on a row opens the store's page, which has the
    phone (behind the password) and the theme. */
 export default function ShopsPage() {
@@ -152,17 +153,14 @@ export default function ShopsPage() {
       <ListTop s={s} none={nothingAtAll} skeleton={<StoreTotalsSkeleton />}>
       {s.data && <StoreTotals totals={s.data.totals} value={filters.status} onPick={setFilter("status")} />}
       <div className="find">
-        <label className="find__box">
-          <DkIcon name="search" size={21} />
-          <input
-            type="search"
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            maxLength={SEARCH_BOX_MAX}
-            placeholder={t("Store name, link or number, owner's name, or the full email or mobile", "اسم المتجر أو رابطه أو رقمه، اسم المالك، أو البريد أو الجوال كاملًا")}
-            aria-label={t("Search stores", "البحث في المتاجر")}
-          />
-        </label>
+        <SearchIcon
+          label={t("Search stores", "البحث في المتاجر")}
+          placeholder={t("Store name, link or number, owner's name, or the full email or mobile", "اسم المتجر أو رابطه أو رقمه، اسم المالك، أو البريد أو الجوال كاملًا")}
+          value={typed}
+          onChange={setTyped}
+          maxLength={SEARCH_BOX_MAX}
+          room="sm:w-[min(37.5rem,45cqw)]"
+        />
         <button type="button" className="plain" aria-expanded={open} aria-controls={panel} onClick={() => setOpen((o) => !o)}>
           <FilterGlyph size={19} />
           {t("Filters", "التصفية")}

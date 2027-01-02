@@ -575,9 +575,9 @@ function SkelHead({ actions = false, sub = true, accent = true }: { actions?: bo
 }
 
 /** A list's top row while it loads, as FilterBar / ListBar lay it out: its tabs at the start (`tabs`: each one's width;
-    `chips`: the small 31px chips, else the 32px tabs), and at the end the search box (`search`: its width) and the
+    `chips`: the small 31px chips, else the 32px tabs), and at the end the search icon (`search`) and the
     "Filters" button (`filters`), or other things of the page's own (`end`). `className` is the row's own margin. */
-export function SkelBar({ tabs, chips = true, search, filters = true, end, className = "mb-5" }: { tabs?: number[]; chips?: boolean; search?: string; filters?: boolean; end?: React.ReactNode; className?: string }) {
+export function SkelBar({ tabs, chips = true, search, filters = true, end, className = "mb-5" }: { tabs?: number[]; chips?: boolean; search?: boolean; filters?: boolean; end?: React.ReactNode; className?: string }) {
   return (
     <ListBar
       className={className}
@@ -585,7 +585,7 @@ export function SkelBar({ tabs, chips = true, search, filters = true, end, class
       filters={
         search || filters || end ? (
           <>
-            {search && <Bone className={`h-10 ${search.includes("rounded") ? "" : "!rounded-xl"} ${search}`} />}
+            {search && <Bone className="h-10 w-10 max-sm:h-[44px] max-sm:w-[44px]" />}
             {filters && <Bone className="h-10 w-[120px] !rounded-xl" />}
             {end}
           </>

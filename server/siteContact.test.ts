@@ -89,6 +89,17 @@ describe("a visitor's message", () => {
     expect(mails[0].body.html).toContain("مرحبًا 👋\nكيف أفتح متجرًا؟");
   });
 
+  it("the name has its capitals however it was typed; the message and the subject stay as they are", async () => {
+    for (const name of ["sara AL-MASRI", "SARA al-masri"]) await send({ ...GOOD, name, message: "hello, i am sara AL-MASRI" }, { key: `typed-${name.length}` });
+    for (const m of mails) {
+      expect(m.body.text).toContain("Name: Sara Al-Masri\n");
+      expect(m.body.html).toContain(">Sara Al-Masri</td>");
+      expect(m.body.text).toContain("hello, i am sara AL-MASRI");
+      expect(m.body.subject).toBe("New message from Bastah's website");
+    }
+    expect(mails.length).toBeGreaterThan(0);
+  });
+
   it("the longest message of Arabic letters and emoji still fits", async () => {
     for (const message of ["ب".repeat(1500), "👋".repeat(750)]) {
       expect((await send({ ...GOOD, name: "س".repeat(80), message })).status).toBe(200);
@@ -146,7 +157,7 @@ it("line breaks in the name and HTML in either box stay plain text", async () =>
   expect(Object.keys(m.headers)).toEqual(["X-Entity-Ref-ID"]);
   expect(m.reply_to).toBe("sara@example.test");
   expect(m.to).toEqual(["hello@bastah.co"]);
-  expect(m.html).toContain("Sara Bcc: all@example.test &quot;x&quot; &amp; b<");
+  expect(m.html).toContain("Sara Bcc: all@example.test &quot;X&quot; &amp; B<");
   expect(m.html).not.toMatch(/<img src=x|<a href="https:\/\/evil|<b>/);
   expect(m.html).toContain("&amp;amp;");
 });

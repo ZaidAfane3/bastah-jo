@@ -44,7 +44,7 @@ describe.skipIf(!ok)("a sign-up's code", () => {
   };
   const cookieOf = (r: Response) => r.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ");
   const signUp = async (ip: string, email: string) => {
-    const r = await start(req(ip, { email, name: "Sara Test", phone: `079${String(1_000_000 + ++n)}`, password: "a good password", lang: "en" }));
+    const r = await start(req(ip, { email, name: "sara TEST", phone: `079${String(1_000_000 + ++n)}`, password: "a good password", lang: "en" }));
     return { status: r.status, body: await r.json(), cookie: cookieOf(r) };
   };
   const type = async (ip: string, cookie: string, c: string) => {
@@ -75,7 +75,7 @@ describe.skipIf(!ok)("a sign-up's code", () => {
     /* a stranger's guesses, on his own sign-up of the same address, take nothing from the owner */
     for (let i = 0; i < 20; i++) expect((await type(place(), strangers[11], "ABCDEFGHJK")).body.result).toBe("wrong");
     const long = to(email)[6];
-    expect((await type(me, mine.cookie, long)).body).toMatchObject({ result: "ok", account: { email } });
+    expect((await type(me, mine.cookie, long)).body).toMatchObject({ result: "ok", account: { email, name: "Sara Test" } });
     /* the answer was lost, or a second tab: made; and a stranger's waiting sign-up can't use it after */
     expect((await type(me, mine.cookie, long)).body.result).toBe("made");
     expect((await type(place(), strangers[0], long)).body.result).toBe("taken");

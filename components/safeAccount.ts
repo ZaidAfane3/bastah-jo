@@ -7,7 +7,7 @@
    browser APIs in this file, so the server can import it as it is. */
 
 import { jordanNumber, savedMobile, typedPhone } from "./phone";
-import { cleanLine, cleanLines, cleanMoney, emailOf, isSlug, safeColor, safeImage, safeStoredImage } from "./safe";
+import { cleanLine, cleanLines, cleanMoney, emailOf, isSlug, personName, safeColor, safeImage, safeStoredImage } from "./safe";
 import type { SavedSetup } from "./setup";
 import { PRODUCT_MAX } from "./records";
 import { PRODUCT_KINDS, productKind, productSizes, savedCities, savedFreeOwn, savedOwnSpeeds, savedPays, type ProductKind } from "./safeOrder";
@@ -56,7 +56,7 @@ export type Profile = { name: string; email: string; phone: string; city: string
 export function cleanProfile(v: unknown): Profile {
   const p = objOf(v) ?? {};
   return {
-    name: cleanLine(p.name, ACCOUNT_LIMITS.name),
+    name: personName(cleanLine(p.name, ACCOUNT_LIMITS.name)),
     /* kept as typed (but cleaned) so a wrong saved email can still be seen and corrected */
     email: emailOf(p.email) || cleanLine(p.email, 254),
     phone: savedPhone(p.phone),

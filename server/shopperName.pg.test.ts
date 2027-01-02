@@ -93,6 +93,24 @@ describe.skipIf(!ok)("the name on a shopper's account", () => {
     expect(await nameOf(email)).toBe("Ahmad Saleh");
   });
 
+  it("a name has its capitals however it was typed: on the order, the account, the bell and «حسابي»; the same checkout sent twice is one order", async () => {
+    const m = await import("./shoppers");
+    const { POST } = await import("@/app/api/public/store/[slug]/orders/route");
+    const email = mail();
+    const attempt = crypto.randomUUID();
+    const phone = mobile();
+    const send = async (name: string) => (await (await POST(req({ attempt, lines: [{ id: 1, qty: 1 }], customer: { name, phone, email, pay: "cash", fulfil: "pickup" }, lang: "en" }), { params: Promise.resolve({ slug }) })).json()) as { result: string; order: { number: number } };
+    const first = await send("ahmad AL-MASRI");
+    expect(first.result).toBe("ok");
+    expect((await send("ahmad AL-MASRI")).order.number).toBe(first.order.number);
+    const { rows } = await pool.query(`SELECT o.customer_name AS name, n.params->>'name' AS told FROM store_orders o JOIN shops s ON s.account_id = o.account_id JOIN notifications n ON n.account_id = o.account_id AND n.kind = 'orderPlaced' AND n.params->>'number' = o.number::text WHERE s.slug = $1 AND o.number = $2`, [slug, first.order.number]);
+    const { open } = await import("./crypto");
+    expect(rows.map((r) => [open(r.name), open(r.told)])).toEqual([["Ahmad Al-Masri", "Ahmad Al-Masri"]]);
+    expect(await nameOf(email)).toBe("Ahmad Al-Masri");
+    expect(await m.saveShopperProfile(await idOf(email), { firstName: "AHMAD", lastName: "o'neil", phone: "" })).toEqual({ ok: true });
+    expect(await m.shopperProfile(await idOf(email))).toMatchObject({ firstName: "Ahmad", lastName: "O'Neil", name: "Ahmad O'Neil" });
+  });
+
   it("an account with no name takes the first that comes", async () => {
     const email = mail();
     await order(email, "Ahmad Ali");
