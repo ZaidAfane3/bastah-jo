@@ -177,6 +177,15 @@ it("the drawn stall fits a desktop whole, and waits unseen without keeping the k
   expect(css("stallMotion.js")).not.toContain("walk.style.visibility");
 });
 
+/* Owner, 2 Jan 2027: on an iPhone the row didn't slide, so only the first two goods could be seen. Safari doesn't slide a box with
+   "pointer-events:none", and Chrome does, so no check in Chrome shows it */
+it("a finger slides the stall where it is wider than the screen", () => {
+  const narrow = /@media\(max-width:999px\)\{\.bst-goods__walk\{([^}]*)\}/.exec(css("stall.css"));
+  expect(narrow?.[1]).toContain("pointer-events:auto");
+  /* after the see-through one, or that one wins */
+  expect(narrow!.index).toBeGreaterThan(css("stall.css").indexOf("pointer-events:none"));
+});
+
 it("no page of the website sets a heading's size by hand, so all follow the same sizes", () => {
   for (const f of fs.readdirSync(path.join(__dirname, "site")).filter((x) => x.endsWith(".tsx") && !x.includes(".test."))) expect(css(`site/${f}`), f).not.toMatch(/<h[12][^>]*(fontSize|WIDE)/);
 });
