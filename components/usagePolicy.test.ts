@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { LEGAL_DOCS } from "./legalContent";
 import { APP_PAGES, isPlatformPage, isSitePage } from "./safe";
-import { inLang } from "./site/sitePages";
+import { inLang, TWIN_PAGES } from "./site/sitePages";
 import { SITE_DEFAULTS } from "./siteContent";
 import { OFF_ART, SIGN_ART, STEP_ART } from "./usageArt";
 import { USAGE_POLICY as P } from "./usagePolicyContent";
@@ -41,12 +41,12 @@ describe("the usage policy", () => {
     expect([...page.matchAll(/<PartNumber i=\{(\d)\}/g)].map((m) => +m[1]).sort()).toEqual([0, 1, 2, 3, 4]);
     expect(readFileSync("components/LegalPage.tsx", "utf8")).toContain("<LegalContents parts=");
   });
-  it("is a page of the website at a name no store can take, opened in English with ?lang=en", () => {
+  it("is a page of the website at a name no store can take, with an address of its own in each language", () => {
     expect(SITE_DEFAULTS.footer.legal.map((l) => l.href)).toContain("/usage-policy");
     expect([isSitePage("/usage-policy"), APP_PAGES.has("usage-policy"), isPlatformPage("usage-policy")]).toEqual([true, true, true]);
-    expect(inLang("/usage-policy", "en")).toBe("/usage-policy?lang=en");
-    expect(readFileSync("next.config.mjs", "utf8")).toContain('source: "/en/usage-policy", destination: "/usage-policy?lang=en"');
-    expect(readFileSync("middleware.ts", "utf8")).toMatch(/BASTAH_LINKS = new Set\(\[[^\]]*"\/usage-policy"/);
-    expect(readFileSync("public/llms.txt", "utf8")).toContain("https://bastah.co/usage-policy");
+    expect(inLang("/usage-policy", "en")).toBe("/en/usage-policy");
+    /* (its old English address is sent on and a store's own domain keeps it on Bastah: middleware.ts reads TWIN_PAGES) */
+    expect(TWIN_PAGES).toContain("/usage-policy");
+    expect(readFileSync("public/llms.txt", "utf8")).toMatch(/https:\/\/bastah\.co\/en\/usage-policy.*https:\/\/bastah\.co\/usage-policy/);
   });
 });

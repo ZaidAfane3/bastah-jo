@@ -12,6 +12,8 @@ vi.mock("@/components/Prefs", async (real) => ({ ...(await real<object>()), useP
 import { allows, FEATURE_NAMES, FIXED_FEATURES, PLAN_FEATURES, PLAN_IDS, PLAN_NAMES, PLAN_NUMBER_MAX, PLANS_DEFAULT, type PlanNumber, type PlansSetting } from "@/components/plans";
 import { compareGroups, LEFT_OUT, type CompareRow } from "./planCompare";
 import { PricingPage } from "./pricing";
+import { moneyText } from "@/components/moneyText";
+import { withPlanFacts } from "./planFacts";
 import { PLANS, pointsOf } from "./pricingContent";
 
 const rows = (s: PlansSetting = PLANS_DEFAULT) => compareGroups(s).flatMap((g) => g.rows);
@@ -61,7 +63,7 @@ describe("what it says is the plans' own rule", () => {
   it("the cards and the table never say two things", () => {
     for (const s of [PLANS_DEFAULT, moved]) {
       const h = html("en", s);
-      for (const p of PLANS) expect(h.split(`>${s.plans[p.id].price}</bdi>`).length - 1).toBe(2);
+      for (const p of PLANS) expect(h.split(`>${moneyText(s.plans[p.id].price)}</bdi>`).length - 1).toBe(2);
       expect(h).toContain(`Up to ${s.plans.basic.products} products`);
     }
     const card = (id: string, s: PlansSetting) => PLANS.filter((p) => p.id === id).flatMap((p) => pointsOf(p, s)).map((x) => x.text.en);
@@ -89,8 +91,8 @@ describe("the page", () => {
     expect(h).not.toMatch(/[\u2013\u2014]/);
     expect(t).not.toMatch(/visa|apple pay|track|instagram|فيزا|تتبّع|إنستغرام/i);
   });
-  it("llms.txt, which is written by hand, has the plans' names and prices", () => {
-    const llms = readFileSync("public/llms.txt", "utf8");
+  it("llms.txt, filled from the plans, has their names and prices", () => {
+    const llms = withPlanFacts(readFileSync("public/llms.txt", "utf8"), PLANS_DEFAULT);
     const [a, b, c] = PLAN_IDS.map((p) => ({ n: PLAN_NAMES[p], price: PLANS_DEFAULT.plans[p].price }));
     expect(llms).toContain(`${a.n.en} ${a.price}, ${b.n.en} ${b.price} or ${c.n.en} ${c.price} JOD`);
     expect(llms).toContain(`${a.n.ar} ${a.price} أو ${b.n.ar} ${b.price} أو ${c.n.ar} ${c.price} د.أ`);

@@ -11,8 +11,8 @@
 .lp .rs-faq .head--c{display:none}
 
 /* contact: the email link in the details list */
-.lp .ticks a{color:inherit;text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:4px}
-.lp .ticks a:hover{color:var(--brand-deep);text-decoration-color:currentColor}
+.lp .ticks a,.lp .ans a{color:inherit;text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:4px}
+.lp .ticks a:hover,.lp .ans a:hover{color:var(--brand-deep);text-decoration-color:currentColor}
 
 /* contact (/contact, components/site/contact.tsx): on the soft band with the site's pattern, one white panel with the
    ways to reach Bastah as rows (the FAQ link its last row) beside the form card. Each side keeps its own height.

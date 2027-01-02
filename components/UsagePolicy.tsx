@@ -11,6 +11,7 @@ import { Stretch } from "./Stretch";
 import { Mark, OFF_ART, SIGN_ART, STALL_ART, STEP_ART } from "./usageArt";
 import { USAGE_POLICY as P } from "./usagePolicyContent";
 import { useEntrance } from "./useEntrance";
+import { brandLast } from "./site/pageTitles";
 import { SiteMeta, useSiteLang } from "./useSiteContent";
 import "./home.css";
 import "./usagePolicy.css";
@@ -206,7 +207,7 @@ export function UsageArticle() {
 export function UsagePolicy() {
   return (
     <>
-      <SiteMeta page={{ title: { en: `Bastah | ${P.title.en}`, ar: `بسطة | ${P.title.ar}` }, description: P.description }} />
+      <SiteMeta page={{ title: { en: brandLast(P.title.en, "en"), ar: brandLast(P.title.ar, "ar") }, description: P.description }} />
       <Nav />
       <main id="main" data-lang-fade>
         <UsageArticle />

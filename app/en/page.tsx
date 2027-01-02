@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
 import { HOME_LANGUAGES, HomePage } from "@/components/HomePage";
 import { shareMeta } from "@/components/shareMeta";
+import { SITE_DEFAULTS } from "@/components/siteContent";
 
 /* The landing page in English (components/HomePage.tsx). See app/page.tsx for why it is made again hourly. */
 export const revalidate = 3600;
 
+const title = SITE_DEFAULTS.seo.title.en;
+const description = SITE_DEFAULTS.seo.description.en;
+
 export const metadata: Metadata = {
-  title: "Bastah | Launch your online store in minutes",
-  description: "Bastah is the all-in-one e-commerce platform: build your store, take payments, ship orders and market, in one place.",
+  title,
+  description,
   alternates: { canonical: "/en", languages: HOME_LANGUAGES },
   ...shareMeta({
-    title: "Bastah | Launch your online store in minutes",
-    description: "Build your online store in minutes, with payments, delivery, stock and marketing in one place.",
+    title,
+    description,
     url: "/en",
     siteName: "Bastah",
     locale: "en_US",

@@ -15,7 +15,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const sp = await searchParams;
   return {
-    title: pageLang(sp, typeof sp.t === "string" ? sp.t.slice(0, 100) : "") === "en" ? "Bastah | Bastah's marketing emails" : "بسطة | رسائل بسطة التسويقية",
+    title: pageLang(sp, typeof sp.t === "string" ? sp.t.slice(0, 100) : "") === "en" ? "Bastah's marketing emails | Bastah" : "رسائل بسطة التسويقية | بسطة",
     description: "Stop Bastah's marketing emails.",
     /* a page for one merchant's email, never for search engines */
     robots: { index: false, follow: false },

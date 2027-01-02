@@ -1,0 +1,4 @@
+/* The links at the end of a page's content (parts.tsx PageLinks): one line, each easy to press on a phone (.textlink is 44px
+   tall), stacked when they don't fit. Inside .lp, like components/home.css. */
+.lp .plinks{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 34px;padding-block:8px}
+@media(max-width:640px){.lp .plinks{flex-direction:column;align-items:center}}

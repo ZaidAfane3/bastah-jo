@@ -1,11 +1,13 @@
 "use client";
 
+import { SiteYear } from "./SiteYear";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { landingPicture } from "./landingPicture";
 import { Arrow, Icon, menuIcons, SiteLogo, useAppLink, useMagnetic } from "./Nav";
 import { supportLinks, useSupportContact } from "./platformPublic";
 import { linkAttrs, partGap, SOCIAL_NAMES, withSupport, type SocialKind, type FeatureKind, type Headline as HeadlineParts, type IndustryIcon, type Localized, type SiteRow } from "./siteContent";
 import { useHomeLink, useSite, useSiteLang } from "./useSiteContent";
+import { usePlansText } from "./site/PlansSeed";
 import type { IndustrySlug } from "./site/sitePages";
 import { BuyingPhone, OrderTracking, ReceiptPrinter } from "./LiveCards";
 import { DashMenuPicture } from "./DashMenuPicture";
@@ -589,12 +591,13 @@ type Fold = HTMLDetailsElement & { _anim?: Animation | null };
 
 /** The questions (/#faq), each opening its answer. Plain <details>, so they read without any script (and for search
     engines); with it, an answer slides open and shut, and opening one folds the one that was open. */
-export function Faq({ items, title, id = "faq", all = true }: { items?: { q: string; a: string }[]; title?: string; id?: string; all?: boolean } = {}) {
+export function Faq({ items, title, id = "faq", all = true, open: first = false }: { items?: { q: string; a: string; link?: { words: string; href: string } }[]; title?: string; id?: string; all?: boolean; open?: boolean } = {}) {
   const { s } = useSite();
   const homeLink = useHomeLink();
   /* the landing page's questions, or another page's own (components/site): its questions and title, in the language on
      screen, with or without the "All questions" link */
   const c = { ...s.faq, ...(items ? { items } : {}), ...(title ? { title } : {}), all: all ? s.faq.all : { ...s.faq.all, href: "" } };
+  const counted = usePlansText();
   const box = useRef<HTMLDivElement>(null);
 
   const finish = (d: Fold) => {
@@ -652,7 +655,7 @@ export function Faq({ items, title, id = "faq", all = true }: { items?: { q: str
         </div>
         <div className="faq" ref={box}>
           {c.items.map((x, i) => (
-            <details key={i}>
+            <details key={i} open={first && i === 0 ? true : undefined}>
               <summary
                 onClick={(e) => {
                   e.preventDefault();
@@ -661,13 +664,20 @@ export function Faq({ items, title, id = "faq", all = true }: { items?: { q: str
                   else open(d);
                 }}
               >
-                {x.q}
+                {counted(x.q)}
                 <Icon>
                   <path d="M5 12H19M11.995 19.005V5.005" />
                 </Icon>
               </summary>
               <div className="ans">
-                {x.a}
+                {"link" in x && x.link ? (
+                  <>
+                    {counted(x.a.slice(0, -x.link.words.length))}
+                    <a href={homeLink(x.link.href)}>{x.link.words}</a>
+                  </>
+                ) : (
+                  counted(x.a)
+                )}
               </div>
             </details>
           ))}
@@ -846,7 +856,7 @@ export function Footer() {
                 </>
               )}
             </div>
-            <span>{c.rights}</span>
+            <span>© <SiteYear /> {c.rights}</span>
             <span className="ftr__made">{c.made}</span>
           </div>
         </div>

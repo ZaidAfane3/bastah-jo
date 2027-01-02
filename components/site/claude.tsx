@@ -10,6 +10,7 @@ import { AppMark, AppTitle, WorksWith } from "./AppTurn";
 import { ClaudeChat } from "./ClaudeChat";
 import { AI_APPS_NAME, CLAUDE_PAGE_WORDS as C } from "./claudeContent";
 import { PageCta, PageFaq, PageHero } from "./parts";
+import { SOLUTIONS_CRUMB } from "./solutionsContent";
 import { RowText, tick } from "./solutionsB";
 import "./claude.css";
 
@@ -101,7 +102,7 @@ export function ClaudePage() {
   const homeLink = useHomeLink();
   return (
     <>
-      <PageHero crumbs={[{ label: AI_APPS_NAME }]} eyebrow={C.hero.eyebrow} title={C.hero.title} heading={<AppTitle title={C.hero.title} />} lead={C.hero.lead} beside={<ClaudeChat />}>
+      <PageHero crumbs={[SOLUTIONS_CRUMB, { label: AI_APPS_NAME }]} eyebrow={C.hero.eyebrow} title={C.hero.title} heading={<AppTitle title={C.hero.title} />} lead={C.hero.lead} beside={<ClaudeChat />}>
         <WorksWith label={C.works} />
       </PageHero>
       <section className="sec sec--soft">

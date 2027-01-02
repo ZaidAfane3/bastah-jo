@@ -1,4 +1,6 @@
 import { arCount, countNum } from "@/components/arCount";
+import { WAYS_TO_DELIVER, WAYS_TO_PAY_NOW } from "./facts";
+import { AFTER_FREE_Q } from "./freeOrders";
 import { PLAN_NAMES, planPhrase, planWith, type PlanFeature, type PlanId, type PlansSetting } from "@/components/plans";
 import { PLAN_END_Q, PLAN_PAY_Q } from "./questions";
 import { bi, type Bi } from "./words";
@@ -23,12 +25,12 @@ const choose = (plan: PlanId) => bi(`Choose ${planPhrase(plan, "en")}`, `اخت�
 export const PRICING_WORDS = {
   title: [bi("Choose the plan", "اختر الباقة"), bi("that fits your store.", "التي تناسب متجرك.")],
   lead: bi("One fixed monthly price, with no surprises.", "اشتراك شهري ثابت، بدون مفاجآت."),
-  start: bi("Start free. Your first {n} orders are free.", "ابدأ مجانًا، وأول {n} طلبات مجانية."),
+  start: bi("Start free. Your first 5 orders are free.", "ابدأ مجانًا، وأول 5 طلبات مجانية."),
   currency: bi("JOD", "د.أ"),
   per: bi("/ month", "/ شهريًا"),
-  /* a plan's free first orders ({n}: Diwan's number), on the green sheet behind its card, and the word before the price that
+  /* a plan's free first orders (Diwan's number: freeOrders.ts), on the green sheet behind its card, and the word before the price that
      comes after them. "طلبات" is right for 3 to 10 */
-  free: bi("First {n} orders free", "أول {n} طلبات مجانًا"),
+  free: bi("First 5 orders free", "أول 5 طلبات مجانًا"),
   then: bi("then", "ثم"),
   popular: bi("Most popular", "الأكثر اختيارًا"),
   /* a signed-in merchant's buttons: the first plan is a choice for him, not a start, and the plan he is on says so. Always
@@ -46,17 +48,17 @@ export type Plan = { id: PlanId; blurb: Bi; go: Bi; listTitle: Bi; points: PlanP
 
 /* said on a card and in the table (planCompare.ts) */
 export const TWO_LANGUAGES = bi("Your store in Arabic and English", "متجرك بالعربية والإنجليزية");
-export const PAYS = bi("CliQ and cash on delivery", "كليك والدفع عند الاستلام");
+export const PAYS = WAYS_TO_PAY_NOW;
 export const SHIPS = bi("Bastah Ship or your own courier", "شحن بسطة أو شركة التوصيل الخاصة بك");
 export const COUPONS = bi("Coupons and free delivery offers", "كوبونات وعروض توصيل مجاني");
 
 const upTo = (plan: PlanId) => (s: PlansSetting) => {
   const n = s.plans[plan].products;
-  return bi(`Up to ${countNum(n)} products`, `حتى ${arCount(n, { one: "منتج واحد", two: "منتجين", few: "منتجات", many: "منتجًا" })}`);
+  return bi(`Up to ${countNum(n)} ${n === 1 ? "product" : "products"}`, `حتى ${arCount(n, { one: "منتج واحد", two: "منتجين", few: "منتجات", many: "منتجًا" })}`);
 };
 const emails = (plan: PlanId) => (s: PlansSetting) => {
   const n = s.plans[plan].campaignEmails;
-  return bi(`${countNum(n)} campaign emails a month`, `${arCount(n, { one: "رسالة حملات واحدة", two: "رسالتا حملات", few: "رسائل حملات", many: "رسالة حملات" })} شهريًا`);
+  return bi(`${countNum(n)} campaign ${n === 1 ? "email" : "emails"} a month`, `${arCount(n, { one: "رسالة حملات واحدة", two: "رسالتا حملات", few: "رسائل حملات", many: "رسالة حملات" })} شهريًا`);
 };
 const after = (plan: PlanId) => bi(`Everything in ${PLAN_NAMES[plan].en}, plus:`, `كل ما في ${PLAN_NAMES[plan].ar}، بالإضافة إلى:`);
 
@@ -64,14 +66,14 @@ export const PLANS: Plan[] = [
   {
     id: "basic",
     free: true,
-    blurb: bi("Try {n} orders for free, then subscribe.", "جرّب {n} طلبات مجانًا، ثم اشترك."),
+    blurb: bi("Try 5 orders for free, then subscribe.", "جرّب 5 طلبات مجانًا، ثم اشترك."),
     go: bi("Start free", "ابدأ مجانًا"),
     listTitle: bi(`${PLAN_NAMES.basic.en} includes:`, `تشمل ${PLAN_NAMES.basic.ar}:`),
     points: [
       { icon: "store", text: () => TWO_LANGUAGES },
       { icon: "box", text: upTo("basic") },
       { icon: "cash", text: () => PAYS },
-      { icon: "truck", text: () => SHIPS },
+      { icon: "truck", text: () => WAYS_TO_DELIVER },
       { icon: "tag", text: () => COUPONS },
     ],
   },
@@ -110,17 +112,23 @@ export const PLANS: Plan[] = [
 /** A card's lines as they are written, for the plans as Diwan has them now */
 export const pointsOf = (p: Plan, s: PlansSetting): { icon: PlanIcon; text: Bi }[] =>
   p.points
-    .filter((x) => !x.feature || planWith(s, x.feature) === p.id)
+    .filter((x) => (!x.feature || planWith(s, x.feature) === p.id) && (x.icon !== "mail" || s.plans[p.id].campaignEmails > 0))
     .map((x) => {
       const text = x.text(s);
       return { icon: x.icon, text: x.soon ? bi(`${text.en} (soon)`, `${text.ar} (قريبًا)`) : text };
     });
+
+/** The plans' cards with everything filled in, as Diwan has it now: for the search data (components/jsonLd.tsx), public/llms.txt
+    (planFacts.ts) and the article on what a store costs (blogPlans.ts) */
+export type PlanCard = { id: PlanId; name: Bi; price: number; points: { icon: PlanIcon; text: Bi }[] };
+export const planCards = (s: PlansSetting): PlanCard[] => PLANS.map((p) => ({ id: p.id, name: PLAN_NAMES[p.id], price: s.plans[p.id].price, points: pointsOf(p, s) }));
 
 export const PRICING_FAQ: { q: Bi; a: Bi }[] = [
   {
     q: bi("Do you take a commission on my sales?", "هل تأخذون عمولة على مبيعاتي؟"),
     a: bi("No. You pay your plan's fixed price, whatever you sell.", "لا. تدفع سعر باقتك الثابت مهما بلغت مبيعاتك."),
   },
+  AFTER_FREE_Q,
   PLAN_PAY_Q,
   PLAN_END_Q,
   {

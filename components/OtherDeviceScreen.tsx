@@ -1,5 +1,6 @@
 "use client";
 
+import { isSignUpPage } from "./safe";
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useState } from "react";
 import { ACCOUNT_MARK, SIGNED_OUT_NOTE, SIGNED_OUT_OTHER_DEVICE } from "./accountMarks";
@@ -51,7 +52,7 @@ export function OtherDeviceScreen() {
         if (pageTab.getItem(SIGNED_OUT_NOTE) !== SIGNED_OUT_OTHER_DEVICE) return setOn(false);
         /* signed in again since, in another tab of this browser: nothing left to say */
         if (localStorage.getItem(ACCOUNT_MARK)) return done();
-        setOn(pathname.startsWith("/signup"));
+        setOn(isSignUpPage(pathname));
       } catch {
         /* storage blocked */
       }

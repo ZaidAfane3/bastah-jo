@@ -10,7 +10,7 @@ import { loadDrafts } from "./ticketDrafts";
 import { keepUnsavedWork, releaseTab, tabState } from "./oneTab";
 import { askFirst } from "./opening";
 import { asSuspension, forgetSuspension, rememberSuspension, SUSPENDED_PATH } from "./suspended";
-import { isSitePage, pageAccess, signInAddress } from "./safe";
+import { isSignUpPage, isSitePage, pageAccess, signInAddress } from "./safe";
 import { OTHER_DEVICE_EVENT, sessionOver } from "./signedOut";
 import { endGuest, isGuest } from "./guest";
 import { callsDone } from "./merchantApi";
@@ -417,7 +417,7 @@ function noteWhySignedOut(otherAccount = false) {
 const byOtherDevice = (r: { status: number; reply: Reply } | null) => r?.status === 401 && r.reply.result === "other-device";
 
 /* A page of the dashboard: the ones a signed-out tab must not stay on (the public website is not: safe.ts isSitePage) */
-const onDashboard = (path: string) => !isSitePage(path) && path !== SUSPENDED_PATH && !path.startsWith("/signup") && !path.startsWith("/demo") && !path.startsWith("/diwan");
+const onDashboard = (path: string) => !isSitePage(path) && path !== SUSPENDED_PATH && !isSignUpPage(path) && !path.startsWith("/demo") && !path.startsWith("/diwan");
 
 let leaving = false;
 /* otherDevice: the server said the account was signed in on another device */

@@ -1,6 +1,7 @@
 "use client";
 
-import { PageCta, PageHero } from "./parts";
+import { PageCta, PageHero, PageLinks } from "./parts";
+import { SOLUTIONS_CRUMB } from "./solutionsContent";
 import { ThemeCards } from "./themeCards";
 import { THEMES_META, THEMES_PAGE as C } from "./themesContent";
 
@@ -9,12 +10,13 @@ import { THEMES_META, THEMES_PAGE as C } from "./themesContent";
 export function ThemesPage() {
   return (
     <>
-      <PageHero crumbs={[{ label: THEMES_META.title }]} eyebrow={C.hero.eyebrow} title={C.hero.title} lead={C.hero.lead} actions={false} />
+      <PageHero crumbs={[SOLUTIONS_CRUMB, { label: THEMES_META.title }]} eyebrow={C.hero.eyebrow} title={C.hero.title} lead={C.hero.lead} actions={false} />
       <section className="sec" style={{ paddingTop: 0 }}>
         <div className="wrap">
           <ThemeCards ids={C.list} />
         </div>
       </section>
+      <PageLinks path="/solutions/themes" />
       <PageCta />
     </>
   );

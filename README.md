@@ -9,7 +9,7 @@ PostgreSQL.
 
 ## What is in it
 
-- **Website:** the landing page, solutions, industries, pricing, blog, FAQ, about, contact, privacy, terms and usage policy, in Arabic (right to left,
+- **Website:** the landing page, solutions, industries, pricing, blog, FAQ, about, contact, a page to check a store name (`/your-store`), privacy, terms and usage policy, in Arabic (right to left,
   the default) and English (`/en/...`). The form on the Contact page emails the visitor's message to the support address set in
   Diwan > Platform settings, with the visitor's own address as its Reply-To; nothing is kept in the database. When the email can't go, the visitor is told so
   and keeps his words (`components/site/contact.tsx`, `/api/site-contact`, `server/siteContact.ts`).
@@ -115,7 +115,9 @@ PostgreSQL.
   and a recorded payment opens the store again by itself. A plan with no paid-until date never ends.
   **The free start** (`server/freeStart.ts`): a store with no plan has Start's features and its first 5 customer orders free, then 3 days to
   choose a plan while it keeps selling, then its new customer orders pause (the store stays visible and says only
-  "Orders are paused for now") until staff give it a plan. Both numbers are Diwan settings. A cash order counts when
+  "Orders are paused for now") until staff give it a plan. Both numbers are Diwan settings. The website, `/llms.txt`
+  (`public/llms.txt`, sent by `app/api/llms`) and `/SKILL.md` show Diwan's number of free orders (`server/websitePlans.ts`). The prices, products and campaign emails on the Pricing page are Diwan's
+  too (`planCards`, `components/site/pricingContent.ts`), and `/llms.txt`, the search data and "plans start at" in the FAQ follow them. A cash order counts when
   it is placed; a card or CliQ one once its payment is marked received or it is delivered, whichever comes first, and only
   once (`server/orderSql.ts` `FREE_START_ORDER`). Orders the merchant adds himself are not counted and not stopped. The merchant sees his plan, what he used, a link to the plans page
   and the button to renew or upgrade in Settings > Your plan (`components/PlanCard.tsx`); a feature outside his plan shows a locked card
@@ -246,9 +248,9 @@ PostgreSQL.
   فيها من بريد وأرقام هواتف، لكن اسم شخص كُتب هناك قد يصل إلى Claude»). It is allowed on `/diwan/allow` in two steps (what it reads, then the staff member's own password), lasts
   30 days, and ends when they disconnect it, change their password or lose access. Each connection on the page says who allowed it, when, and on which browser, system and country. Connecting, disconnecting and every question are in the staff log
   (a connection whose time ended by itself gets its line at the daily clean-up, `server/endedRows.ts`).
-- **Privacy policy and terms** (`/privacy`, `/terms`): an opening picture, for the privacy policy its points in short, then the whole text
+- **Privacy policy and terms** (`/privacy`, `/terms`, in English `/en/privacy`, `/en/terms`): an opening picture, for the privacy policy its points in short, then the whole text
   beside its contents (`components/LegalPage.tsx`, `legal.css`; the words, in both languages: `components/legalContent.ts`).
-- **Usage policy** (`/usage-policy`): what can't be sold, what can't be done with a store or an account, and how to report a store, drawn as
+- **Usage policy** (`/usage-policy`, in English `/en/usage-policy`): what can't be sold, what can't be done with a store or an account, and how to report a store, drawn as
   a market stall with what stays off it set aside (`components/UsagePolicy.tsx`, `usageArt.tsx`, `usagePolicy.css`; the words:
   `components/usagePolicyContent.ts`). It is part of the terms, which link to it and don't repeat its rules.
 - **Charts and forms:** the merchant's sales chart is a line chart drawn in plain SVG (`components/LineChart.tsx`: a smooth line
@@ -315,9 +317,11 @@ Put them in `.env.local` for local work. The main ones:
 
 ```
 app/          Next.js App Router: website pages, /diwan, public stores ([slug]), the API (app/api), and in app/(merchant) the
-              merchant's own pages (dashboard, /design, sign-in, the tour): only they bring the merchant's code (components/Boot.tsx)
+              merchant's own pages (dashboard, /design, the tour) and in app/(signin) sign-in: only they bring the merchant's code
+              (components/Boot.tsx). The website's pages have no loading.tsx, so they are sent with their words in sight
+              (app/publicHtml.test.tsx)
 components/   UI and shared logic: storefront/ (the store and its design JSON), designer/ (the store designer),
-              dash/ (dashboard parts), diwan/ (Diwan parts), site/ (website pages), store/ (reading and changing a store's data), the tour, the theme store
+              dash/ (dashboard parts), diwan/ (Diwan parts), site/ (website pages; what they all say about paying, delivery and order status is in `site/facts.ts`, what happens after the free orders in `site/freeOrders.ts`, and `site/publicWording.test.ts` fails when a page, `llms.txt` or `/SKILL.md` says something else), store/ (reading and changing a store's data), the tour, the theme store
 server/       Server-side code: database schema, accounts and sessions, orders, media, emails, Diwan
 public/       Pictures, logos, theme pictures and the demo store's pictures
 scripts/      One-off tools run by hand: picture sizes, email pictures, email previews, the layout check, after a database restore

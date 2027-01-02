@@ -2,7 +2,8 @@
 
 import { landingPicture } from "@/components/landingPicture";
 import { useSiteLang } from "@/components/useSiteContent";
-import { PageCta, PageFaq, PageHero } from "./parts";
+import { PageCta, PageFaq, PageHero, PageLinks } from "./parts";
+import { SOLUTIONS_CRUMB } from "./solutionsContent";
 import { BrowserShot, RowText } from "./solutionsB";
 import { DesignerDemo, HeroArt } from "./solutionsBLive";
 import { STORE_DESIGN as C, STORE_DESIGN_META } from "./storeDesignContent";
@@ -13,7 +14,7 @@ export function StoreDesignPage() {
   const lang = useSiteLang();
   return (
     <>
-      <PageHero crumbs={[{ label: STORE_DESIGN_META.title }]} eyebrow={C.hero.eyebrow} title={C.hero.title} lead={C.hero.lead} />
+      <PageHero crumbs={[SOLUTIONS_CRUMB, { label: STORE_DESIGN_META.title }]} eyebrow={C.hero.eyebrow} title={C.hero.title} lead={C.hero.lead} />
       <HeroArt kind="draw" />
       <BrowserShot url="bastah.co/design">
         <DesignerDemo key={lang} lang={lang} label={C.hero.alt[lang]} />
@@ -41,6 +42,7 @@ export function StoreDesignPage() {
         </div>
       </section>
       <PageFaq items={C.faq} />
+      <PageLinks path="/solutions/store-design" />
       <PageCta />
     </>
   );

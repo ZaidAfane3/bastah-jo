@@ -37,6 +37,13 @@
 .lp .bl-post__text{max-width:none;margin-top:clamp(28px,4vw,48px)}
 .lp .bl-post__text h2:first-child{margin-top:0}
 
+/* a table in a post; on a phone each row is a card: the plan's name, then each cell with its head beside it */
+.lp .bl-table{width:100%;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:var(--r-sm);overflow:hidden;background:var(--card);line-height:1.5}
+.lp .bl-table :is(th,td){padding:13px 16px;text-align:start;vertical-align:top;font-weight:400}
+.lp .bl-table thead th{background:var(--soft);font-size:14px;font-weight:600;color:var(--ink-2)}
+.lp .bl-table tbody :is(th,td){border-top:1px solid var(--line)}
+.lp .bl-table tbody th{font-weight:700;color:var(--ink)}
+
 @media (max-width:900px){
   .lp .bl--big{display:flex}
   .lp .bl--big .bl__pic{aspect-ratio:16/10;min-height:0}
@@ -44,5 +51,14 @@
 @media (max-width:760px){
   .lp .bl__grid{grid-template-columns:minmax(0,1fr)}
   .lp .bl__txt{padding:20px}
+}
+@media (max-width:640px){
+  .lp .bl-table{display:block;border:0;border-radius:0;overflow:visible;background:none}
+  .lp .bl-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .lp .bl-table tbody{display:grid;gap:12px}
+  .lp .bl-table tbody tr{display:block;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card)}
+  .lp .bl-table tbody :is(th,td){display:flex;justify-content:space-between;gap:16px;padding:5px 0;border:0}
+  .lp .bl-table tbody th{font-size:17px}
+  .lp .bl-table td::before{content:attr(data-head);color:var(--muted)}
 }
 @media (prefers-reduced-motion:reduce){.lp .bl,.lp .bl__img{transition:none}.lp .bl:hover .bl__img{transform:none}}

@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { PLAN_IDS, PLAN_NAMES, type PlansSetting } from "@/components/plans";
+import { moneyText } from "@/components/moneyText";
 import { useSiteLang } from "@/components/useSiteContent";
 import { COMPARE_WORDS, compareGroups, type CompareGroup, type CompareRow } from "./planCompare";
 import { PLANS, PRICING_WORDS } from "./pricingContent";
@@ -29,7 +30,7 @@ export function PlanTable({ plans }: { plans: PlansSetting }) {
                 <th key={p} scope="col" className={mainCell(p)}>
                   <span className="pt-name">{PLAN_NAMES[p][lang]}</span>{" "}
                   <span className="pt-price">
-                    <bdi dir="ltr">{plans.plans[p].price}</bdi> {PRICING_WORDS.currency[lang]} <span>{PRICING_WORDS.per[lang]}</span>
+                    <bdi dir="ltr">{moneyText(plans.plans[p].price)}</bdi> {PRICING_WORDS.currency[lang]} <span>{PRICING_WORDS.per[lang]}</span>
                   </span>
                 </th>
               ))}

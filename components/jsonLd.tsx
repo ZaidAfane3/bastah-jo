@@ -1,33 +1,36 @@
 import { isUnlimited, money, salePrice, sellableStock } from "./safeOrder";
 import { SITE_DEFAULTS } from "./siteContent";
 import { SITE_HOST } from "./siteAddress";
-import { blogShare, BLOG_META, type BlogPost } from "./site/blogContent";
+import { blogShare, type BlogPost } from "./site/blogContent";
 import { enPath } from "./site/sitePages";
+import { planCards, PRICING_WORDS } from "./site/pricingContent";
+import { plansSaid, plansText, type PlansSaid } from "./site/freeOrders";
+import { PLANS_DEFAULT, type PlansSetting } from "./plans";
 import { keptMoney } from "./moneyText";
+import { fromJordanBox } from "./jordanTime";
 
 /* Structured data (schema.org JSON-LD) that search engines and AI tools read from a page's server HTML:
    - the landing page: Bastah as an Organization, the app as a SoftwareApplication, and the FAQ section as an FAQPage
      (in the page's language: Arabic at /, English at /en, so the words match what a crawler sees);
+   - /faq and /pricing: the questions on the page, as an FAQPage, in the page's language; on /pricing the app and its plans too;
    - a store's product address (/<link>?p=<id>): the Product, its Offer (the price a customer pays now, in JOD, and
      whether it can be bought) and a BreadcrumbList (store > category > product);
    - a store's category address (/<link>?category=<name>): a BreadcrumbList (store > category).
-   - a post of the website's blog (/blog/<slug>): the BlogPosting and a BreadcrumbList (blog > post).
+   - a post of the website's blog (/blog/<slug>): the BlogPosting, with the day its words were last changed;
+   - every page of the website with a path at its top (Home / Industries / Perfumes): a BreadcrumbList, made where the path
+     is drawn (components/site/parts.tsx PageHero), so the two are one.
    No React hooks and no browser APIs: drawn by server components (app/page.tsx, app/[slug]/page.tsx). Addresses are
-   absolute, on the site's address (components/siteAddress.ts). Bastah's own prices are never given (it shows none). */
+   absolute, on the site's address (components/siteAddress.ts). Bastah's plans and their prices are on the landing page and /pricing (appLd). */
 
 const SITE_URL = `https://${SITE_HOST}`;
 
 type Json = Record<string, unknown>;
 
-/** The <script> that carries the data. "<" is written as < so no text in it (a product name, say) can end the
-    script early. */
-export function JsonLd({ data }: { data: Json }) {
-  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
-}
+export { JsonLd } from "./JsonLdScript";
 
 /** Bastah, its app and its FAQ, for the landing page. `email`: support's address as staff set it in Diwan. `lang`: the
     language of the address it is on (/ or /en), the FAQ's questions and answers are given in it */
-export function homeJsonLd(email: string, lang: "ar" | "en" = "ar"): Json {
+export function homeJsonLd(email: string, lang: "ar" | "en" = "ar", plans: PlansSetting = PLANS_DEFAULT): Json {
   const s = SITE_DEFAULTS;
   const org = `${SITE_URL}/#organization`;
   const sameAs = s.social.map((x) => x.href).filter((h) => /^https?:\/\//.test(h));
@@ -48,60 +51,76 @@ export function homeJsonLd(email: string, lang: "ar" | "en" = "ar"): Json {
           : {}),
         ...(sameAs.length ? { sameAs } : {}),
       },
-      {
-        "@type": "SoftwareApplication",
-        "@id": `${SITE_URL}/#app`,
-        name: "Bastah",
-        alternateName: "بسطة",
-        url: `${SITE_URL}/`,
-        applicationCategory: "BusinessApplication",
-        operatingSystem: "Web",
-        inLanguage: ["ar", "en"],
-        description: s.seo.description.en,
-        publisher: { "@id": org },
-      },
-      ...(s.faq.items.length
-        ? [
-            {
-              "@type": "FAQPage",
-              "@id": `${SITE_URL}${lang === "en" ? "/en" : "/"}#faq`,
-              inLanguage: lang,
-              mainEntity: s.faq.items.map((x) => ({ "@type": "Question", name: x.q[lang], acceptedAnswer: { "@type": "Answer", text: x.a[lang] } })),
-            },
-          ]
-        : []),
+      appLd(lang, plans, { "@id": org }),
+      ...(s.faq.items.length ? [faqLd(s.faq.items, "/", lang, plansSaid(plans))] : []),
     ],
   };
 }
 
+/* Bastah's app with its three monthly plans. Their names and prices are the Pricing page's own (pricingContent.ts
+   planCards: Diwan's prices), never typed here. No ratings: there are none to show.
+   That the price is monthly is said in words, the page's own: Google's test calls a `priceSpecification` here invalid (2 Jan 2027). */
+const appLd = (lang: "ar" | "en", plans: PlansSetting, publisher: Json): Json => ({
+  "@type": "SoftwareApplication",
+  "@id": `${SITE_URL}/#app`,
+  name: "Bastah",
+  alternateName: "بسطة",
+  url: `${SITE_URL}/`,
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Web",
+  inLanguage: ["ar", "en"],
+  description: SITE_DEFAULTS.seo.description.en,
+  publisher,
+  offers: planCards(plans).map((p) => ({
+    "@type": "Offer",
+    name: p.name[lang],
+    price: p.price,
+    priceCurrency: "JOD",
+    url: `${SITE_URL}${lang === "en" ? enPath("/pricing") : "/pricing"}`,
+    description: PRICING_WORDS.lead[lang],
+  })),
+});
+const orgLd = (lang: "ar" | "en"): Json => ({ "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: lang === "ar" ? "بسطة" : "Bastah", url: `${SITE_URL}/`, logo: `${SITE_URL}/icon.svg` });
+
+/** Bastah's app and its plans, for the pricing page */
+export const appJsonLd = (lang: "ar" | "en", plans: PlansSetting): Json => ({ "@context": "https://schema.org", ...appLd(lang, plans, orgLd(lang)) });
+
+type Questions = { q: Record<"ar" | "en", string>; a: Record<"ar" | "en", string> }[];
+const faqLd = (items: Questions, path: string, lang: "ar" | "en", said: PlansSaid): Json => ({
+  "@type": "FAQPage",
+  "@id": `${SITE_URL}${lang === "en" ? enPath(path) : path}#faq`,
+  inLanguage: lang,
+  mainEntity: items.map((x) => ({
+    "@type": "Question",
+    name: plansText(x.q[lang], said),
+    acceptedAnswer: { "@type": "Answer", text: plansText(x.a[lang], said) },
+  })),
+});
+
+/** The questions a page of the website shows (/faq and /pricing), word for word. `said`: what they say of the plans, Diwan's */
+export const faqJsonLd = (items: Questions, path: string, lang: "ar" | "en", said: PlansSaid): Json => ({ "@context": "https://schema.org", ...faqLd(items, path, lang, said) });
+
+/* A day as Google wants it, with a time and a time zone: noon in Jordan, so it is the same day wherever it is read */
+const noonOf = (day: string) => fromJordanBox(`${day}T12:00`) ?? day;
+
 /** A post of the website's blog, in the language of the address it is on */
 export function blogPostJsonLd(post: BlogPost, lang: "ar" | "en"): Json {
-  const at = (path: string) => `${SITE_URL}${lang === "en" ? enPath(path) : path}`;
-  const url = at(`/blog/${post.slug}`);
-  const org = { "@type": "Organization", "@id": `${SITE_URL}/#organization`, name: lang === "ar" ? "بسطة" : "Bastah", url: `${SITE_URL}/`, logo: `${SITE_URL}/icon.svg` };
+  const path = `/blog/${post.slug}`;
+  const url = `${SITE_URL}${lang === "en" ? enPath(path) : path}`;
+  const org = orgLd(lang);
   return {
     "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "BlogPosting",
-        "@id": `${url}#post`,
-        headline: post.title[lang],
-        description: post.summary[lang],
-        image: abs(blogShare(post.slug)),
-        datePublished: post.date,
-        inLanguage: lang,
-        mainEntityOfPage: url,
-        author: org,
-        publisher: org,
-      },
-      {
-        "@type": "BreadcrumbList",
-        itemListElement: [
-          { "@type": "ListItem", position: 1, name: BLOG_META.title[lang], item: at("/blog") },
-          { "@type": "ListItem", position: 2, name: post.title[lang], item: url },
-        ],
-      },
-    ],
+    "@type": "BlogPosting",
+    "@id": `${url}#post`,
+    headline: post.title[lang],
+    description: post.summary[lang],
+    image: abs(blogShare(post.slug)),
+    datePublished: noonOf(post.date),
+    dateModified: noonOf(post.updated ?? post.date),
+    inLanguage: lang,
+    mainEntityOfPage: url,
+    author: org,
+    publisher: org,
   };
 }
 

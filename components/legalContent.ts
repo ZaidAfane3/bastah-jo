@@ -398,7 +398,7 @@ export const LEGAL_DOCS: Record<LegalKind, LegalDoc> = {
     updated: "2027-01-01",
     title: bi("Terms and conditions", "الشروط والأحكام"),
     description: bi(
-      "The terms for using Bastah to create an account and run an online store: accounts, what merchants sell, payments, delivery, suspension and the law that applies.",
+      "The terms for using Bastah to create an account and run an online store: accounts, what merchants sell, payments, delivery, suspension and which law applies.",
       "شروط استخدام بسطة لإنشاء حساب وإدارة متجر إلكتروني: الحسابات، وما يبيعه التجّار، والدفع، والتوصيل، والإيقاف، والقانون المعمول به.",
     ),
     intro: bi(

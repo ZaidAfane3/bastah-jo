@@ -8,8 +8,8 @@ import { bi } from "./words";
 export const CONTACT_META = {
   title: bi("Contact", "تواصل معنا"),
   description: bi(
-    "Contact the Bastah team in Amman. Write to us on this page or at hello@bastah.co at any time, or try the platform now and continue without an account to look around.",
-    "تواصل مع فريق بسطة في عمّان. راسلنا من هذه الصفحة أو على hello@bastah.co في أي وقت، أو جرّب المنصة الآن واختر المتابعة بدون حساب لتتعرف عليها.",
+    "Have a question about your online store or about Bastah? Write to our team in Amman, Jordan, or read the quick answers to common questions first.",
+    "تواصل مع فريق بسطة في عمّان. راسلنا من هذه الصفحة أو على hello@bastah.co في أي وقت.",
   ),
 };
 

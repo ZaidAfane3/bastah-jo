@@ -6,9 +6,11 @@ import { Icon, useSignedIn } from "@/components/Nav";
 import { usePlan } from "@/components/planClient";
 import { payPlanHref } from "@/components/planPay";
 import { PLAN_NAMES, PLANS_DEFAULT, type PlansSetting } from "@/components/plans";
+import { moneyText } from "@/components/moneyText";
 import { linkAttrs } from "@/components/siteContent";
 import { useSiteLang } from "@/components/useSiteContent";
-import { PageCta, PageFaq } from "./parts";
+import { AFTER_FREE, freeOrdersText } from "./freeOrders";
+import { PageCta, PageFaq, PageLinks } from "./parts";
 import { PlanTable } from "./planTable";
 import { PLANS, pointsOf, PRICING_FAQ, PRICING_META, PRICING_WORDS, type PlanIcon } from "./pricingContent";
 import "./pricing.css";
@@ -134,7 +136,7 @@ export function PricingSky({ plans = PLANS_DEFAULT }: { plans?: PlansSetting }) 
         ? { href: inLang("/settings#plan", lang), label: w.current }
         : { href: inLang(payPlanHref(p.id), lang), label: p.id === "basic" ? w.goFirst : p.go };
   const w = PRICING_WORDS;
-  const counted = (t: string) => t.replace("{n}", String(plans.freeOrders));
+  const counted = (t: string) => freeOrdersText(t, plans.freeOrders);
   return (
     <section className="pr-sky">
       <div className="pr-clouds" aria-hidden="true">
@@ -164,7 +166,7 @@ export function PricingSky({ plans = PLANS_DEFAULT }: { plans?: PlansSetting }) 
                 <p className="pr-price">
                   {p.free && <span className="pr-then">{w.then[lang]} </span>}
                   <b>
-                    <bdi dir="ltr">{plans.plans[p.id].price}</bdi>
+                    <bdi dir="ltr">{moneyText(plans.plans[p.id].price)}</bdi>
                   </b>
                   <span>
                     {w.currency[lang]} {w.per[lang]}
@@ -196,6 +198,7 @@ export function PricingSky({ plans = PLANS_DEFAULT }: { plans?: PlansSetting }) 
             );
           })}
         </div>
+        <p className="pr-after">{counted(AFTER_FREE[lang])}</p>
         <ZeroBalloons />
       </div>
     </section>
@@ -208,6 +211,7 @@ export function PricingPage({ plans }: { plans: PlansSetting }) {
       <PricingSky plans={plans} />
       <PlanTable plans={plans} />
       <PageFaq items={PRICING_FAQ} />
+      <PageLinks path="/pricing" />
       <PageCta />
     </>
   );

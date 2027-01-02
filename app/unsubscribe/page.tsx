@@ -10,7 +10,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 /* the tab's title in the email's language from the start (the page keeps it when the reader switches: usePageTitle) */
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   return {
-    title: (await searchParams).l === "en" ? "Bastah | Unsubscribe" : "بسطة | إلغاء الاشتراك",
+    title: (await searchParams).l === "en" ? "Unsubscribe | Bastah" : "إلغاء الاشتراك | بسطة",
     description: "Stop a store's emails.",
     /* a page for one reader of one email, never for search engines */
     robots: { index: false, follow: false },

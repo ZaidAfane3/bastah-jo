@@ -15,8 +15,8 @@ export const AI_APPS_NAME = bi("Bastah in AI apps", "بسطة في مساعدك 
 export const CLAUDE_META = {
   title: bi("Bastah in Claude, ChatGPT and Perplexity", "بسطة في Claude وChatGPT وPerplexity"),
   description: bi(
-    "Connect your Bastah store to Claude, ChatGPT or Perplexity and ask about your orders, products and sales in your own words. It only reads, and never sees your customers' names, mobile numbers, emails, addresses or notes.",
-    "اربط متجرك على بسطة بـ Claude أو ChatGPT أو Perplexity، واسأله بكلماتك عن طلباتك ومنتجاتك ومبيعاتك. يقرأ فقط، ولا يرى أبدًا أسماء عملائك أو أرقام هواتفهم أو بريدهم أو عناوينهم أو ملاحظاتهم.",
+    "Connect your store to Claude, ChatGPT or Perplexity and ask about your sales. It only reads, and never sees your customers' details. On Launch and Growth.",
+    "اربط متجرك على بسطة بـ Claude أو ChatGPT أو Perplexity واسأله عن طلباتك ومبيعاتك. يقرأ فقط، ولا يرى أبدًا أسماء عملائك أو أرقام هواتفهم أو عناوينهم.",
   ),
 };
 

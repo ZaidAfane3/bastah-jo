@@ -12,21 +12,21 @@ describe("the unsubscribe pages' titles", () => {
     (await page.generateMetadata({ searchParams: Promise.resolve(sp) })).title;
   it("a store's", async () => {
     const page = await import("@/app/unsubscribe/page");
-    expect(await title(page, { l: "en" })).toBe("Bastah | Unsubscribe");
-    expect(await title(page, { l: "ar" })).toBe("بسطة | إلغاء الاشتراك");
-    expect(await title(page, {})).toBe("بسطة | إلغاء الاشتراك");
+    expect(await title(page, { l: "en" })).toBe("Unsubscribe | Bastah");
+    expect(await title(page, { l: "ar" })).toBe("إلغاء الاشتراك | بسطة");
+    expect(await title(page, {})).toBe("إلغاء الاشتراك | بسطة");
   });
   it("Bastah's own", async () => {
     const page = await import("@/app/unsubscribe/bastah/page");
-    expect(await title(page, { t: "en-link" })).toBe("Bastah | Bastah's marketing emails");
-    expect(await title(page, { t: "ar-link" })).toBe("بسطة | رسائل بسطة التسويقية");
-    expect(await title(page, { t: "broken" })).toBe("بسطة | رسائل بسطة التسويقية");
+    expect(await title(page, { t: "en-link" })).toBe("Bastah's marketing emails | Bastah");
+    expect(await title(page, { t: "ar-link" })).toBe("رسائل بسطة التسويقية | بسطة");
+    expect(await title(page, { t: "broken" })).toBe("رسائل بسطة التسويقية | بسطة");
   });
   /* the page's own switch keeps its choice in the address (&l=): a reload opened the email's language again */
   it("Bastah's own opens in the language chosen on it since, title and words", async () => {
     const page = await import("@/app/unsubscribe/bastah/page");
     const opens = async (sp: Record<string, string>) => ((await page.default({ searchParams: Promise.resolve(sp) })) as { props: { linkLang: string } }).props.linkLang;
-    expect(await title(page, { t: "ar-link", l: "en" })).toBe("Bastah | Bastah's marketing emails");
+    expect(await title(page, { t: "ar-link", l: "en" })).toBe("Bastah's marketing emails | Bastah");
     expect([await opens({ t: "ar-link", l: "en" }), await opens({ t: "en-link", l: "ar" }), await opens({ t: "en-link" }), await opens({ t: "en-link", l: "fr" })]).toEqual(["en", "ar", "en", "en"]);
   });
 });

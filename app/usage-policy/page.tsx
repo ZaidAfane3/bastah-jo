@@ -1,19 +1,12 @@
-import type { Metadata } from "next";
 import { UsagePolicy } from "@/components/UsagePolicy";
-import { shareMeta } from "@/components/shareMeta";
-import { USAGE_POLICY } from "@/components/usagePolicyContent";
+import { legalMeta } from "@/components/legalMeta";
 
-/* Bastah's own usage policy (components/UsagePolicy.tsx; its words are in components/usagePolicyContent.ts). Sent in Arabic,
-   the language every page is first drawn in; the page puts its title in the visitor's language once open. */
-const title = `بسطة | ${USAGE_POLICY.title.ar}`;
-const description = USAGE_POLICY.description.ar;
+/* Bastah's own usage policy in Arabic (components/UsagePolicy.tsx; its words are in components/usagePolicyContent.ts). In
+   English: app/en/usage-policy. */
+/* made again each hour, for the year in the footer (components/SiteYear.tsx) */
+export const revalidate = 3600;
 
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: { canonical: "/usage-policy" },
-  ...shareMeta({ title, description, url: "/usage-policy" }),
-};
+export const metadata = legalMeta("usage-policy", "ar");
 
 export default function UsagePolicyPage() {
   return <UsagePolicy />;

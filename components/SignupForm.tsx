@@ -269,7 +269,7 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
     }
   }, []);
 
-  usePageTitle(`${brandName(lang)} | ${forgot ? w.resetTitle : tab === "create" ? c.tabs.create : c.tabs.login}`);
+  usePageTitle(`${forgot ? w.resetTitle : tab === "create" ? c.tabs.create : c.tabs.login} | ${brandName(lang)}`);
 
   /* The create form is checked when he presses the button, each mistake shown under its field */
   const check = (): Errors => {
@@ -455,9 +455,9 @@ export function SignupForm({ initialTab = "create" }: { initialTab?: Tab } = {})
       {/* Form column */}
       <div className="flex flex-col px-6 py-6 sm:px-10">
         <header className="flex items-center justify-between">
-          <Logo />
+          <Logo lang={lang} />
           <div className="flex items-center gap-2">
-            <LangSwitch />
+            <LangSwitch twin />
           </div>
         </header>
 

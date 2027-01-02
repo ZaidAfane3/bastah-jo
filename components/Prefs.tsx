@@ -5,7 +5,7 @@ import { sendChange } from "./sendChange";
 import { flushSync } from "react-dom";
 
 import type { Lang } from "./content";
-import { dropLangParam, keepTabLang, tabLang } from "./langAddress";
+import { dropLangParam, followLang, keepTabLang, tabLang } from "./langAddress";
 import { UP } from "./loadFailKeys";
 import { whenPlaced } from "./pagePlaced";
 export type { Lang };
@@ -181,7 +181,8 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
     }
     if (o?.quiet) {
       const chose = safeGet("seen-lang");
-      if (o.firstChoice && chose !== "ar" && chose !== "en") {
+      /* (a saved choice of this same language is his too: Prefs above may have kept it a moment ago, on a first visit) */
+      if (o.firstChoice && ((chose !== "ar" && chose !== "en") || chose === l)) {
         safeSet("seen-lang", l);
         quietLang.current = null;
       } else quietLang.current = l;
@@ -381,15 +382,19 @@ export function PrefsProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
-/* One button: shows the language you will switch to, flips on every press. */
-export function LangSwitch({ onDark = false, iconOnly = false }: { onDark?: boolean; iconOnly?: boolean }) {
+/* One button: shows the language you will switch to, flips on every press. `twin`: the page has an address in each language
+   (/signup, /en/signup), and the address follows. */
+export function LangSwitch({ onDark = false, iconOnly = false, twin = false }: { onDark?: boolean; iconOnly?: boolean; twin?: boolean }) {
   const { lang, setLang } = usePrefs();
   const target: Lang = lang === "ar" ? "en" : "ar";
 
   return (
     <button
       data-nav-item
-      onClick={() => setLang(target)}
+      onClick={() => {
+        setLang(target);
+        if (twin) followLang(target);
+      }}
       /* the name read out holds the letters shown (EN / AR), so a voice command saying what is on screen finds it */
       aria-label={target === "en" ? "Switch language to English (EN)" : "التبديل إلى اللغة العربية (AR)"}
       title={target === "en" ? "English" : "العربية"}

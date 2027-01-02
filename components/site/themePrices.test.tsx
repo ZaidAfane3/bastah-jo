@@ -5,7 +5,7 @@ const lang = vi.hoisted(() => ({ now: "en" as "en" | "ar" }));
 vi.mock("@/components/useSiteContent", async (real) => ({ ...(await real<typeof import("@/components/useSiteContent")>()), useSiteLang: () => lang.now }));
 
 /* the top and the closing banner need the whole website around them */
-vi.mock("./parts", () => ({ PageHero: () => null, PageCta: () => null }));
+vi.mock("./parts", () => ({ PageHero: () => null, PageCta: () => null, PageLinks: () => null }));
 
 /* Owner, 30 Dec 2026: the website said "to be set soon" beside themes the theme store was already selling */
 describe("what a theme costs on the website", () => {

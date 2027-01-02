@@ -6,6 +6,8 @@
 
 import { AI_APP_SETUP } from "./aiApps";
 import { MCP_ADDRESS } from "./claudeConnect";
+import { AFTER_FREE } from "./site/freeOrders";
+import { FOLLOW_ORDERS, WAYS_TO_DELIVER, WAYS_TO_PAY_NOW } from "./site/facts";
 import { plansWithText } from "./plans";
 import { SITE_HOST } from "./siteAddress";
 
@@ -84,13 +86,15 @@ Ask which one they need, unless they already said:
 
 ## 2. A new store
 
-You cannot create the store yourself. Explain the steps, then send the person to ${SITE}/signup to do them:
+You cannot create the store yourself. Explain the steps, then send the person to ${SITE}/signup (in English: ${SITE}/en/signup) to do them:
 
 1. Create an account on that page.
 2. Follow the guided setup: store name and logo, customer service number, store link, first product, delivery and payment, store design.
 3. Open the store and share its link: ${SITE}/ followed by the name they chose.
 
-It is free to start, and the first 5 orders are free. After that there is a monthly plan with no commission on sales, and a table that compares the plans: ${SITE}/pricing
+Shoppers can pay the merchant by ${WAYS_TO_PAY_NOW.en}. Delivery: ${WAYS_TO_DELIVER.en}. ${FOLLOW_ORDERS.en}. In Arabic, say: «${WAYS_TO_PAY_NOW.ar}», «${WAYS_TO_DELIVER.ar}» and «${FOLLOW_ORDERS.ar}».
+
+It is free to start. ${AFTER_FREE.en} In Arabic, say: «${AFTER_FREE.ar}» The plans are monthly, with no commission on sales, and a table compares them: ${SITE}/pricing
 
 The merchant pays for the plan by CliQ from the dashboard (Settings, "Your plan"), one month at a time: they send the money from their bank's app, then upload the transfer receipt and type the transfer number there. It starts once Bastah's team confirms the transfer, within 5 to 60 minutes after the request is sent. Another plan paid for while one runs starts the day after that one's last paid day. Every payment to Bastah is listed in Settings, "Payments to Bastah", with its payment number, the transfer receipt they uploaded and a payment receipt to print. If a plan isn't renewed, the store closes to customers when its last paid day ends and opens again once a payment is confirmed; nothing is deleted. A transfer sent by the last paid day keeps the store open while it is checked, and the renewed month goes on from that day. You cannot pay for them, and never ask for bank details.
 
@@ -118,7 +122,7 @@ ${EXISTING}
 - Facts for AI apps: ${SITE}/llms.txt
 - Plans and prices: ${SITE}/pricing
 - Questions and answers: ${SITE}/faq
-- Privacy policy: ${SITE}/privacy
-- Usage policy (what can't be sold): ${SITE}/usage-policy
+- Privacy policy: ${SITE}/en/privacy (in Arabic: ${SITE}/privacy)
+- Usage policy (what can't be sold): ${SITE}/en/usage-policy (in Arabic: ${SITE}/usage-policy)
 - Contact: ${SITE}/contact (a form that reaches Bastah's team by email)
 `;
