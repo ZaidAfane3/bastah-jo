@@ -187,14 +187,44 @@ describe.skipIf(!ok)("a merchant's payments to Bastah", () => {
     for (const bad of [{}, { kind: "order", id: "1" }, { kind: "plan", id: "1 OR 1=1" }]) expect((await shows(a, bad)).status).toBe(400);
   });
 
-  it("no pop-up for a transfer that was refused, or confirmed over a month ago", async () => {
-    const s = await store();
-    expect((await answerPlan(await sendPlan(s, "OLD-1"), { refuse: true, reason: "No such transfer" })).status).toBe(200);
+  it("a refused transfer is told once, with why; not once he sent another, paid or has the theme", async () => {
+    const [s, other] = [await store("No"), await store("Else")];
+    const refuse = { refuse: true, reason: "No such transfer" };
+    const first = await sendPlan(s, "NO-1");
+    expect((await answerPlan(first, refuse)).status).toBe(200);
+    const { planForMerchant } = await import("./plans");
+    expect((await planForMerchant(s.id)).refused).toBe(true);
+    expect((await planForMerchant(other.id)).refused).toBe(false);
+    expect((await next(s)).body.accepted).toMatchObject({ kind: "plan", id: first, until: null, payment: { key: `r${first}`, number: null, status: "refused", reference: "NO-1", reason: "No such transfer" } });
+    expect((await next(other)).body.accepted).toBeNull();
+    expect((await shows(other, { kind: "plan", id: first })).status).toBe(404);
+    /* he sent another before he saw it: that one's answer is the news */
+    const second = await sendPlan(s, "NO-2");
+    expect(await planForMerchant(s.id)).toMatchObject({ refused: false, checking: true });
     expect((await next(s)).body.accepted).toBeNull();
-    const id = await sendPlan(s, "OLD-2");
-    expect((await answerPlan(id, { confirm: true, until })).status).toBe(200);
-    await pool.query(`UPDATE plan_requests SET decided_at = now() - interval '31 days' WHERE id = $1`, [id]);
+    expect((await answerPlan(second, refuse)).status).toBe(200);
+    expect((await next(s)).body.accepted.id).toBe(second);
+    expect((await shows(s, { kind: "plan", id: second })).status).toBe(200);
     expect((await next(s)).body.accepted).toBeNull();
+
+    const theme = await sendTheme(s, "NO-3");
+    expect((await answerTheme(theme, refuse)).status).toBe(200);
+    expect((await next(s)).body.accepted).toMatchObject({ kind: "theme", id: theme, payment: { key: `t${theme}`, status: "refused", theme: { id: "lamma" } } });
+    const again = await sendTheme(s, "NO-4");
+    expect((await answerTheme(again, { confirm: true })).status).toBe(200);
+    expect((await next(s)).body.accepted).toMatchObject({ id: again, payment: { status: "received" } });
+    await shows(s, { kind: "theme", id: again });
+    expect((await next(s)).body.accepted).toBeNull();
+  });
+
+  it("no pop-up for a transfer answered over a month ago", async () => {
+    for (const how of [{ refuse: true, reason: "No such transfer" }, { confirm: true, until }]) {
+      const s = await store();
+      const id = await sendPlan(s, "OLD-1");
+      expect((await answerPlan(id, how)).status).toBe(200);
+      await pool.query(`UPDATE plan_requests SET decided_at = now() - interval '31 days' WHERE id = $1`, [id]);
+      expect((await next(s)).body.accepted).toBeNull();
+    }
   });
 
   it("a pack of photo credits is a payment of its own: waiting, refused, then paid with its number, photos and receipt", async () => {
@@ -221,7 +251,7 @@ describe.skipIf(!ok)("a merchant's payments to Bastah", () => {
     const no = await sendCredits(s, "PICPOP-1");
     expect((await next(s)).body.accepted).toBeNull();
     expect((await answerCredits(no.id, { refuse: true, reason: "No such transfer" })).status).toBe(200);
-    expect((await next(s)).body.accepted).toBeNull();
+    expect((await next(s)).body.accepted).toMatchObject({ kind: "credits", id: String(no.id), payment: { key: `c${no.id}`, status: "refused", credits: 50, reason: "No such transfer" } });
     const { id } = await sendCredits(s, "PICPOP-2");
     expect((await shows(s, { kind: "credits", id })).status).toBe(404);
     expect((await answerCredits(id, { confirm: true })).status).toBe(200);
