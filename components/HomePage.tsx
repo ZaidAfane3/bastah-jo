@@ -10,6 +10,7 @@ import { PageLang } from "@/components/PageLang";
 import { SETTING_DEFAULTS } from "@/components/diwan/platformSettings";
 import { Nav } from "@/components/Nav";
 import { Hero } from "@/components/Hero";
+import { Opening } from "@/components/Opening";
 import { Experience, Faq, Features, FinalCta, Footer, Industries, Payments, Reveals, Themes, Trust } from "@/components/Sections";
 import "@/components/home.css";
 
@@ -42,6 +43,7 @@ export async function HomePage({ lang }: { lang?: "en" }) {
     <SupportSeed value={contact}>
       <JsonLd data={homeJsonLd(email, lang ?? "ar", plans)} />
       <SiteMeta />
+      <Opening />
       <div className="lp is-home">
         <Nav />
         <main id="main" data-lang-fade>
