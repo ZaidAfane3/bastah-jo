@@ -28,8 +28,8 @@ export const withSupport = (href: string, mailto: string) => (href === SUPPORT_E
    components/Sections.tsx), and each item below picks one by name. */
 export type MenuIcon = "card" | "truck" | "brush" | "megaphone" | "help" | "book" | "building" | "mail";
 export type IndustryIcon = "fashion" | "perfume" | "jewelry" | "digital" | "electronics" | "beauty" | "home";
-/** The features grid's tiles; each kind has its own picture or live card (Sections.tsx Features) */
-export type FeatureKind = "launch" | "design" | "payments" | "shipping" | "marketing" | "reports" | "invoices";
+/** The feature cards; each kind has its own picture (FeatureCards.tsx) */
+export type FeatureKind = "design" | "ai" | "orders" | "payments" | "reports" | "invoices" | "shipping" | "marketing";
 /** Bastah's commercial registration number: written once here, used by the hero's note and the footer and legal line */
 const REGISTRATION_NUMBER = "016703";
 
@@ -42,9 +42,8 @@ export const SOCIAL_NAMES: Record<SocialKind, Bi> = {
 /** A link in a header menu: its words, a short line under them and its icon */
 type MenuLink = SiteLink & { desc: Bi; icon: MenuIcon };
 type SiteIndustry = { icon: IndustryIcon; name: Bi; blurb: Bi };
-/** `wide`: two columns of the grid; `tone`: the dark or the Lavender tile; `more`: the "More on ..." line of a small tile;
-    `alt`: what its picture shows */
-type SiteFeature = { kind: FeatureKind; title: Bi; body: Bi; href: string; wide: boolean; tone: "" | "dark" | "brand"; more: Bi; alt: Bi };
+/** `href`: the page about it ("" for none); `alt`: what its picture shows, when the words don't say it */
+type SiteFeature = { kind: FeatureKind; title: Bi; body: Bi; href: string; alt: Bi };
 /** One of the three rows under the features (buying, delivery, the dashboard) */
 export type SiteRow = { eyebrow: Bi; title: Headline; points: Bi[]; link: SiteLink };
 /** A theme card. `src` per language (a picture with words in it has one per language), kept in `widths` (landingPicture.ts) */
@@ -92,7 +91,19 @@ export type SiteContent = {
     ship: { title: Bi; sub: Bi };
   };
   payments: { title: Bi; label: Bi; logos: PaymentLogo[]; cod: Bi };
-  features: { eyebrow: Bi; title: Headline; sub: Bi; items: SiteFeature[] };
+  features: {
+    eyebrow: Bi;
+    title: Headline;
+    sub: Bi;
+    items: SiteFeature[];
+    /* the words inside the cards' pictures, all examples */
+    chat: { ask: Bi; answer: Bi }[];
+    map: { from: Bi; to: Bi };
+    offers: { coupon: Bi; couponFor: Bi; cart: Bi; cartHas: Bi; reminded: Bi; free: Bi; freeFrom: Bi };
+    /** the line under the cards, and its link */
+    start: Bi;
+    startLink: SiteLink;
+  };
   experience: {
     buy: SiteRow & { phoneAlt: Bi };
     ship: SiteRow;
@@ -254,33 +265,46 @@ export const SITE_DEFAULTS: SiteContent = {
     ),
     items: [
       {
-        kind: "launch",
-        title: bi("Launch", "الانطلاق"),
-        body: bi("Guided setup that gets you live fast, with orders, products and reports in one dashboard.", "إعداد موجَّه يجعل متجرك جاهزًا بسرعة، والطلبات والمنتجات والتقارير في لوحة واحدة."),
-        href: "/signup", /* was the Guides page, deleted (owner, 16 Dec 2026) */
-        wide: true,
-        tone: "",
-        more: none,
+        kind: "design",
+        title: bi("Your store, ready on every phone", "متجرك جاهز على كل هاتف"),
+        body: bi("Click any element and edit it live, and arrange your sections your way.", "اضغط على أي عنصر وعدّله مباشرة، ورتّب أقسام متجرك كما تريد."),
+        href: "/solutions/store-design",
+        alt: bi("A store made with Bastah, on a phone", "متجر على بسطة كما يظهر على الهاتف"),
+      },
+      {
+        /* what it does and doesn't do: site/claudeContent.ts */
+        kind: "ai",
+        title: bi("AI is your helper", "الذكاء الاصطناعي مساعدك"),
+        body: bi("Ask Claude or ChatGPT about your store and get the answer from its own numbers. It only reads, and changes nothing.", "اسأل Claude أو ChatGPT عن متجرك، ويأتيك الجواب من أرقامه. يقرأ فقط، ولا يغيّر شيئًا."),
+        href: "/solutions/claude",
+        alt: none,
+      },
+      {
+        kind: "orders",
+        title: bi("Every order on one board", "كل طلباتك في لوحة واحدة"),
+        body: bi("From the moment it is placed to the customer’s door.", "من لحظة الطلب حتى باب العميل."),
+        href: "",
         alt: bi("The orders page in Bastah", "صفحة إدارة الطلبات في بسطة"),
       },
       {
-        kind: "design",
-        title: bi("Design", "التصميم"),
-        body: bi("Click any element and edit it live, and arrange your sections your way.", "اضغط على أي عنصر وعدّله مباشرة، ورتّب أقسام متجرك كما تريد."),
-        href: "/solutions/store-design",
-        wide: true,
-        tone: "dark",
-        more: none,
-        alt: bi("The Bastah store designer with the Bastah Founders theme", "مصمّم المتجر في بسطة بثيم «مؤسسو بسطة»"),
+        kind: "payments",
+        title: bi("Paid the way they like", "يدفع عميلك كما يحب"),
+        body: sentence(WAYS_TO_PAY),
+        href: "/solutions/payments",
+        alt: none,
       },
       {
-        kind: "payments",
-        title: bi("Payments", "المدفوعات"),
-        body: bi(`${WAYS_TO_PAY.en}. Activate payments within a day.`, `${WAYS_TO_PAY.ar}. فعّل المدفوعات خلال يوم واحد.`),
-        href: "/solutions/payments",
-        wide: false,
-        tone: "brand",
-        more: bi("More on payments", "المزيد عن المدفوعات"),
+        kind: "reports",
+        title: bi("Clear reports", "تقارير واضحة"),
+        body: bi("Sales, orders, customers, visitors and inventory, easy to read at a glance.", "المبيعات والطلبات والعملاء والزوار والمخزون، في تقارير تفهمها من أول نظرة."),
+        href: "",
+        alt: bi("The store performance page in Bastah", "صفحة أداء المتجر في بسطة"),
+      },
+      {
+        kind: "invoices",
+        title: bi("Invoices in your brand", "فواتير بهويتك"),
+        body: bi("In Arabic or English, with your tax number and your design.", "بالعربية أو الإنجليزية، مع رقمك الضريبي وتصميم علامتك."),
+        href: "",
         alt: none,
       },
       {
@@ -288,45 +312,33 @@ export const SITE_DEFAULTS: SiteContent = {
         title: bi("Shipping", "الشحن"),
         body: sentence(WAYS_TO_DELIVER),
         href: "/solutions/shipping",
-        wide: false,
-        tone: "",
-        more: bi("More on shipping", "المزيد عن الشحن"),
         alt: none,
       },
       {
         kind: "marketing",
         title: bi("Marketing", "التسويق"),
-        body: bi("Discount coupons, full control of offers, abandoned cart recovery and campaign results.", "كوبونات خصم، وتحكم كامل في العروض، واسترجاع السلات المتروكة ونتائج الحملات."),
+        body: bi("Coupons and offers, and abandoned cart recovery.", "كوبونات وعروض، واسترجاع السلات المتروكة."),
         href: "/solutions/marketing",
-        wide: false,
-        tone: "",
-        more: bi("More on marketing", "المزيد عن التسويق"),
-        alt: none,
-      },
-      {
-        kind: "reports",
-        title: bi("Reports", "التقارير"),
-        body: bi("Sales, orders, customers, visitors, abandoned carts, payments and inventory, in clear reports.", "المبيعات والطلبات والعملاء والزوار والسلات المتروكة والمدفوعات والمخزون، في تقارير واضحة."),
-        href: "",
-        wide: true,
-        tone: "",
-        more: none,
-        alt: bi("The store performance page in Bastah", "صفحة أداء المتجر في بسطة"),
-      },
-      {
-        kind: "invoices",
-        title: bi("Invoices in your brand", "فواتير بهويتك"),
-        body: bi(
-          "Set the invoice title and language, Arabic or English, and add your tax number and your brand design.",
-          "خصّص عنوان الفاتورة ولغتها، بالعربية أو الإنجليزية، وأضف رقمك الضريبي وتصميم علامتك التجارية.",
-        ),
-        href: "",
-        wide: true,
-        tone: "",
-        more: none,
         alt: none,
       },
     ],
+    /* the same numbers as the reports picture beside it (public/landing/shots/dash-reports-*) */
+    chat: [
+      { ask: bi("How much did I sell this month?", "كم بعت هذا الشهر؟"), answer: bi("You sold 1,192.90 JOD from 23 orders.", "بعت بقيمة 1,192.90 د.أ من 23 طلبًا.") },
+      { ask: bi("And how many visits did I get?", "وكم زيارة لمتجري؟"), answer: bi("905 visits this month.", "905 زيارات هذا الشهر.") },
+    ],
+    map: { from: bi("Your store", "متجرك"), to: bi("Doorstep", "باب العميل") },
+    offers: {
+      coupon: bi("Discount coupon", "كوبون خصم"),
+      couponFor: bi("On your next order", "على طلبك القادم"),
+      cart: bi("Abandoned cart", "سلة متروكة"),
+      cartHas: bi("3 products", "3 منتجات"),
+      reminded: bi("Reminded", "وصلها تذكير"),
+      free: bi("Free delivery", "توصيل مجاني"),
+      freeFrom: bi("On orders over 30 JOD", "للطلبات فوق 30 د.أ"),
+    },
+    start: bi("Ready to open your store?", "جاهز تفتح متجرك؟"),
+    startLink: link("Create it for free", "أنشئه مجانًا", "/signup"),
   },
   experience: {
     buy: {

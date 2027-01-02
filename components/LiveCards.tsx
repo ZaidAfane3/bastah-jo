@@ -9,96 +9,37 @@ import { pageLocal } from "./pageStorage";
 import { calm } from "./playOnce";
 import { Stretch } from "./Stretch";
 
-/* The live cards of the landing page (components/Sections.tsx): the receipt printer of «فواتير بهويتك», the order
+/* The live cards of the landing page (components/Sections.tsx, FeatureCards.tsx): the receipt of «فواتير بهويتك», the order
    tracking card of the delivery row and the phone that buys from a store in the buying row. Each plays when it comes into
    view and stops when it leaves; with less motion asked for, each shows its last frame and stays still. Their words are
    the demo store's own, in the page's language; styled by components/home.css (the tracking card by
    components/orderTracking.css). */
 
-/* the receipt only prints (slides out) where the browser can animate it and the visitor hasn't turned motion off;
-   otherwise it is simply shown printed */
+/* nothing plays where the browser can't animate it or the visitor has turned motion off */
 const still = () => calm() || !("IntersectionObserver" in window) || typeof Element.prototype.animate !== "function";
 const wait = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
 
-/* ---------- the receipt printer ---------- */
+/* ---------- the receipt ---------- */
 
-/* EasyUI's PaymentReceiptPrinter (MIT licence, (c) 2026 Suraj Maurya, licenses/easyui-LICENSE.txt), as React here: the
-   status card, the POS printer that shakes while its light blinks and the receipt sliding out of the slot; its paper is
-   dark when the page is. EasyUI's Replay Print / Copy Order buttons are left out: this is a demo, nothing to copy. */
+/* The paper of EasyUI's PaymentReceiptPrinter (MIT licence, (c) 2026 Suraj Maurya, licenses/easyui-LICENSE.txt), as React
+   here. Its printer and status card are gone (owner, 2 Jan 2027: Bastah uses no printer). */
 const RECEIPT = {
-  ar: { st: "تم الطلب", sub: "صدرت الفاتورة", printing: "طباعة", ready: "جاهزة", idle: "بانتظار", printer: "طابعة متجرك", region: "طابعة الفواتير", merchant: "اسم متجرك", merchantSub: "فاتورة", no: "رقم الطلب:", date: "التاريخ:", dateV: "5 ديسمبر 2026 · 10:42 ص", pay: "الدفع:", payV: "عند الاستلام", item: "الصنف", price: "السعر", itemN: "طقم بلوزة وتنورة", itemD: "المقاس M", itemP: "20.00 د.أ", subT: "المجموع:", subV: "20.00 د.أ", del: "التوصيل:", delV: "مجاني", tot: "الإجمالي:", totV: "20.00 د.أ", msg: "شكرًا لطلبك!" },
-  en: { st: "Order placed", sub: "Receipt has been issued", printing: "Printing", ready: "Ready", idle: "Idle", printer: "Your store printer", region: "Payment Receipt Printer", merchant: "Your store", merchantSub: "Invoice", no: "ORDER NO:", date: "DATE:", dateV: "Dec 5, 2026 · 10:42 AM", pay: "PAYMENT:", payV: "Cash on delivery", item: "ITEM", price: "PRICE", itemN: "Top and skirt set", itemD: "Size M", itemP: "20.00 JOD", subT: "SUBTOTAL:", subV: "20.00 JOD", del: "DELIVERY:", delV: "Free", tot: "TOTAL:", totV: "20.00 JOD", msg: "Thank you for your order!" },
+  ar: { st: "تم الطلب", sub: "صدرت الفاتورة", region: "فاتورة من متجرك", merchant: "اسم متجرك", merchantSub: "فاتورة", no: "رقم الطلب:", date: "التاريخ:", dateV: "5 ديسمبر 2026 · 10:42 ص", pay: "الدفع:", payV: "عند الاستلام", item: "الصنف", price: "السعر", itemN: "طقم بلوزة وتنورة", itemD: "المقاس M", itemP: "20.00 د.أ", subT: "المجموع:", subV: "20.00 د.أ", del: "التوصيل:", delV: "مجاني", tot: "الإجمالي:", totV: "20.00 د.أ", msg: "شكرًا لطلبك!" },
+  en: { st: "Order placed", sub: "Receipt has been issued", region: "An invoice from your store", merchant: "Your store", merchantSub: "Invoice", no: "ORDER NO:", date: "DATE:", dateV: "Dec 5, 2026 · 10:42 AM", pay: "PAYMENT:", payV: "Cash on delivery", item: "ITEM", price: "PRICE", itemN: "Top and skirt set", itemD: "Size M", itemP: "20.00 JOD", subT: "SUBTOTAL:", subV: "20.00 JOD", del: "DELIVERY:", delV: "Free", tot: "TOTAL:", totV: "20.00 JOD", msg: "Thank you for your order!" },
 };
 const BAR_W = [3, 1.5, 4, 2, 1, 3, 1.5, 5, 2, 1, 4, 2, 1.5, 3, 5, 1.5, 3, 2, 4, 1.5, 3, 1, 4, 2, 3, 1.5, 5, 2, 1, 4, 2, 1.5, 3, 2, 4, 1];
 const BAR_X = [0, 5, 9, 15, 19, 22, 27, 31, 38, 42, 45, 51, 55, 58, 63, 70, 73, 78, 82, 88, 92, 97, 100, 106, 110, 115, 118, 125, 129, 132, 138, 142, 145, 150, 154, 159];
-const zigzag = (down: boolean) =>
-  Array.from({ length: 21 }, (_, i) => `${i * 5},${(i % 2 === 0) === down ? 10 : 0}`).join(" ");
+const ZIGZAG = Array.from({ length: 21 }, (_, i) => `${i * 5},${i % 2 ? 10 : 0}`).join(" ");
 const RpIcon = ({ children }: { children: React.ReactNode }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {children}
   </svg>
 );
 
-/** `start`: "view" prints once the card comes into view (the features tile); "now" prints at once (the buying phone's
-    thank-you screen) */
-export function ReceiptPrinter({ lang, start = "view" }: { lang: Lang; start?: "view" | "now" }) {
+/** A receipt from a store: on the invoices card (FeatureCards.tsx), and on the buying phone's thank-you screen, where it comes
+    in under "order placed" (`placed`) */
+export function Receipt({ lang, placed = false }: { lang: Lang; placed?: boolean }) {
   const t = RECEIPT[lang];
-  const box = useRef<HTMLDivElement>(null);
-  const paper = useRef<HTMLDivElement>(null);
-  const timer = useRef(0);
-  const [state, setState] = useState<"idle" | "printing" | "done">("idle");
-  const [shown, setShown] = useState(false);
-
-  const hide = () => paper.current?.animate([{ transform: "translateY(-100%)", opacity: 0.4 }], { fill: "forwards" });
-  const print = useCallback(() => {
-    const p = paper.current;
-    if (still()) {
-      p?.getAnimations?.().forEach((a) => a.cancel());
-      return setState("done");
-    }
-    if (!p) return;
-    setState("printing");
-    p.getAnimations().forEach((a) => a.cancel());
-    p.animate([{ transform: "translateY(-100%)", opacity: 0.4 }, { transform: "translateY(0%)", opacity: 1 }], { duration: 6000, easing: "cubic-bezier(.16,1,.3,1)", fill: "both" });
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setState("done"), 6000);
-  }, []);
-
-  useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    if (still()) {
-      setState("done");
-      setShown(true);
-      return;
-    }
-    hide();
-    let t0 = 0;
-    if (start === "now") {
-      setShown(true);
-      t0 = window.setTimeout(print, 450);
-      return () => {
-        window.clearTimeout(t0);
-        window.clearTimeout(timer.current);
-      };
-    }
-    const io = new IntersectionObserver(
-      (es) => {
-        if (!es[0].isIntersecting) return;
-        io.disconnect();
-        setShown(true);
-        t0 = window.setTimeout(print, 400);
-      },
-      { threshold: 0.35 },
-    );
-    io.observe(el);
-    return () => {
-      io.disconnect();
-      window.clearTimeout(t0);
-      window.clearTimeout(timer.current);
-    };
-  }, [print, start]);
-
   const row = (k: string, v: React.ReactNode) => (
     <div>
       <span className="rp-dim">{k}</span>
@@ -106,9 +47,9 @@ export function ReceiptPrinter({ lang, start = "view" }: { lang: Lang; start?: "
     </div>
   );
   return (
-    <div ref={box} className={`rp${state === "printing" ? " is-printing" : ""}${state === "done" ? " is-done" : ""}${shown ? " is-in" : ""}`} role="region" aria-label={t.region}>
-      <div className="rp-status" aria-live="polite">
-        <div className="rp-status__l">
+    <div className={`rp${placed ? " rp--placed" : ""}`} role="region" aria-label={t.region}>
+      {placed && (
+        <div className="rp-status">
           <span className="rp-status__ok">
             <RpIcon><path d="M20 6 9 17l-5-5" /></RpIcon>
           </span>
@@ -117,92 +58,61 @@ export function ReceiptPrinter({ lang, start = "view" }: { lang: Lang; start?: "
             <small>{t.sub}</small>
           </span>
         </div>
-        <div className="rp-status__r">
-          <i className="rp-dot" />
-          <span className="rp-state">{state === "printing" ? t.printing : state === "done" ? t.ready : t.idle}</span>
+      )}
+      <div className="rp-paper">
+        <div className="rp-merchant">
+          <span className="rp-logo">
+            <RpIcon><path d="M3 9 4.5 4h15L21 9" /><path d="M4 9v11h16V9" /><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" /><path d="M10 20v-5h4v5" /></RpIcon>
+          </span>
+          <b>{t.merchant}</b>
+          <small>{t.merchantSub}</small>
         </div>
-      </div>
-      <div className="rp-chassis">
-        <div className="rp-body">
-          <div className="rp-bevel" />
-          <div className="rp-ctrl">
-            <div className="rp-model">
-              <span>
-                <RpIcon><path d="M6 9V2h12v7" /><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="8" /></RpIcon>
-              </span>
-              <b>{t.printer}</b>
-            </div>
-            <div className="rp-led">
-              <i />
-              <span>{state === "printing" ? "FEED" : state === "done" ? "ONLINE" : "STANDBY"}</span>
-            </div>
+        <div className="rp-sec rp-meta">
+          {row(t.no, <b dir="ltr">#1024</b>)}
+          {row(t.date, t.dateV)}
+          {row(
+            t.pay,
+            <span className="rp-pay">
+              <RpIcon><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 12h.01M18 12h.01" /></RpIcon>
+              {t.payV}
+            </span>,
+          )}
+        </div>
+        <div className="rp-sec rp-items">
+          <div className="rp-th">
+            <span>{t.item}</span>
+            <span>{t.price}</span>
           </div>
-          <div className="rp-slot">
-            <i />
+          <div className="rp-it">
+            <div>
+              <span>{t.itemN}</span>
+              <b>{t.itemP}</b>
+            </div>
+            <p>{t.itemD}</p>
           </div>
         </div>
-        <div className="rp-out">
-          <div ref={paper} className="rp-paper">
-            <div className="rp-cut rp-cut--top">
-              <svg viewBox="0 0 100 10" preserveAspectRatio="none" fill="currentColor"><polygon points={zigzag(true)} /></svg>
-            </div>
-            <i className="rp-notch rp-notch--l" />
-            <i className="rp-notch rp-notch--r" />
-            <div className="rp-merchant">
-              <span className="rp-logo">
-                <RpIcon><path d="M3 9 4.5 4h15L21 9" /><path d="M4 9v11h16V9" /><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" /><path d="M10 20v-5h4v5" /></RpIcon>
-              </span>
-              <b>{t.merchant}</b>
-              <small>{t.merchantSub}</small>
-            </div>
-            <div className="rp-sec rp-meta">
-              {row(t.no, <b dir="ltr">#1024</b>)}
-              {row(t.date, t.dateV)}
-              {row(
-                t.pay,
-                <span className="rp-pay">
-                  <RpIcon><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 12h.01M18 12h.01" /></RpIcon>
-                  {t.payV}
-                </span>,
-              )}
-            </div>
-            <div className="rp-sec rp-items">
-              <div className="rp-th">
-                <span>{t.item}</span>
-                <span>{t.price}</span>
-              </div>
-              <div className="rp-it">
-                <div>
-                  <span>{t.itemN}</span>
-                  <b>{t.itemP}</b>
-                </div>
-                <p>{t.itemD}</p>
-              </div>
-            </div>
-            <div className="rp-sec rp-sum">
-              {row(t.subT, t.subV)}
-              {row(t.del, t.delV)}
-              <div className="rp-total">
-                <span>{t.tot}</span>
-                <b>{t.totV}</b>
-              </div>
-            </div>
-            <div className="rp-bar">
-              <svg viewBox="0 0 160 40" preserveAspectRatio="none" fill="currentColor">
-                {BAR_X.map((x, i) => (
-                  <rect key={i} x={x} y="0" width={BAR_W[i]} height="40" />
-                ))}
-              </svg>
-              <span dir="ltr">* 1024 *</span>
-            </div>
-            <div className="rp-msg">
-              <p>{t.msg}</p>
-              <small>AUTH #99824 · BASTAH</small>
-            </div>
-            <div className="rp-cut rp-cut--bot">
-              <svg viewBox="0 0 100 10" preserveAspectRatio="none" fill="currentColor"><polygon points={zigzag(false)} /></svg>
-            </div>
+        <div className="rp-sec rp-sum">
+          {row(t.subT, t.subV)}
+          {row(t.del, t.delV)}
+          <div className="rp-total">
+            <span>{t.tot}</span>
+            <b>{t.totV}</b>
           </div>
+        </div>
+        <div className="rp-bar">
+          <svg viewBox="0 0 160 40" preserveAspectRatio="none" fill="currentColor">
+            {BAR_X.map((x, i) => (
+              <rect key={i} x={x} y="0" width={BAR_W[i]} height="40" />
+            ))}
+          </svg>
+          <span dir="ltr">* 1024 *</span>
+        </div>
+        <div className="rp-msg">
+          <p>{t.msg}</p>
+          <small>AUTH #99824 · BASTAH</small>
+        </div>
+        <div className="rp-cut">
+          <svg viewBox="0 0 100 10" preserveAspectRatio="none" fill="currentColor"><polygon points={ZIGZAG} /></svg>
         </div>
       </div>
     </div>
@@ -837,11 +747,11 @@ export function BuyingPhone({ lang, alt }: { lang: Lang; alt: string }) {
       await wait(300);
       if (!alive) return;
       setThanks({ k: sc.clientWidth / 390, n: Date.now() });
-      later(() => setWa(true), 6700);
+      later(() => setWa(true), 2800);
       side(99);
       later(alertNew, 1500);
       setAllDone(true);
-      await wait(8600);
+      await wait(6400);
       running = false;
       /* then it plays again from the start, as long as the phone is on screen */
       if (seen) play();
@@ -903,9 +813,9 @@ export function BuyingPhone({ lang, alt }: { lang: Lang; alt: string }) {
               <span ref={tap} className="buy__tap" />
             </div>
             {thanks && (
-              <div key={thanks.n} className={`buy__dim buy__dim--rp${wa ? " wa" : ""}`}>
+              <div key={thanks.n} className={`buy__dim buy__dim--rp${wa ? " is-sent" : ""}`}>
                 <div className="buy__rpw" style={{ "--k": thanks.k.toFixed(4) } as React.CSSProperties}>
-                  <ReceiptPrinter lang={lang} start="now" />
+                  <Receipt lang={lang} placed />
                 </div>
                 {/* Bastah sends nothing by WhatsApp yet: greyed, with the pricing page's "(soon)" */}
                 <span className={`buy__wa${WHATSAPP_MESSAGES ? "" : " buy__wa--soon"}`}>

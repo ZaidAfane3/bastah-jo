@@ -12,7 +12,8 @@ import { SETTING_DEFAULTS } from "@/components/diwan/platformSettings";
 import { Nav } from "@/components/Nav";
 import { Hero } from "@/components/Hero";
 import { Opening } from "@/components/Opening";
-import { Experience, Faq, Features, FinalCta, Footer, Industries, Payments, Reveals, Themes, Trust } from "@/components/Sections";
+import { Experience, Faq, FinalCta, Footer, Industries, Payments, Reveals, Themes, Trust } from "@/components/Sections";
+import { Features } from "@/components/FeatureCards";
 import { Story } from "@/components/Story";
 import "@/components/home.css";
 
