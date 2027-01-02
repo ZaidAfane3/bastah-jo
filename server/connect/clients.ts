@@ -1,7 +1,7 @@
 import { AI_APPS, aiAppAt, type AiAppId } from "@/components/aiApps";
 import { isObj } from "@/components/isObj";
 
-/* The apps that may ask to connect: Claude, ChatGPT and Perplexity (components/aiApps.ts), and no other. An app says who it
+/* The apps that may ask to connect: Claude and ChatGPT (components/aiApps.ts), and no other. An app says who it
    is in one of two ways, both ending in the same check (clientOf): it registers (app/api/oauth/register) and is given its
    app's one id below, or its id is the address of a file about itself: ChatGPT's one file, or one read from claude.ai. Its
    answer goes only to that app's own addresses, letter for letter, or for Claude Code to the computer it runs on, so nobody
@@ -12,7 +12,7 @@ export const CLAUDE_CALLBACK = AI_APPS.claude.callbacks[0];
 /** The ids an app that registers is given: each app's answers go to its own addresses alone, so there is nothing to keep
     about one that registered. Claude's is the one its connections have had since the start. */
 export const REGISTERED_ID = "claude";
-const REGISTERED: Record<string, AiAppId> = { [REGISTERED_ID]: "claude", chatgpt: "chatgpt", perplexity: "perplexity" };
+const REGISTERED: Record<string, AiAppId> = { [REGISTERED_ID]: "claude", chatgpt: "chatgpt" };
 /** ChatGPT's id where it doesn't register: the file about itself. Its one address is already known, so the file is never
     fetched, and no other file of chatgpt.com is taken. */
 export const CHATGPT_FILE = "https://chatgpt.com/oauth/client.json";
@@ -21,6 +21,9 @@ export type Client = { id: string; of: AiAppId; takes: (redirect: string) => boo
 /** An app on the addresses that are its own on the web */
 const known = (id: string, of: AiAppId): Client => ({ id, of, takes: (r) => aiAppAt(r) === of });
 
+/** The ids of apps that could connect before and can't now: Perplexity (1 to 2 Jan 2027, taken out by the owner). A connection one of
+    them still holds reads nothing and is listed nowhere, never taken for Claude's (appOfClient) */
+export const GONE_IDS: readonly string[] = ["perplexity"];
 /** Which app a connection is, by the id it asked with: only Claude's ever had another than the ones above */
 export const appOfClient = (id: string): AiAppId => (id === CHATGPT_FILE ? "chatgpt" : Object.hasOwn(REGISTERED, id) ? REGISTERED[id] : "claude");
 /** The name of the app at an address `takes` said yes to: one on the merchant's own computer is Claude Code */

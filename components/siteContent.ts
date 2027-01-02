@@ -163,7 +163,7 @@ const CREATE = link("Create your store for free", "أنشئ متجرك مجان�
 const DEMO = link("Try the demo", "تجربة المنصة", "/demo");
 const THEMES = link("Themes", "الثيمات", "/solutions/themes");
 const PRICING = link("Pricing", "الأسعار", "/pricing");
-/* Claude, ChatGPT and Perplexity: one short, steady name in the menus; in the header the app's name after "Bastah in" changes by
+/* Claude and ChatGPT: one short, steady name in the menus; in the header the app's name after "Bastah in" changes by
    itself (Nav.tsx NewLink). In orange there (home.css a[data-new]) */
 const CLAUDE = link("Bastah in AI apps", "بسطة في مساعدك الذكي", "/solutions/claude");
 

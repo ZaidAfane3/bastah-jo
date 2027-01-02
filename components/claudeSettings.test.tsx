@@ -1,4 +1,4 @@
-/* «بسطة في Claude», ChatGPT and Perplexity: what an AI app's page of Connect Apps (ClaudeSettings.tsx) and the Allow page (ConnectApp.tsx) show for each answer of
+/* «بسطة في Claude», ChatGPT: what an AI app's page of Connect Apps (ClaudeSettings.tsx) and the Allow page (ConnectApp.tsx) show for each answer of
    the server, and the only addresses the Allow page goes on to */
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -76,7 +76,7 @@ describe("Claude's own part of its page", () => {
   });
 });
 
-describe("ChatGPT's and Perplexity's own part of their pages", () => {
+describe("ChatGPT's own part of their pages", () => {
   const others = AI_APP_IDS.filter((x): x is Exclude<AiAppId, "claude"> => x !== "claude");
   const body = (ai: AiAppId, lang: "ar" | "en", apps: { id: string; of: AiAppId; app: string; madeAt: string; usedAt: null }[] = [], allowed = true) =>
     draw(<AiAppBody ai={ai} lang={lang} state={{ is: "ready", answer: { allowed, from: allowed ? null : "growth", apps } }} onDisconnect={none} />);
@@ -126,11 +126,8 @@ describe("the Allow page", () => {
         ["Claude", "claude.ai", CLAUDE_ICON],
         ["Claude Code", "localhost:51234", CLAUDE_ICON],
         ["ChatGPT", "chatgpt.com", AI_APPS.chatgpt.mark],
-        ["Perplexity", "www.perplexity.ai", AI_APPS.perplexity.mark],
-        ["Perplexity", "enterprise.perplexity.ai", AI_APPS.perplexity.mark],
         /* not theirs, whatever it is called */
         ["ChatGPT", "chatgpt.com.evil.test", null],
-        ["Perplexity", "perplexity.ai", null],
         ["Claude", "evil.test", null],
       ] as const) {
         const h1 = top(lang, app, host);
@@ -146,7 +143,7 @@ describe("the Allow page", () => {
       ["en", "claude.ai", "Bastah in Claude: in the Launch plan"],
       ["ar", "claude.ai", "بسطة في Claude: ضمن باقة الانطلاقة"],
       ["en", "chatgpt.com", "Bastah in ChatGPT: in the Launch plan"],
-      ["ar", "www.perplexity.ai", "بسطة في Perplexity: ضمن باقة الانطلاقة"],
+      ["ar", "chatgpt.com", "بسطة في ChatGPT: ضمن باقة الانطلاقة"],
     ] as const) expect(body(lang, { state: ask(false, host) })).toContain(name);
   });
   it("an app's name is only words, never a page's code", () => {

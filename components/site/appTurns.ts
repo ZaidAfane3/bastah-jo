@@ -3,11 +3,10 @@ import type { AiAppId } from "@/components/aiApps";
 /* The name that changes by itself in "Bastah in Claude" (AppTurn.tsx): which app is shown, how long each stays, and when it
    waits. Plain code with no React, so its test runs it with a clock of its own (appTurn.test.tsx). */
 
-/** The apps in turn, and how long each name stays, in milliseconds (owner, 1 Jan 2027: 5, 5 and 3 seconds), then round again */
+/** The apps in turn, and how long each name stays, in milliseconds (owner, 1 Jan 2027: 5 seconds each), then round again */
 export const APP_TURNS: readonly { app: AiAppId; ms: number }[] = [
   { app: "claude", ms: 5000 },
   { app: "chatgpt", ms: 5000 },
-  { app: "perplexity", ms: 3000 },
 ];
 
 /** Calls `show` with the place of the next app each time one's turn is over. It starts from the first, which is already on

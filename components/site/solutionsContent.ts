@@ -20,7 +20,7 @@ export const SOLUTIONS_CRUMB = { label: SOLUTIONS_PAGE.title, href: "/solutions"
 const { solutionLinks, links } = SITE_DEFAULTS.nav;
 const LINES: Record<string, { line: Bi; icon: "layout" | "spark" }> = {
   "/solutions/themes": { line: bi("Pick a theme and use it, then make it yours in the store designer.", "اختر ثيمًا واستخدمه، ثم اجعله لك في مصمّم المتجر."), icon: "layout" },
-  "/solutions/claude": { line: bi("Ask Claude, ChatGPT or Perplexity about your store.", "اسأل Claude أو ChatGPT أو Perplexity عن متجرك."), icon: "spark" },
+  "/solutions/claude": { line: bi("Ask Claude or ChatGPT about your store.", "اسأل Claude أو ChatGPT عن متجرك."), icon: "spark" },
 };
 
 export const SOLUTION_CARDS = [

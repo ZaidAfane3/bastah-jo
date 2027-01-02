@@ -22,7 +22,7 @@ import { whyRefused } from "./whyRefused";
 /* The page an AI app opens to ask a merchant for his store (app/connect, /connect?request=<id>; the routes:
    claudeConnect.ts): which app and which store, what it can and can't see, Allow and Cancel. His answer goes to the
    server, which gives the app's address to go on to. Signed out (a guest too), he signs in first and comes back here.
-   ChatGPT and Perplexity ask here too (owner, 1 Jan 2027), each told by the address its answer goes to (aiApps.ts).
+   ChatGPT ask here too (owner, 1 Jan 2027), each told by the address its answer goes to (aiApps.ts).
    It looks like Google's own "wants access to your account" page (owner, 28 Dec 2026): who asks, by its icon, the store,
    what it will see line by line, what it never sees, then Cancel and Allow.
    It is a page of its own, beside the dashboard's one tab (oneTab.ts), since Settings is often still open. */
@@ -164,7 +164,7 @@ const SEES: DkIconName[] = ["orders", "products", "reports"];
 
 /** Who asks, by the mark of the app at `host`, the address its answer goes to, never by what it calls itself: Claude by
     its icon alone (its name is read out); another of Claude's apps ("Claude Code") by the icon and its name, since that one
-    runs on his own computer; ChatGPT and Perplexity by their mark and name. An address of none of them: no mark. Only these
+    runs on his own computer; ChatGPT by their mark and name. An address of none of them: no mark. Only these
     can ask (server/connect/clients.ts). */
 function Who({ app, host }: { app: string; host: string }) {
   const of = aiAppAtHost(host);

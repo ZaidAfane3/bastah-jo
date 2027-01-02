@@ -1,4 +1,4 @@
-/* The page about Bastah in Claude, ChatGPT and Perplexity (/solutions/claude): its two addresses, the footer, the sitemap,
+/* The page about Bastah in Claude and ChatGPT (/solutions/claude): its two addresses, the footer, the sitemap,
    how each app is connected, and that no page of the website still says only Claude works. */
 import { readFileSync } from "node:fs";
 import { createElement } from "react";

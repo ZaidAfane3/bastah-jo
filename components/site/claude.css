@@ -1,4 +1,4 @@
-/* The page about Bastah in Claude, ChatGPT and Perplexity (claude.tsx): the words of its top and the chat side by side, one under the other on a
+/* The page about Bastah in Claude and ChatGPT (claude.tsx): the words of its top and the chat side by side, one under the other on a
    phone and a tablet. The room under the chat is its pause button's. The rest: components/home.css. */
 .lp .phero__beside{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,600px);gap:clamp(32px,5vw,80px);align-items:center;padding-bottom:58px}
 @media(max-width:1100px){.lp .phero__beside{grid-template-columns:minmax(0,1fr)}

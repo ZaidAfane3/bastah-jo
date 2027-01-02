@@ -16,7 +16,7 @@ import { Skeleton } from "./Skeleton";
 import { connectionWords } from "./useConnections";
 
 /* «بسطة في Claude» / "Bastah in Claude" (owner, 27 Dec 2026; claudeConnect.ts), on Claude's page of Connect Apps (Apps.tsx,
-   /apps/claude) and nowhere else (owner, 30 Dec 2026), and the same for ChatGPT and Perplexity on theirs (1 Jan 2027): the
+   /apps/claude) and nowhere else (owner, 30 Dec 2026), and the same for ChatGPT on theirs (1 Jan 2027): the
    address a merchant pastes in the app with its steps, and that app's connections to his store, each with Disconnect. In the
    tour the list is made up (tourConnections) and Disconnect changes only this page. */
 

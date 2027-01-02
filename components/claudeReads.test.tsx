@@ -146,7 +146,7 @@ describe("Claude's page of Connect Apps, when he goes to Claude and comes back b
 
 describe("disconnecting one AI app", () => {
   it("ends that one alone: the others stay connected, on its page and on theirs", async () => {
-    const apps = (["claude", "chatgpt", "perplexity"] as const).map((of) => ({ id: `id-${of}`, of, app: of, madeAt: "2026-12-20T09:00:00.000Z", usedAt: null }));
+    const apps = (["claude", "chatgpt"] as const).map((of) => ({ id: `id-${of}`, of, app: of, madeAt: "2026-12-20T09:00:00.000Z", usedAt: null }));
     const sent: unknown[] = [];
     await tab("/apps/chatgpt", async (path, method, body) => {
       if (path !== "/api/connections") return { status: 200, data: {} };
@@ -163,7 +163,7 @@ describe("disconnecting one AI app", () => {
     /* where each of the other apps stands, by the cards under the page */
     const cards = (els: El[]) => {
       const all = els.find((e) => "all" in e.props)?.props.all as Record<string, { is: string }>;
-      return [all.claude.is, all.chatgpt.is, all.perplexity.is];
+      return [all.claude.is, all.chatgpt.is];
     };
     page();
     await settle();

@@ -60,7 +60,9 @@ describe("the apps that may ask", () => {
         for (const x of near) expect([c?.takes(x), aiAppAt(x)], x).toEqual([false, null]);
       }
     }
-    for (const x of ["https://chatgpt.com/connector/oauth/abc123", "https://chat.openai.com/connector_platform_oauth_redirect", "https://perplexity.ai/rest/connections/oauth_callback", "http://localhost/callback"]) for (const id of ["chatgpt", "perplexity"]) expect((await clientOf(id))?.takes(x), x).toBe(false);
+    for (const x of ["https://chatgpt.com/connector/oauth/abc123", "https://chat.openai.com/connector_platform_oauth_redirect", "https://perplexity.ai/rest/connections/oauth_callback", "http://localhost/callback"]) expect((await clientOf("chatgpt"))?.takes(x), x).toBe(false);
+    /* taken out by the owner on 2 Jan 2027: no app can ask in its name any more */
+    expect([await clientOf("perplexity"), aiAppAt("https://www.perplexity.ai/rest/connections/oauth_callback")]).toEqual([null, null]);
     expect(aiAppAtHost("evil.test")).toBe(null);
   });
 

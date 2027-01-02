@@ -27,7 +27,7 @@ export const FAQ_WORDS = {
 
 /** Asked last (faq.tsx) */
 export const CLAUDE_Q: SiteQuestion = {
-  q: bi("Can I ask Claude, ChatGPT or Perplexity about my store?", "هل يمكنني أن أسأل Claude أو ChatGPT أو Perplexity عن متجري؟"),
+  q: bi("Can I ask Claude or ChatGPT about my store?", "هل يمكنني أن أسأل Claude أو ChatGPT عن متجري؟"),
   a: bi(
     `Yes, on ${plansWithText("claudeConnect", "en")}. Connect the app you use from Connect Apps, then ask about your orders, products and reports. It only reads: it can't change anything, and it never sees your customers' names, mobile numbers, emails, addresses or notes. Your plan in that app has to allow the connection too.`,
     `نعم، في ${plansWithText("claudeConnect", "ar")}. اربط التطبيق الذي تستخدمه من صفحة «ربط التطبيقات»، ثم اسأله عن طلباتك ومنتجاتك وتقاريرك. يقرأ فقط: لا يستطيع تغيير أي شيء، ولا يرى أسماء عملائك أو أرقام هواتفهم أو بريدهم أو عناوينهم أو ملاحظاتهم. ويجب أن تسمح باقتك في ذلك التطبيق بالربط أيضًا.`,

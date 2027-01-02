@@ -60,7 +60,6 @@ const aiLogo = (id: AiAppId) => <img src={AI_APPS[id].mark} alt="" className="h-
 const LOGOS: Record<AppId, React.ReactNode> = {
   claude: SHOW_CLAUDE_ICON ? aiLogo("claude") : <DkIcon name="chat" size={28} />,
   chatgpt: aiLogo("chatgpt"),
-  perplexity: aiLogo("perplexity"),
   "meta-pixel": metaLogo,
   "google-analytics": analyticsLogo,
 };

@@ -5,9 +5,9 @@ import { SITE_HOST } from "@/components/siteAddress";
 import { open } from "../crypto";
 import { db } from "../db";
 import { sameHex, tokenHash } from "../tokenHash";
-import { appOfClient } from "./clients";
+import { appOfClient, GONE_IDS } from "./clients";
 
-/* «بسطة في Claude», ChatGPT and Perplexity: how an app gets to read one store, and nothing else (OAuth 2.1 with PKCE, as the MCP rules ask).
+/* «بسطة في Claude», ChatGPT: how an app gets to read one store, and nothing else (OAuth 2.1 with PKCE, as the MCP rules ask).
      1. the app opens /api/oauth/authorize: what it asked is kept (askToConnect) and the merchant's browser goes to /connect;
      2. signed in, he presses Allow (answerRequest): the app gets a one-time code at its own address;
      3. the app changes the code for two tokens (takeCode): one it reads with for an hour, one that renews it (renew).
@@ -243,7 +243,7 @@ export function renew(token: string, clientId: string, side: Side = STORE): Prom
       [tokenHash(token)],
     );
     const t = rows[0];
-    if (!t || t.client_id !== clientId) return null;
+    if (!t || t.client_id !== clientId || GONE_IDS.includes(String(t.client_id))) return null;
     if (t.old) {
       /* a newer token of the same connection may still work */
       await endSome(c, side, `id = $1 AND (${side.days ? "ends_at <= now() OR " : ""}NOT EXISTS (SELECT 1 FROM ${tokens} WHERE connection_id = $1 AND kind = 'refresh' AND expires_at > now()))`, [t.id], "time");
@@ -298,8 +298,8 @@ export async function readerOf(token: string, side: Side = STORE): Promise<{ acc
   const { rows } = await q.query(
     `SELECT k.id, k.app, k.${side.owner} AS owner, k.password_mark, k.used_at IS NULL OR k.used_at < now() - interval '1 minute' AS stale
        FROM ${side.tables.tokens} t JOIN ${side.tables.connections} k ON k.id = t.connection_id
-      WHERE t.token_hash = $1 AND t.kind = 'access' AND t.expires_at > now()${side.days ? " AND k.ends_at > now()" : ""}`,
-    [tokenHash(token)],
+      WHERE t.token_hash = $1 AND t.kind = 'access' AND t.expires_at > now() AND k.client_id <> ALL($2)${side.days ? " AND k.ends_at > now()" : ""}`,
+    [tokenHash(token), GONE_IDS],
   );
   const k = rows[0];
   if (!k || !(await side.stands(q, k.owner, k.password_mark))) return null;
@@ -311,7 +311,7 @@ export async function readerOf(token: string, side: Side = STORE): Promise<{ acc
 export async function connectionsOf(accountId: string): Promise<AppConnection[]> {
   const q = await db();
   const { rows: a } = await q.query(`SELECT password_hash FROM accounts WHERE id = $1`, [accountId]);
-  const { rows } = await q.query(`SELECT id, client_id, app, made_at, used_at FROM app_connections WHERE account_id = $1 AND password_mark = $2 ORDER BY id DESC`, [accountId, markOf(a[0]?.password_hash)]);
+  const { rows } = await q.query(`SELECT id, client_id, app, made_at, used_at FROM app_connections WHERE account_id = $1 AND password_mark = $2 AND client_id <> ALL($3) ORDER BY id DESC`, [accountId, markOf(a[0]?.password_hash), GONE_IDS]);
   return rows.map((r) => ({ id: String(r.id), of: appOfClient(String(r.client_id)), app: String(r.app), madeAt: new Date(r.made_at).toISOString(), usedAt: r.used_at ? new Date(r.used_at).toISOString() : null }));
 }
 

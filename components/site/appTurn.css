@@ -1,4 +1,4 @@
-/* The name that changes by itself, and the line with the three apps (AppTurn.tsx). Every rule stays inside .lp. */
+/* The name that changes by itself, and the line with the two apps (AppTurn.tsx). Every rule stays inside .lp. */
 /* the name has a line of its own under the title's first words, as wide as the longest name: no line ever changes */
 .lp .turn{display:grid;width:fit-content;max-width:100%;color:var(--brand-deep)}
 /* clear of the dots under an Arabic line */

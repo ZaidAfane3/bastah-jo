@@ -103,7 +103,7 @@ PostgreSQL.
   Diwan; nothing is charged online. The server checks the plan where something is added, sent or read
   (`server/plans.ts`): products, picture space, campaign emails per Jordan month, automatic cart reminders, own domain,
   Instagram import, back-in-stock emails, the next-order code, the background video, how far back reports go, costs and
-  profit, busiest times, report files, Bastah in Claude, ChatGPT and Perplexity, Google Analytics and Meta Pixel. A lower plan never hides or deletes what the merchant made and never stops
+  profit, busiest times, report files, Bastah in Claude and ChatGPT, Google Analytics and Meta Pixel. A lower plan never hides or deletes what the merchant made and never stops
   his customers ordering; it only stops him adding more.
   **A plan's end** (`server/planEnd.ts`, `server/planRenewals.ts`, until there is a payment gateway): the paid-until date is
   the last paid day. From 3 days before it (a Diwan setting) the merchant is told every day (bell and email, from 9 in the
@@ -186,19 +186,19 @@ PostgreSQL.
   Campaigns and cart reminders carry the same one-click unsubscribe link, one list per store: whoever unsubscribes gets
   neither, and order emails still come (`server/campaigns.ts`). A shopper who turned promotional messages off in his
   account gets neither from any store.
-- **Bastah in Claude, ChatGPT and Perplexity** («بسطة في Claude وChatGPT وPerplexity»): a merchant on Launch or Growth connects one or more
+- **Bastah in Claude and ChatGPT** («بسطة في Claude وChatGPT»): a merchant on Launch or Growth connects one or both
   of these AI apps to his store and asks about his
-  orders, products and reports. The app only reads, through five tools at `/api/mcp`, one address for all three, and never gets a customer's name,
-  mobile, email, address or note. He connects and disconnects each on its own page of Connect Apps (`/apps/claude`, `/apps/chatgpt`, `/apps/perplexity`), and allows it once on `/connect`.
-  The apps, their exact sign-in addresses (any other is refused), and the steps and plans of ChatGPT and Perplexity: `components/aiApps.ts`. Which
+  orders, products and reports. The app only reads, through five tools at `/api/mcp`, one address for both, and never gets a customer's name,
+  mobile, email, address or note. He connects and disconnects each on its own page of Connect Apps (`/apps/claude`, `/apps/chatgpt`), and allows it once on `/connect`.
+  The apps, their exact sign-in addresses (any other is refused), and the steps and plans of ChatGPT: `components/aiApps.ts`. Which
   plans have it is set in Diwan's Plans card. On the website: the landing page's "Start with your agent" button
   (`components/AgentButton.tsx`, copies a prompt), a question in the FAQ and its page `/solutions/claude`
-  (`components/site/claude.tsx`: the app's name in its title changes by itself, `AppTurn.tsx`, Claude and ChatGPT for 5 seconds and Perplexity for 3; how to
+  (`components/site/claude.tsx`: the app's name in its title changes by itself, `AppTurn.tsx`, each for 5 seconds; how to
   connect each app; and the animated chat `ClaudeChat.tsx`: an example, not a working chat; while it "thinks", a light passes over the words beside Claude's star). `/SKILL.md` (`app/SKILL.md`, words in `components/skillGuide.ts`) is the public guide
   that prompt sends an AI app to: how to start a store and how to connect one. Addresses and
   the prompt: `components/claudeConnect.ts`; the server: `server/connect`.
 - **Connect Apps** («ربط التطبيقات», `/apps`, the last row of the side menu, under Reports): a card and a page (`/apps/<app>`) for each app a store can
-  be connected to: Claude, ChatGPT, Perplexity, Meta Pixel and Google Analytics. Each is set up on its own page and nowhere else. An AI app's page says whether it is connected and when it was last
+  be connected to: Claude, ChatGPT, Meta Pixel and Google Analytics. Each is set up on its own page and nowhere else. An AI app's page says whether it is connected and when it was last
   used, and has the address, the steps and Disconnect. The list of apps:
   `components/appsList.ts`; the pages: `components/Apps.tsx`.
 - **Google Analytics** («ربط التطبيقات» / "Connect Apps" > Google Analytics, Launch and Growth): the merchant pastes
@@ -240,7 +240,7 @@ PostgreSQL.
   sales and last visit, under the number of stores in each status, which filters the list (`components/diwan/StoresList.tsx`).
   Diwan in Claude (`/diwan/claude`, «Diwan في Claude»): a staff member connects their own Claude to Diwan and asks about stores, payments
   and tickets. It is **off** until staff turn it on in Diwan > Settings (setting `staff_claude`), and has nothing to do with the merchants'
-  Bastah in Claude, ChatGPT and Perplexity: its own address `/api/diwan/mcp`, its own tables and tokens (`server/staffConnect`), neither side's tokens
+  Bastah in Claude and ChatGPT: its own address `/api/diwan/mcp`, its own tables and tokens (`server/staffConnect`), neither side's tokens
   known to the other. Claude only reads, through seven tools (`server/staffConnect/tools.ts`), and gets a merchant's
   name, email and mobile only when they are asked for, one store at a time and 30 an hour, as the button in Diwan. It never gets a store's customer list, the messages inside a ticket, receipts or keys. Store names and ticket
   subjects are shown as merchants wrote them: emails and phone numbers in them are hidden where they can be spotted, but a
@@ -447,7 +447,6 @@ These are the logos and icons the prototype uses today. Remember that most of th
 | <img src="public/logos/applepay.png" height="28" alt="Apple Pay"> | Apple Pay, payment methods | `public/logos/applepay.png` |
 | <img src="public/landing/claude-chat/claude-star.webp" height="28" alt="Claude"> | Claude, the "Start with your agent" button, the page about the AI apps, each answer in the website's chat, and Connect Apps | `public/landing/claude-chat/claude-star.webp` |
 | <img src="public/landing/ai-apps/chatgpt.svg" height="28" alt="ChatGPT"> | ChatGPT, the "Start with your agent" button, the page about the AI apps, Connect Apps and the Allow page (black, always on a light surface) | `public/landing/ai-apps/chatgpt.svg` |
-| <img src="public/landing/ai-apps/perplexity.svg" height="28" alt="Perplexity"> | Perplexity, in the same places | `public/landing/ai-apps/perplexity.svg` |
 | Meta | Meta Pixel, on Connect Apps | drawn in `components/Apps.tsx` |
 | Google Analytics | Google Analytics, on Connect Apps | drawn in `components/Apps.tsx` |
 | <img src="public/logos/cliq.png" height="40" alt="CliQ"> | CliQ, payment methods | `public/logos/cliq.png` (`cliq-tight.png` is the same logo without the empty space, the one the app shows) |

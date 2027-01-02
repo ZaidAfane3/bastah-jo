@@ -23,8 +23,8 @@ export const AGENT_PROMPT = {
     prompt (AgentButton.tsx; owner, 28 Dec 2026). Anthropic has been asked and has not answered: if it says no, or the site
     opens to the public without its yes (docs/ON-LAUNCH.md), set this to false and Bastah's own icons show instead. The icon's
     file is the chat kit's, as it is. The button shows Claude's star, in the icon's own orange, without the square
-    behind it (owner, 29 Dec 2026), beside the marks of ChatGPT and Perplexity (owner, 1 Jan 2027, aiApps.ts): each drawing
-    with its shape and colour unchanged. Off, the button shows Bastah's spark in place of all three. */
+    behind it (owner, 29 Dec 2026), beside the mark of ChatGPT (owner, 1 Jan 2027, aiApps.ts): each drawing
+    with its shape and colour unchanged. Off, the button shows Bastah's spark in place of both. */
 export const SHOW_CLAUDE_ICON: boolean = true;
 export const CLAUDE_ICON = "/landing/claude-chat/claude-icon.webp";
 export const CLAUDE_STAR = "/landing/claude-chat/claude-star.webp";

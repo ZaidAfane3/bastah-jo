@@ -3,28 +3,28 @@ import { plansWithText } from "@/components/plans";
 import { CLAUDE_Q } from "./faqContent";
 import { bi } from "./words";
 
-/* The words of the page about Bastah in Claude, ChatGPT and Perplexity (/solutions/claude and /en/solutions/claude), in both languages. Plain
+/* The words of the page about Bastah in Claude and ChatGPT (/solutions/claude and /en/solutions/claude), in both languages. Plain
    data, so the server reads the title and description for the page's metadata (components/site/claude.tsx draws the
    rest; the chat's own words: claudeChatStory.ts). What it says about connecting and what the app sees follows the
    page in Connect Apps (components/ClaudeSettings.tsx, AppAccess.tsx) and the server (server/connect). The steps and plans of ChatGPT
-   and Perplexity come from components/aiApps.ts, which took them from the companies' own pages: never write them here. */
+   come from components/aiApps.ts, which took them from the companies' own pages: never write them here. */
 
 /** The page's short, steady name, for the way back over its title (the menus say the same: components/siteContent.ts) */
 export const AI_APPS_NAME = bi("Bastah in AI apps", "بسطة في مساعدك الذكي");
 
 export const CLAUDE_META = {
-  title: bi("Bastah in Claude, ChatGPT and Perplexity", "بسطة في Claude وChatGPT وPerplexity"),
+  title: bi("Bastah in Claude and ChatGPT", "بسطة في Claude وChatGPT"),
   description: bi(
-    "Connect your store to Claude, ChatGPT or Perplexity and ask about your sales. It only reads, and never sees your customers' details. On Launch and Growth.",
-    "اربط متجرك على بسطة بـ Claude أو ChatGPT أو Perplexity واسأله عن طلباتك ومبيعاتك. يقرأ فقط، ولا يرى أبدًا أسماء عملائك أو أرقام هواتفهم أو عناوينهم.",
+    "Connect your store to Claude or ChatGPT and ask about your sales. It only reads, and never sees your customers' details. On Launch and Growth.",
+    "اربط متجرك على بسطة بـ Claude أو ChatGPT واسأله عن طلباتك ومبيعاتك. يقرأ فقط، ولا يرى أبدًا أسماء عملائك أو أرقام هواتفهم أو عناوينهم.",
   ),
 };
 
 export const CLAUDE_PAGE_WORDS = {
   hero: {
     eyebrow: AI_APPS_NAME,
-    /* the three names are the steady words; on screen they take turns (AppTurn.tsx) */
-    title: { before: bi("Bastah in", "بسطة في"), highlight: bi("Claude, ChatGPT and Perplexity", "Claude وChatGPT وPerplexity"), after: bi("", "") },
+    /* the two names are the steady words; on screen they take turns (AppTurn.tsx) */
+    title: { before: bi("Bastah in", "بسطة في"), highlight: bi("Claude and ChatGPT", "Claude وChatGPT"), after: bi("", "") },
     lead: bi(
       "Connect your store once to the AI app you use, then ask it about your orders, products and sales in your own words. The answer comes from your store's own numbers.",
       "اربط متجرك مرة واحدة بتطبيق الذكاء الاصطناعي الذي تستخدمه، ثم اسأله بكلماتك عن طلباتك ومنتجاتك ومبيعاتك. يأتيك الجواب من أرقام متجرك.",
@@ -62,13 +62,13 @@ export const CLAUDE_PAGE_WORDS = {
     {
       q: bi("Do I need an account in the AI app?", "هل أحتاج إلى حساب في تطبيق الذكاء الاصطناعي؟"),
       a: bi(
-        "Yes. Claude, ChatGPT and Perplexity belong to other companies (Anthropic, OpenAI and Perplexity), and you use each one with your own account there. Claude's free plan allows one connector of this kind.",
-        "نعم. Claude وChatGPT وPerplexity تطبيقات لشركات أخرى مستقلة عن بسطة (Anthropic وOpenAI وPerplexity)، وتستخدم كلًّا منها بحسابك لديها. تسمح الباقة المجانية في Claude بموصل واحد من هذا النوع.",
+        "Yes. Claude and ChatGPT belong to other companies (Anthropic and OpenAI), and you use each one with your own account there. Claude's free plan allows one connector of this kind.",
+        "نعم. Claude وChatGPT تطبيقان لشركتين أخريين مستقلتين عن بسطة (Anthropic وOpenAI)، وتستخدم كلًّا منهما بحسابك لدى شركته. تسمح الباقة المجانية في Claude بموصل واحد من هذا النوع.",
       ),
     },
     {
-      q: bi("Which ChatGPT and Perplexity plans does it work with?", "مع أي باقات ChatGPT وPerplexity يعمل؟"),
-      a: bi(`${AI_APP_SETUP.chatgpt.plans.en} ${AI_APP_SETUP.perplexity.plans.en}`, `${AI_APP_SETUP.chatgpt.plans.ar} ${AI_APP_SETUP.perplexity.plans.ar}`),
+      q: bi("Which ChatGPT plans does it work with?", "مع أي باقات ChatGPT يعمل؟"),
+      a: bi(AI_APP_SETUP.chatgpt.plans.en, AI_APP_SETUP.chatgpt.plans.ar),
     },
     {
       q: bi("What happens when I disconnect it?", "ماذا يحدث عندما أفصله؟"),

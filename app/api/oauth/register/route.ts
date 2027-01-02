@@ -4,7 +4,7 @@ import { AI_APPS, aiAppAt } from "@/components/aiApps";
 
 export const dynamic = "force-dynamic";
 
-/* An app that registers before it asks (RFC 7591). Only Claude, ChatGPT and Perplexity can: every address it gives must be
+/* An app that registers before it asks (RFC 7591). Only Claude and ChatGPT can: every address it gives must be
    one of the same app's own, so each app is given its one id and nothing is kept (server/connect/clients.ts). */
 export const POST = guarded(async (req) => {
   if (tooMany(req, "connect-register", 600, 10)) return answer({ error: "slow_down" }, 429);

@@ -15,7 +15,7 @@ const steps: Record<Lang, Record<GuideKey, Step>> = {
     store: { title: "المتجر: شكله ورابطه وتوصيله", text: "اختر ثيم متجرك من هنا، وغيّر ألوانه وخطوطه وصوره من مصمّم المتجر. وفي القائمة نفسها رابط متجرك وخيارات التوصيل." },
     pages: { title: "الصفحات التعريفية: ثقة العميل", text: "اكتب سياسة الإرجاع وسياسة الخصوصية والشروط، أو دع بسطة تملؤها من قوالبها. ويمكنك إضافة صفحات أخرى مثل «من نحن»." },
     reports: { title: "التقارير: اعرف ما ينجح", text: "تابع مبيعاتك وطلباتك، واعرف أكثر منتجاتك مبيعًا. اختر الفترة التي تريدها من أعلى الصفحة." },
-    apps: { title: "ربط التطبيقات: أدواتك مع متجرك", text: "اربط متجرك بتطبيقات تستخدمها، مثل Claude وChatGPT وPerplexity وGoogle Analytics وبكسل ميتا. تتاح هذه الأدوات في باقات معيّنة، وستجد ذلك مكتوبًا عندها." },
+    apps: { title: "ربط التطبيقات: أدواتك مع متجرك", text: "اربط متجرك بتطبيقات تستخدمها، مثل Claude وChatGPT وGoogle Analytics وبكسل ميتا. تتاح هذه الأدوات في باقات معيّنة، وستجد ذلك مكتوبًا عندها." },
     settings: { title: "الإعدادات والمساعدة", text: "هنا بيانات حسابك وكلمة المرور وباقتك. وإذا احتجت إلينا، فاضغط «المساعدة» فوق الإعدادات واكتب لنا. يمكنك إعادة هذه الجولة في أي وقت من قائمة الحساب." },
   },
   en: {
@@ -27,7 +27,7 @@ const steps: Record<Lang, Record<GuideKey, Step>> = {
     store: { title: "Store: its look, link and delivery", text: "Choose your store's theme here, and change its colors, fonts and pictures in the store designer. The same menu has your store link and delivery options." },
     pages: { title: "Info pages: help customers trust you", text: 'Write your return policy, privacy policy and terms, or let Bastah fill them from its templates. You can add other pages too, like "About us".' },
     reports: { title: "Reports: see what works", text: "Follow your sales and orders, and see your best sellers. Choose the period you want at the top of the page." },
-    apps: { title: "Connect Apps: the tools you use", text: "Connect your store to apps you use, like Claude, ChatGPT, Perplexity, Google Analytics and Meta Pixel. They come with certain plans, and each one says so." },
+    apps: { title: "Connect Apps: the tools you use", text: "Connect your store to apps you use, like Claude, ChatGPT, Google Analytics and Meta Pixel. They come with certain plans, and each one says so." },
     settings: { title: "Settings and Help", text: 'Your account details, password and plan are here. If you need us, press "Help" above Settings and write to us. You can take this tour again any time from the account menu.' },
   },
 };

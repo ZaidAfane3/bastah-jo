@@ -47,7 +47,7 @@ describe("the button's look", () => {
 });
 
 describe("the pricing page and the FAQ", () => {
-  it.each([["en", "Ask Claude, ChatGPT or Perplexity about your store"], ["ar", "اسأل Claude أو ChatGPT أو Perplexity عن متجرك"]] as const)("%s: Launch has the line, as something there now", (lang, line) => {
+  it.each([["en", "Ask Claude or ChatGPT about your store"], ["ar", "اسأل Claude أو ChatGPT عن متجرك"]] as const)("%s: Launch has the line, as something there now", (lang, line) => {
     page.lang = lang;
     expect(PLANS.filter((p) => pointsOf(p, PLANS_DEFAULT).some((x) => x.text[lang] === line)).map((p) => p.id)).toEqual(["growth"]);
     expect(renderToStaticMarkup(createElement(PricingSky))).toContain(`${line}</li>`);

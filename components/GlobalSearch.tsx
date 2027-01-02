@@ -48,7 +48,7 @@ const pages: { href: string; en: string; ar: string; kw: string; icon: DkIconNam
   { href: "/pages", en: "Policies", ar: "السياسات", kw: "info pages policy privacy terms return الصفحات التعريفية سياسة الخصوصية الشروط والأحكام الاسترجاع", icon: "policies" },
   { href: "/pages/mine", en: "Pages", ar: "الصفحات", kw: "info pages about contact صفحات الصفحات التعريفية من نحن", icon: "mypages" },
   { href: "/reports", en: "Reports", ar: "التقارير", kw: "reports analytics visits payments sales customers store performance best sellers activity csv pdf تقارير مدفوعات زيارات أداء المتجر الأكثر مبيعا نشاط", icon: "reports" },
-  { href: "/apps", en: "Connect Apps", ar: "ربط التطبيقات", kw: "apps app integrations connect ai claude chatgpt perplexity meta pixel facebook google analytics تطبيقات تطبيق ربط ذكاء اصطناعي كلود شات جي بي تي بيربلكستي بكسل ميتا فيسبوك جوجل", icon: "grid" },
+  { href: "/apps", en: "Connect Apps", ar: "ربط التطبيقات", kw: "apps app integrations connect ai claude chatgpt meta pixel facebook google analytics تطبيقات تطبيق ربط ذكاء اصطناعي كلود شات جي بي تي بكسل ميتا فيسبوك جوجل", icon: "grid" },
   { href: "/marketing/reminders", en: "Automatic reminders", ar: "التذكيرات التلقائية", kw: "reminder cart email sms تذكير", icon: "repurchase", menu: false },
   { href: "/from-bastah", en: "From Bastah", ar: "من بسطة", kw: "bastah news guides rules help updates أخبار أدلة قواعد مساعدة تحديثات بسطة", icon: "mega", menu: false },
   { href: "/support", en: "Support tickets", ar: "تذاكر الدعم", kw: "support help ticket contact دعم مساعدة تذكرة", icon: "headset", menu: false },
@@ -58,7 +58,6 @@ const pages: { href: string; en: string; ar: string; kw: string; icon: DkIconNam
   { href: "/settings/notifications", en: "Notifications settings", ar: "إعدادات الإشعارات", kw: "notification email alerts إشعارات تنبيهات بريد", icon: "notifprefs", menu: false },
   { href: "/apps/claude", en: "Bastah in Claude", ar: "بسطة في Claude", kw: "claude ai app agent assistant connect connector mcp ذكاء اصطناعي مساعد تطبيق ربط كلود", icon: "chat", menu: false },
   { href: "/apps/chatgpt", en: "Bastah in ChatGPT", ar: "بسطة في ChatGPT", kw: "chatgpt chat gpt openai ai app agent assistant connect connector plugin mcp ذكاء اصطناعي مساعد تطبيق ربط شات جي بي تي", icon: "chat", menu: false },
-  { href: "/apps/perplexity", en: "Bastah in Perplexity", ar: "بسطة في Perplexity", kw: "perplexity ai app agent assistant search connect connector plugin mcp ذكاء اصطناعي مساعد تطبيق ربط بيربلكستي", icon: "chat", menu: false },
   { href: "/onboarding", en: "Complete store setup", ar: "إكمال إعداد المتجر", kw: "setup onboarding store link shipping identity إعداد هوية المتجر الشحن الرابط", icon: "prefs", menu: false },
 ];
 

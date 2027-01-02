@@ -10,7 +10,7 @@ import { useSiteLang } from "./useSiteContent";
    the side, above the bottom corner, which stays there while the page scrolls (home.css .agent-side). It says
    "Copy prompt" under the mouse or with keyboard focus, copies the sentence a merchant gives his AI app
    (claudeConnect.ts AGENT_PROMPT) and says "Prompt copied" for a moment. On a phone one tap copies. The three texts lie on
-   top of each other, so the pill keeps the width of the longest. At rest it shows the marks of Claude, ChatGPT and Perplexity
+   top of each other, so the pill keeps the width of the longest. At rest it shows the marks of Claude and ChatGPT
    side by side, each as its company draws it, since the prompt works in any of them (owner, 1 Jan 2027); Bastah's spark
    while SHOW_CLAUDE_ICON is off. To copy and copied it looks like Bastah's own copy button (CopyButton.tsx, "big"), without
    its animation, which this page doesn't load. Styles: home.css .agent. */

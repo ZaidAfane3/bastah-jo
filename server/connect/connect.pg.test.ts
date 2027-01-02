@@ -405,7 +405,7 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     expect((await mcp(next.access_token, "ping")).status).toBe(200);
   }, 60_000);
 
-  /* the three ways the two new apps ask: ChatGPT by its file or registered, Perplexity registered */
+  /* the two ways ChatGPT asks: by its file or registered */
   const register = async (redirect_uris: unknown) => {
     const r = await (await import("@/app/api/oauth/register/route")).POST(req("/api/oauth/register", { body: { redirect_uris, client_name: "Claude" } }));
     return { status: r.status, body: (await r.json()) as { client_id?: string; client_name?: string } };
@@ -417,9 +417,11 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     expect([back.origin + back.pathname, back.searchParams.get("iss"), back.searchParams.get("state")]).toEqual([redirect_uri, BASE, "s t&1"]);
     return { shown, t: (await change(back.searchParams.get("code") ?? "", { client_id, redirect_uri })).body };
   };
-  const [GPT, PX] = [AI_APPS.chatgpt.callbacks[0], AI_APPS.perplexity.callbacks];
+  const GPT = AI_APPS.chatgpt.callbacks[0];
+  /* an app that could connect until 2 Jan 2027 and can't now */
+  const GONE = "https://www.perplexity.ai/rest/connections/oauth_callback";
 
-  it.each([["chatgpt", "ChatGPT", CHATGPT_FILE, GPT], ["chatgpt", "ChatGPT", "chatgpt", GPT], ["perplexity", "Perplexity", "perplexity", PX[0]], ["perplexity", "Perplexity", "perplexity", PX[1]]] as [AiAppId, string, string, string][])(
+  it.each([["chatgpt", "ChatGPT", CHATGPT_FILE, GPT], ["chatgpt", "ChatGPT", "chatgpt", GPT]] as [AiAppId, string, string, string][])(
     "%s (%s, %s) connects, is named by where its answer goes, reads its own store and ends alone", async (of, name, clientId, redirect) => {
       const [s, other] = [await store(), await store()];
       if (!clientId.startsWith("https:")) expect(await register([redirect])).toMatchObject({ status: 201, body: { client_id: clientId, client_name: name } });
@@ -446,11 +448,10 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     }, 60_000);
 
   it("no app asks in another's name, and a store on Basic is refused whichever asks", async () => {
-    for (const [client_id, redirect_uri] of [["claude", GPT], ["chatgpt", CLAUDE_CALLBACK], ["chatgpt", PX[0]], ["perplexity", GPT], [CHATGPT_FILE, PX[0]], ["chatgpt", "https://chatgpt.com/connector/oauth/abc123"], ["perplexity", "https://perplexity.ai/rest/connections/oauth_callback"]]) expect((await ask({ client_id, redirect_uri })).href, `${client_id} ${redirect_uri}`).toBe(`${BASE}/connect?error=1`);
-    for (const uris of [[GPT, CLAUDE_CALLBACK], [PX[0], GPT], [GPT, "https://evil.test/cb"], ["https://chatgpt.com/connector/oauth/abc123"], ["http://localhost/callback"], [], "x", [5]]) expect((await register(uris)).status, JSON.stringify(uris)).toBe(400);
-    expect((await register([...PX])).body.client_id).toBe("perplexity");
+    for (const [client_id, redirect_uri] of [["claude", GPT], ["chatgpt", CLAUDE_CALLBACK], ["chatgpt", GONE], ["perplexity", GPT], ["perplexity", GONE], [CHATGPT_FILE, GONE], ["chatgpt", "https://chatgpt.com/connector/oauth/abc123"]]) expect((await ask({ client_id, redirect_uri })).href, `${client_id} ${redirect_uri}`).toBe(`${BASE}/connect?error=1`);
+    for (const uris of [[GPT, CLAUDE_CALLBACK], [GONE], [GONE, GPT], [GPT, "https://evil.test/cb"], ["https://chatgpt.com/connector/oauth/abc123"], ["http://localhost/callback"], [], "x", [5]]) expect((await register(uris)).status, JSON.stringify(uris)).toBe(400);
     const small = await store("basic");
-    for (const [client_id, redirect_uri] of [["chatgpt", GPT], ["perplexity", PX[0]]]) {
+    for (const [client_id, redirect_uri] of [["chatgpt", GPT]]) {
       const id = (await ask({ client_id, redirect_uri })).searchParams.get("request") ?? "";
       expect((await page(small, id)).body).toMatchObject({ allowed: false, from: "growth" });
       expect((await press(small, id)).status).toBe(403);
@@ -458,6 +459,15 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
       expect([no.get("error"), no.get("iss")]).toEqual(["unsupported_response_type", BASE]);
     }
     expect(await list(small)).toEqual([]);
+  }, 60_000);
+
+  it("a connection of an app that was taken out reads nothing, renews nothing and is not listed as another's", async () => {
+    const s = await store();
+    const t = await connect(s);
+    await pool.query(`UPDATE app_connections SET client_id = 'perplexity', app = 'Perplexity' WHERE account_id = $1`, [s.id]);
+    expect((await mcp(t.access_token, "ping")).status).toBe(401);
+    expect((await token({ grant_type: "refresh_token", refresh_token: t.refresh_token, client_id: "perplexity" })).status).toBe(400);
+    expect(await list(s)).toEqual([]);
   }, 60_000);
 
   it("connections made before the other two apps were there go on as they are, without connecting again", async () => {

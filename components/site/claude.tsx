@@ -14,12 +14,12 @@ import { SOLUTIONS_CRUMB } from "./solutionsContent";
 import { RowText, tick } from "./solutionsB";
 import "./claude.css";
 
-/* /solutions/claude (and its English twin), the page about Bastah in Claude, ChatGPT and Perplexity: the top, where the
+/* /solutions/claude (and its English twin), the page about Bastah in Claude and ChatGPT: the top, where the
    app's name changes by itself (AppTurn.tsx), with the animated chat beside it (ClaudeChat.tsx), how to connect each app
    and what it sees, the plans that have it, the questions and the closing banner. Words: claudeContent.ts, and aiApps.ts
-   for the steps and plans of ChatGPT and Perplexity. */
+   for the steps and plans of ChatGPT. */
 
-/** How to connect the app that is chosen: Claude first. All three are in the page's HTML, and one shows */
+/** How to connect the app that is chosen: Claude first. Both are in the page's HTML, and one shows */
 export function ConnectSteps() {
   const lang = useSiteLang();
   const id = useId();

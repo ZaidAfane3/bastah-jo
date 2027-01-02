@@ -67,7 +67,7 @@ describe("the Apps page", () => {
         const ai = aiOf(a.id);
         expect(top.includes("dk-btn")).toBe(!!ai);
         expect(page.includes(MCP_ADDRESS), a.id).toBe(!!ai);
-        for (const x of ["claude", "chatgpt", "perplexity"]) for (const at of [`href="#connect-${x}"`, `id="connect-${x}"`]) expect(page.includes(at), `${a.id} ${at}`).toBe(a.id === x);
+        for (const x of ["claude", "chatgpt"]) for (const at of [`href="#connect-${x}"`, `id="connect-${x}"`]) expect(page.includes(at), `${a.id} ${at}`).toBe(a.id === x);
         /* its tabs: account, notifications, payments to Bastah */
         const settings = html(l, createElement(SettingsTop, { page: "account" }));
         expect([settings.split("<a ").length - 1, settings.includes("Claude")]).toEqual([3, false]);
@@ -177,7 +177,7 @@ describe("the Apps page", () => {
   });
 
   it("each AI app counts only its own connections, on its card and on its page", () => {
-    const ids = ["claude", "chatgpt", "perplexity"] as const;
+    const ids = ["claude", "chatgpt"] as const;
     for (const of of ids)
       for (const n of [1, 2]) {
         claude = made(n, true, of);
@@ -235,7 +235,7 @@ describe("the Apps page", () => {
       expect(menuEntries(l).slice(-2).map((e) => e.href)).toEqual(["/reports", "/apps"]);
       expect(menuEntries(l).flatMap((e) => e.sub ?? []).some((s) => s.href === "/apps")).toBe(false);
     }
-    expect(["/apps", "/apps/claude", "/apps/chatgpt", "/apps/perplexity"].map((p) => pageAccess(p, ""))).toEqual(Array(4).fill("merchant"));
+    expect(["/apps", "/apps/claude", "/apps/chatgpt"].map((p) => pageAccess(p, ""))).toEqual(Array(3).fill("merchant"));
     expect(APP_PAGES.has("apps") && isPlatformPage("apps")).toBe(true);
     vi.stubEnv("SEARCH_INDEXING", "on");
     expect(JSON.stringify(robots())).toContain('"/apps/"');

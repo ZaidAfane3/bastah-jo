@@ -43,7 +43,6 @@ export type DashVariant =
   | "app"
   | "appClaude"
   | "appChatgpt"
-  | "appPerplexity"
   | "appPixel"
   | "policies"
   | "pages"
@@ -1819,7 +1818,6 @@ function AppsBody() {
 const AI_STEPS: Record<AiAppId, { tall: string; steps: number }> = {
   claude: { tall: "h-[549px] ltr:h-[567px]", steps: 4 },
   chatgpt: { tall: "h-[648px] min-[410px]:h-[575px] ltr:h-[607px] ltr:max-[375px]:h-[654px] ltr:min-[410px]:h-[566px]", steps: 5 },
-  perplexity: { tall: "h-[649px] min-[410px]:h-[600px] ltr:h-[675px] ltr:min-[410px]:h-[608px]", steps: 5 },
 };
 export function SetupShape({ ai }: { ai?: AiAppId }) {
   return (
@@ -2098,7 +2096,6 @@ const PAGES: Record<DashVariant, { body: () => React.JSX.Element; main: string; 
   app: { body: () => <AppBody />, main: MID, crumb: "w-20" },
   appClaude: { body: () => <AppBody app="claude" />, main: MID, crumb: "w-20" },
   appChatgpt: { body: () => <AppBody app="chatgpt" />, main: MID, crumb: "w-20" },
-  appPerplexity: { body: () => <AppBody app="perplexity" />, main: MID, crumb: "w-20" },
   appPixel: { body: () => <AppBody app="meta-pixel" />, main: MID, crumb: "w-20" },
   policies: { body: Policies, main: MID, group: "pages", crumb: "w-16" },
   pages: { body: Pages, main: MID, group: "pages", crumb: "w-12" },

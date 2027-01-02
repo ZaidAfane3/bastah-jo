@@ -125,7 +125,7 @@ export function SiteLogo({ navItem = false, label, dark = false }: { navItem?: b
   );
 }
 
-/** The page shown as new in the header, in orange (home.css [data-new]): Bastah in Claude, ChatGPT and Perplexity */
+/** The page shown as new in the header, in orange (home.css [data-new]): Bastah in Claude and ChatGPT */
 const isNew = (l: { href: string }) => l.href.endsWith(CLAUDE_PAGE) || undefined;
 /** Its words: "Bastah in", then the app's name that changes by itself (owner, 1 Jan 2027). The rest of the label ("AI apps")
     is what a screen reader reads, and what is seen with less motion asked for. */

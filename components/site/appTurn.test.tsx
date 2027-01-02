@@ -50,11 +50,11 @@ afterEach(() => {
 });
 
 describe("the turns", () => {
-  it("Claude 5 seconds, ChatGPT 5, Perplexity 3, and round again", () => {
+  it("Claude 5 seconds, ChatGPT 5, and round again", () => {
     const w = world();
     const { shown } = start();
     w.screen(true);
-    for (const [wait, then] of [[5000, "chatgpt"], [5000, "perplexity"], [3000, "claude"], [5000, "chatgpt"]] as const) {
+    for (const [wait, then] of [[5000, "chatgpt"], [5000, "claude"], [5000, "chatgpt"]] as const) {
       const before = shown.length;
       vi.advanceTimersByTime(wait - 1);
       expect(shown.length).toBe(before);
@@ -120,7 +120,7 @@ describe("the title", () => {
   };
   const read = (s: string) => s.replace(/<span class="turn" aria-hidden="true">.*$/, "").replace(/<[^>]+>/g, "");
 
-  it.each([["en", "Bastah in Claude, ChatGPT and Perplexity"], ["ar", "بسطة في Claude وChatGPT وPerplexity"]] as const)("%s: is read as one steady sentence with the three names, once", (lang, sentence) => {
+  it.each([["en", "Bastah in Claude and ChatGPT"], ["ar", "بسطة في Claude وChatGPT"]] as const)("%s: is read as one steady sentence with the three names, once", (lang, sentence) => {
     expect(read(html(lang))).toBe(sentence);
   });
 

@@ -8,7 +8,7 @@ import { planHas, planOf, planRefusal } from "@/server/plans";
 
 export const dynamic = "force-dynamic";
 
-/* «بسطة في Claude», ChatGPT and Perplexity: where a merchant's own AI app reads their store (server/connect). It carries a token he allowed, never his sign-in
+/* «بسطة في Claude», ChatGPT: where a merchant's own AI app reads their store (server/connect). It carries a token he allowed, never his sign-in
    cookie: a page open in his browser can't ask here for him. Every answer is made for the one store the token is for. */
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) => NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", ...headers } });
 const refuse = (req: NextRequest, had: boolean) =>

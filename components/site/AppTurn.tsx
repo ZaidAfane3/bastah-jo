@@ -9,7 +9,7 @@ import type { Bi } from "./words";
 import "./appTurn.css";
 
 /* The AI apps Bastah works with, on the page about them (claude.tsx) and its loading screen (SiteSkeleton.tsx): each
-   company's own mark, the name that changes by itself in the title, and the line that names the three. */
+   company's own mark, the name that changes by itself in the title, and the line that names both. */
 
 /** An app's own mark, as its company draws it: never recoloured, and always on a light surface (ChatGPT's is black) */
 export const AppMark = ({ app }: { app: AiAppId }) =>
@@ -18,8 +18,8 @@ export const AppMark = ({ app }: { app: AiAppId }) =>
     <img src={AI_APPS[app].mark} alt="" width={28} height={28} />
   );
 
-/** The name that changes by itself: Claude, ChatGPT, Perplexity (appTurns.ts has the times). The names lie on top of each
-    other, so the line keeps the width of the longest and nothing moves. `all`: the three in words, which is what a screen
+/** The name that changes by itself: Claude, ChatGPT (appTurns.ts has the times). The names lie on top of each
+    other, so the line keeps the width of the longest and nothing moves. `all`: both in words, which is what a screen
     reader and a search engine read, and what everyone sees with less motion asked for. `still`: it stays on the first. */
 export function AppTurn({ all, still = false }: { all: string; still?: boolean }) {
   const box = useRef<HTMLSpanElement>(null);
@@ -53,7 +53,7 @@ export function AppTitle({ title, still }: { title: { before: Bi; highlight: Bi 
   );
 }
 
-/** The three apps with their marks, always there under the title */
+/** The two apps with their marks, always there under the title */
 export function WorksWith({ label }: { label: Bi }) {
   const lang = useSiteLang();
   return (

@@ -30,7 +30,7 @@ describe("the guide's words", () => {
     expect(g).not.toContain("opens soon");
   });
 
-  it.each(["chatgpt", "perplexity"] as const)("gives the steps of %s and what its plan has to allow, as the website does", (app) => {
+  it.each(["chatgpt"] as const)("gives the steps of %s and what its plan has to allow, as the website does", (app) => {
     const { open, plans, steps } = AI_APP_SETUP[app];
     for (const s of steps.en.slice(1)) expect(SKILL_GUIDE).toContain(`. ${s}\n`);
     for (const w of [open, plans.en]) expect(SKILL_GUIDE).toContain(w);
@@ -41,7 +41,7 @@ describe("the guide's words", () => {
     const links = [...SKILL_GUIDE.matchAll(/https?:\/\/[^\s)`"]+/g)].map((m) => m[0].replace(/[.,:;]+$/, ""));
     expect(links.length).toBeGreaterThan(6);
     for (const l of links) {
-      if ([MCP_ADDRESS, "https://claude.ai/customize/connectors", AI_APP_SETUP.chatgpt.open, AI_APP_SETUP.perplexity.open].includes(l)) continue;
+      if ([MCP_ADDRESS, "https://claude.ai/customize/connectors", AI_APP_SETUP.chatgpt.open].includes(l)) continue;
       const u = new URL(l);
       expect(u.origin).toBe(`https://${SITE_HOST}`);
       const name = (twinPageOf(u.pathname) ?? u.pathname).slice(1);

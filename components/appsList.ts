@@ -2,7 +2,7 @@ import { AI_APP_IDS, AI_APPS, type AiAppId } from "./aiApps";
 import type { Lang } from "./content";
 
 /* The apps on «ربط التطبيقات» / "Connect Apps" (owner, 29 Dec 2026), each with a card and a page of its own
-   (Apps.tsx), where he connects it. ChatGPT and Perplexity do what Claude does (owner, 1 Jan 2027). */
+   (Apps.tsx), where he connects it. ChatGPT do what Claude does (owner, 1 Jan 2027). */
 
 type Words = Record<Lang, string>;
 export type AppId = AiAppId | "meta-pixel" | "google-analytics";
@@ -28,10 +28,6 @@ export const APPS: StoreApp[] = [
   aiApp("chatgpt", {
     en: "ChatGPT is an AI assistant from OpenAI. Connect it to your store, then ask it in a normal chat and it answers from your store's own numbers.",
     ar: "ChatGPT مساعد ذكاء اصطناعي من OpenAI. اربطه بمتجرك ثم اسأله في محادثة عادية، فيجيبك من أرقام متجرك نفسها.",
-  }),
-  aiApp("perplexity", {
-    en: "Perplexity is an AI app that searches and answers your questions. Connect it to your store, then ask it about your store and it answers from your store's own numbers.",
-    ar: "Perplexity تطبيق ذكاء اصطناعي يبحث ويجيب عن أسئلتك. اربطه بمتجرك ثم اسأله عن متجرك، فيجيبك من أرقام متجرك نفسها.",
   }),
   {
     id: "meta-pixel",
