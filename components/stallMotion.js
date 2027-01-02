@@ -56,13 +56,15 @@ const ACT=[
   }
   function follow(){ /* small screens: walk along the stall with the goods, until the visitor swipes */
     if(touched||walk.scrollWidth<=walk.clientWidth+1)return;
+    /* the first and the last good stand beside the word's two ends: show those ends */
+    if(!now||now===N-1){const end=walk.scrollWidth-walk.clientWidth;walk.scrollTo({left:now?(getComputedStyle(root).direction==='ltr'?end:-end):0,behavior:'smooth'});return}
     const r=tabs[now].getBoundingClientRect(),w=walk.getBoundingClientRect();walk.scrollBy({left:r.left+r.width/2-w.left-w.width/2,behavior:'smooth'});
   }
   function open(){
     const me=++run;clearTimeout(turn);ready=false;now=-1;left=N*ROUNDS-1;words.textContent='';tabs.forEach(t=>t.classList.remove('bst-is-on'));
     if(still){ready=true;show(Math.max(0,picked()),false);return}
-    const line=$('.bst-stall__line',root),W=+line.getAttribute('width'),x=+line.getAttribute('x')+W,SPAN=W-50,word={delay:350,easing:IO};
-    go($('.bst-stall__end',root),[{transform:`translateX(${SPAN}px)`},{transform:'none'}],1150,word);
+    const line=$('.bst-stall__line',root),W=+line.getAttribute('width'),ltr=getComputedStyle(root).direction==='ltr',x=+line.getAttribute('x')+(ltr?0:W),SPAN=W-50,word={delay:350,easing:IO};
+    go($('.bst-stall__end',root),[{transform:`translateX(${ltr?-SPAN:SPAN}px)`},{transform:'none'}],1150,word);
     go(from(line,x,0),[{transform:`scaleX(${(W-SPAN)/W})`},{transform:'none'}],1150,word);
     goods.forEach((g,i)=>{
       const delay=900+i*120,fall='cubic-bezier(.5,0,.9,.6)';from(g,0,0);
@@ -89,47 +91,22 @@ const ACT=[
   return{replay:open,stop(){run++;clearTimeout(turn);off.abort();first.disconnect();watch.disconnect();walk.style.opacity='';root.getAnimations({subtree:true}).forEach(a=>a.cancel())}};
 }
 
-/* root: the element with class "bst-mabsut". Returns { replay, stop }. Call stop() when the section leaves the page. */
-export function startMabsut(root) {
-  const still=matchMedia('(prefers-reduced-motion:reduce)').matches,OUT='cubic-bezier(.22,.8,.25,1)',IO='cubic-bezier(.65,0,.25,1)';
-  const svg=root.querySelector('svg'),E=id=>root.querySelector(`[data-l="${id}"]`),M={adv:{M:0.535,B2:0.364,S:1.008,W:0.573,T2:0.836,B1:0.356,T1:0.897,H:0.535},mr:0.475,zr:2.398,w1:6.839,w2:6.304},A=M.adv;let at={};
-  function layout(){
-    const w=root.clientWidth-2*parseFloat(getComputedStyle(root).paddingRight),phone=w<700,s=phone?w/4.35:w/6.05,b1=s*.76,b2=b1+s*1.13,R=w;
-    const p={},set=(id,x,y,k=s/1000)=>{p[id]=[x,y];E(id).setAttribute('transform',`translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${k.toFixed(5)})`)};
-    const m=R-M.mr*s,b=m-A.B2*s,q=b-A.S*s,t=-.02*s,v=t+A.T2*s,k1=v+A.W*s;
-    set('M',m,b2);set('B2',b,b2);set('B1',b,b2);set('S',q,b2);set('W',v,b2);set('T2',t,b2);set('T1',t,b2);set('H',t-A.H*s,b2);set('Z',R-M.zr*s,b1);
-    const K=E('K');K.setAttribute('x',k1-1);K.setAttribute('width',q-k1+1);K.setAttribute('y',b2-.106*s);K.setAttribute('height',.106*s);
-    const f=phone?w/ (M.w1+M.w2+.35)*.98:(q-k1-s*.34)/(M.w1+M.w2+.32),y=phone?b2+s*.72:b2-.106*s-f*.52,r0=phone?R:q-s*.1;
-    set('P1',r0,y,f/100);set('P2',r0-(M.w1+.32)*f,y,f/100);
-    const h=phone?y+f*.5:b2+s*.26;svg.setAttribute('viewBox',`0 0 ${w} ${h.toFixed(1)}`);
-    at={s,shift:q-1.25*s-A.T1*s-t,x1:q,len:q-k1,len0:1.25*s+.034*s,lenF:q-t-A.T1*s+.034*s};
-  }
-  function morph(){
+/* One word opens: it is whole at first, then the part with "data-from" goes on to its place and the line comes out after it; the
+   sentence comes last. "data-from": how far back a part starts, or how much of the line is there at first.
+   root: the title, class "bst-mabsut". Returns { replay, stop }. Call stop() when the section leaves the page. */
+export function startWord(root) {
+  const still=matchMedia('(prefers-reduced-motion:reduce)').matches,t={delay:900,duration:1100,easing:'cubic-bezier(.65,0,.25,1)',fill:'backwards'};
+  const svg=root.querySelector('svg'),clear=()=>svg.getAnimations({subtree:true}).forEach(a=>a.cancel());
+  function play(){
     if(still)return;
-    const {s,shift,x1,len,len0,lenF}=at,HOLD=1100,D=1150,END=HOLD+D,u=1000/s,sx=n=>`scaleX(${n/len})`;
-    /* the inner path moves, so the attribute that places the letter stays */
-    const a=(id,f,delay,duration,easing=IO)=>E(id).firstElementChild.animate(f,{delay,duration,easing,fill:'both'});
-    const slide=[{transform:`translateX(${shift*u}px)`},{transform:'none'}];
-    /* 1. the logo's word: ب س ــ ط ة. The ط pulls the line out, the ة lets go, the م arrives */
-    a('T1',slide,HOLD,D);a('T1',[{opacity:1},{opacity:0}],END-20,140,'linear');
-    a('H',slide,HOLD,D);a('H',[{opacity:1},{opacity:0}],HOLD+40,260,'linear');
-    a('M',[{transform:'translateX(420px)',opacity:0},{opacity:1,offset:.5},{transform:'none',opacity:1}],HOLD,760,OUT);
-    a('B1',[{opacity:1},{opacity:0}],HOLD+300,180,'linear');a('B2',[{opacity:0},{opacity:1}],HOLD+240,180,'linear');
-    /* 2. the و rises where the line meets the ط, and the ط stands alone */
-    a('T2',[{opacity:0},{opacity:1}],END-60,120,'linear');
-    a('W',[{opacity:0,transform:'translateY(300px)'},{opacity:1,offset:.35},{opacity:1,transform:'none'}],END-60,520,'cubic-bezier(.3,1.4,.5,1)');
-    const K=E('K');K.style.transformOrigin=`${x1}px 0`;
-    K.animate([{transform:sx(len0)},{transform:sx(lenF)}],{delay:HOLD,duration:D,easing:IO,fill:'backwards'});
-    K.animate([{transform:sx(lenF)},{transform:'none'}],{delay:END,duration:170,easing:'ease-out'});
-    /* 3. the rest of the sentence */
-    [...E('Z').children].reverse().forEach((e,i)=>e.animate([{opacity:0},{opacity:1}],{duration:300,delay:END+260+i*80,fill:'backwards'}));
-    ['P1','P2'].forEach((id,i)=>a(id,[{opacity:0},{opacity:1}],END+850+i*380,460,'ease-out'));
+    const line=svg.querySelector('.bst-word__line'),rtl=getComputedStyle(root).direction==='rtl';
+    line.style.transformOrigin=`${+line.getAttribute('x')+(rtl?+line.getAttribute('width'):0)}px 0`;
+    line.animate([{transform:`scaleX(${line.dataset.from})`},{transform:'none'}],t);
+    svg.querySelectorAll('.bst-word__end').forEach(e=>e.animate([{transform:`translateX(${e.dataset.from}px)`},{transform:'none'}],t));
+    svg.querySelectorAll('.bst-word__say').forEach(e=>e.animate([{opacity:0},{opacity:1}],{delay:t.delay+t.duration-80,duration:460,easing:'ease-out',fill:'backwards'}));
   }
-  const clear=()=>svg.getAnimations({subtree:true}).forEach(a=>a.cancel());
-  layout();let w=root.clientWidth;
-  const size=new ResizeObserver(()=>{if(root.clientWidth!==w){w=root.clientWidth;clear();layout()}});size.observe(root);
   /* start once, when the word is really on screen */
-  if(!still)svg.style.visibility='hidden';
-  const first=new IntersectionObserver(e=>{if(e[0].isIntersecting){first.disconnect();svg.style.visibility='';morph()}},{threshold:.35});first.observe(svg);
-  return{replay(){clear();morph()},stop(){first.disconnect();size.disconnect();svg.style.visibility='';clear()}};
+  if(!still)root.style.opacity='0';
+  const first=new IntersectionObserver(e=>{if(e[0].isIntersecting){first.disconnect();root.style.opacity='';play()}},{threshold:.35});first.observe(root);
+  return{replay(){clear();play()},stop(){first.disconnect();root.style.opacity='';clear()}};
 }
