@@ -1,6 +1,7 @@
 "use client";
 
 import { Skeleton } from "./Skeleton";
+import { useMsg, useMsgs, type Msgs } from "./message";
 import { QTY_DIGITS, StockChoice } from "./StockChoice";
 import { useContext, useEffect, useRef, useState } from "react";
 import { content } from "./content";
@@ -89,14 +90,14 @@ function ProductForm({ store, onSave }: StepProps) {
   const [imagePending, setImagePending] = useState("");
   /* the picture as it is being cropped, shown in the product preview right away */
   const [imageLive, setImageLive] = useState<string | null>(null);
-  const [imageError, setImageError] = useState("");
+  const [imageError, setImageError] = useMsg(lang);
   /* a photo still being read: Save waits for it (it would go without it) */
   const [imageReading, setImageReading] = useState(false);
   const [needsShipping, setNeedsShipping] = useState(saved?.shipping !== false);
   const [unlimited, setUnlimited] = useState(saved?.quantity === undefined);
   const [quantity, setQuantity] = useState(saved?.quantity !== undefined ? String(saved.quantity) : "");
   const [device, setDevice] = useState<"mobile" | "desktop">("desktop");
-  const [errors, setErrors] = useState<{ name?: string; price?: string; quantity?: string; sizes?: string }>({});
+  const [errors, setErrors] = useMsgs<"name" | "price" | "quantity" | "sizes">(lang);
   const saving = useContext(StepSave);
   useLeaveGuard(useChanged([kind, sizes, name, price, description, image, needsShipping, unlimited, quantity]) && saving?.state !== "success");
   const created = useRef<string[]>([]);
@@ -160,7 +161,7 @@ function ProductForm({ store, onSave }: StepProps) {
     setImagePending("");
     setImageLive(null);
     const r = await keepNewPicture(url, "product");
-    if ("problem" in r) setImageError(pictureLimitWords[lang][r.problem]);
+    if ("problem" in r) setImageError((l) => pictureLimitWords[l][r.problem]);
     const kept = "problem" in r ? was : r.url;
     if (kept !== url) setImage((cur) => (cur === url ? kept : cur));
   };
@@ -169,11 +170,11 @@ function ProductForm({ store, onSave }: StepProps) {
   const takePhoto = async (file: File) => {
     /* the same limit as the product editor (one rule, components/safe.ts) */
     if (file.size > mostBytes(imageRules.productPhoto)) {
-      setImageError(p.imageTooBig);
+      setImageError((l) => content[l].onboarding.product.imageTooBig);
       return;
     }
     const picked = await pickPicture(file, imageRules.productPhoto, 1600, "image/jpeg", 0.85);
-    setImageError("problem" in picked ? uploadProblemFor(picked.problem, imageRules.productPhoto, lang) : "");
+    setImageError((l) => "problem" in picked ? uploadProblemFor(picked.problem, imageRules.productPhoto, l) : "");
     if (!("url" in picked)) return;
     return () => setImagePending(picked.url);
   };
@@ -186,23 +187,23 @@ function ProductForm({ store, onSave }: StepProps) {
   /* The name and the price must be filled */
   const save = async () => {
     if (saving?.state === "loading") return;
-    if (imageReading) return setImageError(pictureWaitWords[lang]);
-    const next: typeof errors = {};
-    if (visibleLength(name) < 2) next.name = p.errName;
-    if (!(priceNumber > 0)) next.price = Number(price) > MAX_MONEY ? amountTooBig[lang] : p.errPrice;
+    if (imageReading) return setImageError((l) => pictureWaitWords[l]);
+    const next: Msgs<keyof typeof errors> = {};
+    if (visibleLength(name) < 2) next.name = (l) => content[l].onboarding.product.errName;
+    if (!(priceNumber > 0)) next.price = (l) => (Number(price) > MAX_MONEY ? amountTooBig[l] : content[l].onboarding.product.errPrice);
     /* clothing and shoes: at least one size with a name (their stock is the sizes'), the product form's rule */
     const savedSizes = sortSizes(renamedSizes(sizes.map((z) => ({ ...z, name: sizeName(z.name), quantity: Math.max(0, Math.floor(Number(z.quantity) || 0)) })).filter((z) => z.name)));
     if (sized) {
-      if (!savedSizes.length) next.sizes = kw.errSizes;
+      if (!savedSizes.length) next.sizes = (l) => kindWords[l].errSizes;
       /* two sizes with the same name would leave one of them without its stock */
-      else if (sizeTwice(savedSizes)) next.sizes = kw.errSizesTwice(sizeTwice(savedSizes));
-    } else if (!unlimited && quantity === "") next.quantity = p.errQuantity;
+      else if (sizeTwice(savedSizes)) next.sizes = (l) => kindWords[l].errSizesTwice(sizeTwice(savedSizes));
+    } else if (!unlimited && quantity === "") next.quantity = (l) => content[l].onboarding.product.errQuantity;
     /* a photo still in the cropper counts as it looks there now: no need to press Done first */
     const photo = imagePending ? imageLive ?? imagePending : image;
     if (imagePending) { setImage(photo); setImagePending(""); setImageLive(null); }
     /* every product needs a photo (as on the Products page, see productProblems) */
     const noPhoto = !photo;
-    if (noPhoto) setImageError(p.errImage);
+    if (noPhoto) setImageError((l) => content[l].onboarding.product.errImage);
     setErrors(next);
     const wrong = (["name", "price", "sizes", "quantity"] as const).filter((k) => next[k]);
     if (wrong.length || noPhoto) {
@@ -217,7 +218,7 @@ function ProductForm({ store, onSave }: StepProps) {
       if ("problem" in r) {
         saving?.finish(false);
         setImage(savedUrl.current);
-        setImageError(pictureLimitWords[lang][r.problem]);
+        setImageError((l) => pictureLimitWords[l][r.problem]);
         focusFirst(["ob-product-photo"]);
         return;
       }

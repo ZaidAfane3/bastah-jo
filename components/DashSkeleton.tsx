@@ -1,3 +1,4 @@
+import { AI_APP_IDS, type AiAppId } from "./aiApps";
 import { KeptRoomScript } from "./keptRoom";
 import { HOME_ROOM, ListTopShape, NoneShape, OrderCardsShape, ProductRowsShape, WalletCardShape } from "./listShapes";
 import { Skeleton } from "./Skeleton";
@@ -41,6 +42,8 @@ export type DashVariant =
   | "apps"
   | "app"
   | "appClaude"
+  | "appChatgpt"
+  | "appPerplexity"
   | "appPixel"
   | "policies"
   | "pages"
@@ -1793,7 +1796,7 @@ function AppsBody() {
     <>
       <StoreHead chip="w-[84px]" mid />
       <div className="grid gap-[18px] sm:grid-cols-2 lg:grid-cols-3">
-        {[0, 1, 2].map((i) => (
+        {[0, 1, 2, 3, 4].map((i) => (
           /* on a phone the logo stands beside the name, and what the app does under a thin line */
           <div key={i} className={`${box} h-[236px] p-5 max-sm:grid max-sm:h-[144px] max-sm:grid-cols-[auto_minmax(0,1fr)] max-sm:content-start max-sm:gap-x-3.5 max-sm:!rounded-[28px] max-sm:ltr:h-[162px] sm:p-6`}>
             <Skeleton className="h-14 w-14 !rounded-2xl max-sm:row-span-2" />
@@ -1812,11 +1815,17 @@ function AppsBody() {
 /* One app (components/Apps.tsx AppPage): the way back, the app beside its picture, then what it does and the help box */
 /** What an app is set up with, on a phone, inside its card: a title, the field or the address, then the steps: also what
     the page itself shows there until it is read (ClaudeSettings.tsx, GoogleAnalyticsForm.tsx, MetaPixelForm.tsx) */
-export function SetupShape({ claude = false }: { claude?: boolean }) {
+/* an AI app's steps on a phone, each as tall as its own words */
+const AI_STEPS: Record<AiAppId, { tall: string; steps: number }> = {
+  claude: { tall: "h-[549px] ltr:h-[567px]", steps: 4 },
+  chatgpt: { tall: "h-[648px] min-[410px]:h-[575px] ltr:h-[607px] ltr:max-[375px]:h-[654px] ltr:min-[410px]:h-[566px]", steps: 5 },
+  perplexity: { tall: "h-[649px] min-[410px]:h-[600px] ltr:h-[675px] ltr:min-[410px]:h-[608px]", steps: 5 },
+};
+export function SetupShape({ ai }: { ai?: AiAppId }) {
   return (
-    <div className={`overflow-hidden ${claude ? "h-[549px] ltr:h-[567px]" : "h-[383px] max-[375px]:h-[438px] min-[410px]:h-[346px] ltr:h-[356px] ltr:max-[375px]:h-[442px]"}`}>
+    <div className={`overflow-hidden ${ai ? AI_STEPS[ai].tall : "h-[383px] max-[375px]:h-[438px] min-[410px]:h-[346px] ltr:h-[356px] ltr:max-[375px]:h-[442px]"}`}>
       <Skeleton className="mt-1 h-[18px] w-48 max-w-full !rounded-md" />
-      {claude ? (
+      {ai ? (
         <>
           <Skeleton className="mt-4 h-3 w-full !rounded-md" />
           <Skeleton className="mt-2.5 hidden h-3 w-1/2 !rounded-md ltr:block" />
@@ -1829,9 +1838,9 @@ export function SetupShape({ claude = false }: { claude?: boolean }) {
         </div>
       )}
       <Skeleton className="mt-[18px] h-3 w-52 !rounded-md" />
-      {!claude && <Skeleton className="mt-7 h-4 w-20 !rounded-md" />}
+      {!ai && <Skeleton className="mt-7 h-4 w-20 !rounded-md" />}
       <div className="mt-5 space-y-6">
-        {[0, 1, 2, 3].map((i) => (
+        {Array.from({ length: ai ? AI_STEPS[ai].steps : 4 }, (_, i) => (
           <div key={i} className="flex items-start gap-3">
             <Skeleton className="h-6 w-6 shrink-0 !rounded-full" />
             <div className="flex-1 space-y-2.5 pt-1">
@@ -1845,9 +1854,9 @@ export function SetupShape({ claude = false }: { claude?: boolean }) {
   );
 }
 /* on a phone each app's card and what it is set up with are as tall as its own (`app`; google-analytics unless said) */
-function AppBody({ app }: { app?: "claude" | "meta-pixel" }) {
-  const claude = app === "claude";
-  const lines = claude ? "h-[28px] ltr:h-[48px]" : app ? "h-[57px] min-[410px]:h-[28px] ltr:h-[48px]" : "h-[28px] ltr:h-[48px] ltr:max-[375px]:h-[49px]";
+function AppBody({ app }: { app?: AiAppId | "meta-pixel" }) {
+  const ai = AI_APP_IDS.find((x) => x === app);
+  const lines = ai ? "h-[28px] ltr:h-[48px]" : app ? "h-[57px] min-[410px]:h-[28px] ltr:h-[48px]" : "h-[28px] ltr:h-[48px] ltr:max-[375px]:h-[49px]";
   return (
     <>
       <Skeleton className="h-4 w-24 !rounded-md max-md:mb-[22px]" />
@@ -1863,12 +1872,12 @@ function AppBody({ app }: { app?: "claude" | "meta-pixel" }) {
             <Skeleton className={`h-3 w-1/2 !rounded-md ${app === "meta-pixel" ? "min-[410px]:rtl:hidden" : "rtl:hidden"}`} />
           </div>
           <Skeleton className="mt-6 h-4 w-72 max-w-full !rounded-md max-md:hidden" />
-          <Skeleton className={`mt-6 h-10 w-40 !rounded-full ${claude ? "max-md:mt-[19px] max-md:h-[44px] max-md:w-[160px]" : "max-md:hidden"}`} />
+          <Skeleton className={`mt-6 h-10 w-40 !rounded-full ${ai ? "max-md:mt-[19px] max-md:h-[44px] max-md:w-[160px]" : "max-md:hidden"}`} />
         </div>
         <Skeleton className="h-[200px] w-full !rounded-[20px] max-md:h-[140px] min-[900px]:h-[260px]" />
       </div>
       <div className={`${box} mt-[18px] !rounded-[28px] p-5 md:hidden`}>
-        <SetupShape claude={claude} />
+        <SetupShape ai={ai} />
       </div>
       <div className="mt-[18px] grid items-start gap-[18px] min-[900px]:grid-cols-[minmax(0,1fr)_300px]">
         <div className={`${box} h-[260px]`} />
@@ -2088,6 +2097,8 @@ const PAGES: Record<DashVariant, { body: () => React.JSX.Element; main: string; 
   apps: { body: AppsBody, main: MID, crumb: "w-20" },
   app: { body: () => <AppBody />, main: MID, crumb: "w-20" },
   appClaude: { body: () => <AppBody app="claude" />, main: MID, crumb: "w-20" },
+  appChatgpt: { body: () => <AppBody app="chatgpt" />, main: MID, crumb: "w-20" },
+  appPerplexity: { body: () => <AppBody app="perplexity" />, main: MID, crumb: "w-20" },
   appPixel: { body: () => <AppBody app="meta-pixel" />, main: MID, crumb: "w-20" },
   policies: { body: Policies, main: MID, group: "pages", crumb: "w-16" },
   pages: { body: Pages, main: MID, group: "pages", crumb: "w-12" },

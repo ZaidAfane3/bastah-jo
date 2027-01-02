@@ -260,7 +260,8 @@ function signInFirst(req: NextRequest): NextResponse | null {
   const path = req.nextUrl.pathname;
   let to: string | null = null;
   if (path === "/demo") {
-    if (!hasCookie(req, MERCHANT_COOKIE) && !isGuest(req)) to = "/signup?next=demo";
+    /* (in the language its link named: the website's English pages say ?lang=en, components/site/sitePages.ts) */
+    if (!hasCookie(req, MERCHANT_COOKIE) && !isGuest(req)) to = req.nextUrl.searchParams.get("lang") === "en" ? "/signup?lang=en&next=demo" : "/signup?next=demo";
   } else {
     const access = pageAccess(path, req.nextUrl.searchParams);
     if (access === "merchant" && !hasCookie(req, MERCHANT_COOKIE) && !isGuest(req)) to = signInAddress(`${path}${req.nextUrl.search}`.slice(0, 2000));

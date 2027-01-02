@@ -97,7 +97,8 @@ describe("the Discounts page", () => {
     /* another one's code is still refused */
     await press([one(id, "EID10"), one("b", "EID10")]);
     expect(sent).toHaveLength(2);
-    expect(cells.some((c) => (c.value as { code?: string } | null)?.code === w.errDup)).toBe(true);
+    const said = cells.map((c) => (c.value as { code?: unknown } | null)?.code).find((x) => typeof x === "function") as (l: "ar" | "en") => string;
+    expect([said("en"), said("ar")]).toEqual([w.errDup, discountWords.ar.errDup]);
   });
 
   it("a delete on its way: its form stays until the answer, so the answer never closes another one", async () => {

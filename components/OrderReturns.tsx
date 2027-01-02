@@ -261,7 +261,7 @@ function ReturnPanel({ r, lang, onClose, onChange, reload, toast }: { r: Merchan
   const [stock, setStock] = useState<boolean[]>(() => r.lines.map(() => true));
   const [amount, setAmount] = useState(() => String(r.offer));
   const [pay, setPay] = useState<ReturnPay>(r.paid === "cliq" ? "cliq" : "cash");
-  const [error, setError] = useSaid([why, stock, amount, pay]);
+  const [error, setError] = useSaid([why, stock, amount, pay], lang);
   /* a step whose answer was lost: one done meanwhile is this panel's own */
   const lost = useRef(false);
   /* the amount as it was offered to him: only one he changed is his typing */
@@ -309,7 +309,7 @@ function ReturnPanel({ r, lang, onClose, onChange, reload, toast }: { r: Merchan
     /* its own first try did it: the panel shows it as it is now, with no word about a change made elsewhere */
     const own = lost.current && x === "changed";
     lost.current = !res || res.status >= 500;
-    if (!own) setError(x === "unpaid" ? c.unpaid : x === "not-delivered" ? c.notDelivered : x === "amount" ? c.amountMost(jod(r.most, lang)) : x === "changed" ? c.changed : whyRefused(lang, res) || c.saveFailed);
+    if (!own) setError((l) => x === "unpaid" ? returnsCopy[l].unpaid : x === "not-delivered" ? returnsCopy[l].notDelivered : x === "amount" ? returnsCopy[l].amountMost(jod(r.most, l)) : x === "changed" ? returnsCopy[l].changed : whyRefused(l, res) || returnsCopy[l].saveFailed);
     if (x === "changed" || x === "none") void reload();
   };
   const money = (() => {
@@ -500,7 +500,7 @@ function ReturnSettings({ lang, settings, onSaved, onClose }: { lang: Lang; sett
   const his = useKind("products").shown;
   const products = useMemo(() => productsOf(his), [his]);
   const [q, setQ] = useState("");
-  const [error, setError] = useSaid(s);
+  const [error, setError] = useSaid(s, lang);
   const save = useSending();
   const days = Array.from(new Set([...DAY_CHOICES, s.days])).sort((a, b) => a - b);
   const out = new Set(s.except);
@@ -510,7 +510,7 @@ function ReturnSettings({ lang, settings, onSaved, onClose }: { lang: Lang; sett
   const toggle = (id: number) => setS((x) => ({ ...x, except: x.except.includes(id) ? x.except.filter((n) => n !== id) : [...x.except, id] }));
   const send = async () => {
     if (save.busy) return;
-    if (s.except.length > RETURN_EXCEPT_MAX) return setError(c.exceptMax(RETURN_EXCEPT_MAX));
+    if (s.except.length > RETURN_EXCEPT_MAX) return setError((l) => returnsCopy[l].exceptMax(RETURN_EXCEPT_MAX));
     setError("");
     const r = await save.send(
       async () => {
@@ -522,7 +522,7 @@ function ReturnSettings({ lang, settings, onSaved, onClose }: { lang: Lang; sett
     );
     if (r === undefined) return;
     const next = r?.status === 200 ? ((r.data.settings as Settings | undefined) ?? null) : null;
-    if (!next) return setError(whyRefused(lang, r) || c.saveFailed);
+    if (!next) return setError((l) => whyRefused(l, r) || returnsCopy[l].saveFailed);
     returnSettingsNow(next);
     onSaved(next);
     save.afterSaved(onClose);

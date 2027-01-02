@@ -427,7 +427,7 @@ describe.skipIf(!ok)("plans on a local Postgres", () => {
     expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
     expect(both.find((r) => r.status === 409)!.body).toMatchObject({ result: "plan", limit: 3 });
     expect(live(await stored(s.id, "seen-products"))).toBe(3);
-    /* 6 products, then Basic: all stay, edits too, only a new one is refused */
+    /* 6 products, then Start: all stay, edits too, only a new one is refused */
     await pool.query(`UPDATE store_data SET value = $2 WHERE account_id = $1 AND key = 'seen-products'`, [s.id, JSON.stringify(products(6))]);
     expect((await change({ op: "set", id: "1", ...productDiff(cleanProduct(products(1)[0]) as Product, { ...(cleanProduct(products(1)[0]) as Product), price: 7 }) } as { id: string })).status).toBe(200);
     expect((await add("c")).status).toBe(409);
@@ -481,7 +481,7 @@ describe.skipIf(!ok)("plans on a local Postgres", () => {
   const past = (id: string, sent: number, at: string) =>
     pool.query(`INSERT INTO store_campaigns (account_id, channel, status, recipients, sent, audience, started_at) VALUES ($1, 'email', 'sent', $2, $2, '{}', ${at})`, [id, sent]);
 
-  it("campaigns: none on Basic; one that passes what is left is refused with the numbers; two at once can't both go", async () => {
+  it("campaigns: none on Start; one that passes what is left is refused with the numbers; two at once can't both go", async () => {
     const small = { ...PLANS_DEFAULT.plans, growth: { ...PLANS_DEFAULT.plans.growth, campaignEmails: 5 } };
     await setPlans({ plans: small });
     const { startCampaign } = await import("./campaigns");
@@ -513,7 +513,7 @@ describe.skipIf(!ok)("plans on a local Postgres", () => {
     await pool.query(`INSERT INTO store_cart_auto (account_id, enabled, first_hours, on_since) VALUES ($1, true, 1, now())`, [s.id]);
     const auto = async () => (await listStoreCarts(s.id, 30)).auto;
     expect(await auto()).toMatchObject({ on: true, closed: false, paused: false });
-    /* its free start over with no plan (which has the features of Growth here), or on Growth */
+    /* its free start over with no plan (which has the features of Launch here), or on Launch */
     await setPlans({ fallback: "growth" });
     const pausedNow = (on: boolean) => pool.query(`UPDATE shops SET plan = $2, free_used_at = now() - interval '30 days', free_used_of = 5 WHERE account_id = $1`, [s.id, on ? null : "growth"]);
     const signups = async () => (await pool.query(`SELECT email, claim_key, notified_at FROM store_signups WHERE account_id = $1 ORDER BY id`, [s.id])).rows;
@@ -550,7 +550,7 @@ describe.skipIf(!ok)("plans on a local Postgres", () => {
     expect((await startCampaign(s.id, draft)).status).toBe(200);
   });
 
-  it("automatic cart reminders: none on Basic, 1 on Growth, 3 on Pro, and none while orders are paused", async () => {
+  it("automatic cart reminders: none on Start, 1 on Launch, 3 on Growth, and none while orders are paused", async () => {
     const { planRemindersSql } = await import("./plans");
     const { freePausedSql } = await import("./freeStart");
     for (const [plan, most] of [["basic", 0], ["growth", 1], ["pro", 3]] as const) {
@@ -583,7 +583,7 @@ describe.skipIf(!ok)("plans on a local Postgres", () => {
     expect(await saveCartAuto(s.id, set)).toMatchObject(refused);
   });
 
-  it("the sweep sends a reminder on Growth, not on Basic and not while orders are paused", async () => {
+  it("the sweep sends a reminder on Launch, not on Start and not while orders are paused", async () => {
     const { seal, emailKey } = await import("./crypto");
     const cart = async (id: string) => {
       await pool.query(`INSERT INTO store_cart_auto (account_id, enabled, first_hours, on_since) VALUES ($1, true, 1, now() - interval '5 days')`, [id]);
@@ -804,7 +804,7 @@ describe.skipIf(!ok)("plans on a local Postgres", () => {
     expect(await where()).toEqual(["free", "free"]);
   });
 
-  it("a ticket from a store given Pro is marked High and first; the free start's isn't", async () => {
+  it("a ticket from a store given Growth is marked High and first; the free start's isn't", async () => {
     const { POST } = await import("@/app/api/tickets/route");
     const one = async (plan: PlanId | null) => {
       const s = await store(plan);

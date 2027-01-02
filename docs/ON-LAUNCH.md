@@ -168,7 +168,8 @@ A new setting must also be named under the app's `environment` in docker-compose
         (Facebook Login for Business > Settings > Valid OAuth Redirect URIs, and the Instagram API setup's "Redirect URL"),
         and remove the `http://localhost:3001/...` test address there before launch.
 - [ ] Meta business verification of Bastah's business portfolio, then App Review for `instagram_basic` (advanced access),
-      so merchants who are not testers of the app can connect.
+      so merchants who are not testers of the app can connect. Then the comparison table on the pricing page shows the
+      import: in `components/site/planCompare.ts`, `instagram` gets its group instead of `leftOut`.
 - [ ] Remove the guest Instagram button check (`app/api/instagram/guest`, `igGuestCall` in `app/api/instagram/guard.ts`,
       the guest parts of `components/InstagramImport.tsx`) together with "Continue without an account".
 
@@ -239,7 +240,8 @@ Set up once, in this order, by whoever has the server and Cloudflare:
       certificates of its own; then root domains get an A record and open the store themselves, and nothing here asks
       Cloudflare.
 - [ ] Connect one domain of ours to a test store and watch it become "Working": open it at www, buy something, open a product link.
-- [ ] Then say it everywhere: "(soon)" goes from `components/site/pricingContent.ts`, and `public/llms.txt`,
+- [ ] Then say it everywhere: `soon: true` goes from the domain's line in `components/site/pricingContent.ts` (the card and the
+      comparison table both read it), and `public/llms.txt`,
       `components/skillGuide.ts` and `components/site/faqContent.ts` name own domains with their plan.
 
 ## 4. Later improvements (not needed for launch)
@@ -263,7 +265,7 @@ Set up once, in this order, by whoever has the server and Cloudflare:
 
 - [ ] Later, decided 17 Dec 2026 (owner): a "Messages" page in the dashboard for contact-form messages (they go to the bell
       and his email until then); a full cart page as one more "Cart design" choice; uploading a video file for the main cover (links only until
-      storage is decided; a page's background video can be uploaded, Growth and up); ordering many kinds at once (when there are wholesale merchants); pre-orders; a country/currency
+      storage is decided; a page's background video can be uploaded, Launch and up); ordering many kinds at once (when there are wholesale merchants); pre-orders; a country/currency
       picker (when stores can sell outside Jordan).
 - [ ] Hide the "Continue without an account" button (kept for testing, owner decision 4 Dec) and make middleware ignore the `bastah-guest` cookie (components/guest.ts), so signed-out visitors always go to sign-in. The website's words that mention it go too, in Arabic and English
       (`components/site/contactContent.ts`, `components/site/questions.ts`).
@@ -332,32 +334,44 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
 - [ ] **"Flat price per order" for Bastah Ship** («سعر ثابت لكل طلب»): each delivery speed has its own price since 22 Dec 2026
       (`components/siteContent.ts` in four places, `components/site/shippingContent.ts`, `components/site/industriesContent.ts`).
 
-## Bastah in Claude (owner, 27 Dec 2026)
+## Bastah in Claude, ChatGPT and Perplexity (owner, 27 Dec 2026; ChatGPT and Perplexity 1 Jan 2027)
 On for everyone since 28 Dec 2026 (owner): there is no switch for it in Diwan. Which plans have it is in Diwan's Plans card.
 - [ ] **Anthropic's answer** about using the Claude name and logo (the owner emailed marketing@anthropic.com on 27 Dec
       2026). The website already shows Claude's icon (owner): in the chat on `/solutions/claude`, on the landing page's
       button, on Connect Apps and on the Allow page. If the site opens to the public before they say yes, set `SHOW_CLAUDE_ICON` to false in
-      `components/claudeConnect.ts`: it then goes from all four.
+      `components/claudeConnect.ts`: it then goes from all of them, and from the page's title and choices.
+- [ ] **The names and marks of ChatGPT and Perplexity** are shown without having asked OpenAI and Perplexity: on
+      `/solutions/claude`, on the landing page's button, on Connect Apps and on the Allow page. Before the site opens to the public, read each company's brand
+      rules and ask if they want it. They have no switch: `SHOW_CLAUDE_ICON` is for Claude's only (`components/aiApps.ts` has the marks).
 - [ ] **The privacy wording:** a lawyer looks at the line about AI apps in "Who else sees it" (`components/legalContent.ts`),
       in Arabic and English.
 - [ ] **Test it in the real Claude** at https://bastah.co/api/mcp (Claude reaches only a public https address): add it, sign
       in, press Allow, ask about orders, products and a report, then disconnect. Do the same in Claude Code, and once with
       the prompt the website's button copies. Check that the steps in `/SKILL.md` still match Claude's own menus. Then remove Bastah inside
       Claude and check that it leaves the list on Connect Apps.
+- [ ] **Test it in the real ChatGPT** before announcing it, with an account on Business, Enterprise or Edu, on the web. Nobody has tried it there yet.
+      Follow the steps on `/apps/chatgpt` word by word: add https://bastah.co/api/mcp, sign in, press Allow, ask about
+      orders, products and a report. Check that the Allow page shows ChatGPT's name and mark, that it stays connected after an hour and the next
+      day, and that the buttons have the names our steps give. Then disconnect it in Bastah, and check that ChatGPT can't read any more and that Claude still can.
+- [ ] **Test it in the real Perplexity** before announcing it, the same way, with the steps on `/apps/perplexity`. Nobody has tried it there yet. Write down which
+      plan the account has: Perplexity's page names none, so the website promises none. Once more with a company's account
+      (enterprise.perplexity.ai), which has a sign-in address of its own.
+- [ ] **Read the two companies' help pages again** on that day (the links are in `components/aiApps.ts`): if a step, a plan or a
+      sign-in address changed, change it there. `public/llms.txt` has ChatGPT's plans by hand.
 - [ ] **Bastah's icon inside Claude:** the server sends it (`server/connect/rpc.ts`), but Claude takes a connector's icon from
       the site's own as Google has it, so it may show a globe until Google has read the site. Check it some days after
       `SEARCH_INDEXING=on`.
 - [ ] **The chat on `/solutions/claude`** shows the Haqiba theme's bags, made by AI in Canva: check the plan used allows
       commercial use (`public/demo/haqiba/SOURCES.md`).
-- [ ] **Diwan in Claude** (off until turned on in Diwan > Settings): first decide whether the privacy policy has to say that
-      Bastah's team may read store names, sales totals and ticket subjects with Claude. Then turn it on and test it in the real
+- [ ] **Diwan in Claude** (off until turned on in Diwan > Settings; the privacy page says what it reads, under "Who else
+      sees it"). Turn it on and test it in the real
       Claude at https://bastah.co/api/diwan/mcp: add it, type your password and press Allow, ask each kind of question,
       look at the staff log, then disconnect.
 - [ ] **Submit Bastah to Claude's connectors directory** after that test.
 - [ ] **One blog post** on the day the site opens, in Arabic and English.
 
 ## Google Analytics in stores (owner, 29 Dec 2026)
-On for Growth and Pro (Diwan's Plans card says which plans); Diwan > Settings > "Google Analytics in stores" turns it off for every store.
+On for Launch and Growth (Diwan's Plans card says which plans); Diwan > Settings > "Google Analytics in stores" turns it off for every store.
 - [ ] **Before launch, a lawyer says whether visitors in Jordan must be asked first.** The owner chose (29 Dec 2026) to ask only
       in Europe and the UK, as Shopify's stores do. Jordan's Personal Data Protection Law (No. 24 of 2023) may want permission
       too. If so: `ASKS_ALL` in `components/storefront/consent.ts` (`analytics: true`, and `advertising: true` for Meta Pixel) asks everyone again.
@@ -378,7 +392,7 @@ On for Growth and Pro (Diwan's Plans card says which plans); Diwan > Settings > 
 - [ ] **Check the steps** on the Google Analytics page (`components/GoogleAnalyticsForm.tsx`) against Google's own menus.
 
 ## Meta Pixel in stores (owner, 28 Dec 2026)
-On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops it in every store at once.
+On for Launch and Growth (Diwan's Plans card). Diwan > Settings > Meta Pixel stops it in every store at once.
 - [ ] **Before launch, a lawyer says whether visitors in Jordan must be asked before Meta gets their visit.** The owner chose
       (29 Dec 2026) to ask only in Europe and the UK, as for Google Analytics. It is advertising, so the answer may differ from
       Google's. If they must: `advertising: true` in `ASKS_ALL` (`components/storefront/consent.ts`), and the texts that say who is asked.

@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { demoActive, signedInAs } from "./demoSandbox";
+import { addressRest } from "./langAddress";
 import { usePrefs } from "./Prefs";
 import { linkAttrs, withSupport, type MenuIcon, type SiteView } from "./siteContent";
 import { supportLinks, useSupportContact } from "./platformPublic";
 import { useHomeLink, useSite, useSiteLang } from "./useSiteContent";
-import { CLAUDE_PAGE, twinPath } from "./site/sitePages";
+import { AppTurn } from "./site/AppTurn";
+import { appInLang, CLAUDE_PAGE, twinPath } from "./site/sitePages";
 import { BastahLogo } from "./BastahLogo";
 import { holdScroll } from "./scrollLock";
 import { Icon } from "./siteIcon";
@@ -38,7 +40,8 @@ export function useSignedIn(): boolean {
 /** The links into the app ("Start free", "Log in"), for a signed-in merchant his dashboard instead */
 export function useAppLink(): (href: string) => string {
   const signedIn = useSignedIn();
-  return useCallback((href: string) => (signedIn && (href === "/signup" || href.startsWith("/signup?")) ? "/dashboard" : href), [signedIn]);
+  const lang = useSiteLang();
+  return useCallback((href: string) => appInLang(signedIn && (href === "/signup" || href.startsWith("/signup?")) ? "/dashboard" : href, lang), [signedIn, lang]);
 }
 
 /** A primary button drifts a little toward the mouse (only with a fine pointer, and when motion is allowed) */
@@ -84,7 +87,7 @@ export function useMagnetic<T extends HTMLElement>() {
 
 /** The language link: the other language's name. It switches in place with the app's own animation (Prefs.tsx
     setLang); on the landing page the address follows (/ in Arabic, /en in English), so a reload or a shared link opens
-    the same page. With Ctrl or a middle click it opens the other address. */
+    the same page, with the rest of it (?utm_source=…, #pricing) as it was. With Ctrl or a middle click it opens the other address. */
 function useLangLink() {
   const { lang, setLang } = usePrefs();
   const path = usePathname();
@@ -97,18 +100,21 @@ function useLangLink() {
   /* the link itself (a new tab, a copied link): /en has its own language; any other address carries ?lang=, which opens
      it in that language without changing the visitor's saved choice (app/layout.tsx and Prefs.tsx read it) */
   /* the Arabic twin also says so (?lang=ar): its plain address follows the visitor's saved choice, which may be English */
-  const href = twin && other === "en" ? addr : `${addr}?lang=${other}`;
+  /* the address's own ?… and #…, which the server can't know: read as the link is about to be used */
+  const [rest, setRest] = useState("");
+  const read = () => setRest(addressRest());
+  const href = addr + (twin && other === "en" ? rest : `?lang=${other}${rest.replace(/^\?/, "&")}`);
   const onClick = (e: React.MouseEvent) => {
     if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
     e.preventDefault();
     setLang(other);
     if (home) {
       try {
-        window.history.replaceState(null, "", addr);
+        window.history.replaceState(null, "", addr + addressRest());
       } catch {}
     }
   };
-  return { href, onClick, hrefLang: other, lang: other };
+  return { href, onClick, onPointerEnter: read, onPointerDown: read, onFocus: read, hrefLang: other, lang: other };
 }
 
 /** The website's logo: the full logo (components/BastahLogo.tsx), on light in the header and on dark in the night footer
@@ -123,8 +129,18 @@ export function SiteLogo({ navItem = false, label, dark = false }: { navItem?: b
   );
 }
 
-/** The page shown as new in the header, in orange (home.css [data-new]): Bastah in Claude */
+/** The page shown as new in the header, in orange (home.css [data-new]): Bastah in Claude, ChatGPT and Perplexity */
 const isNew = (l: { href: string }) => l.href.endsWith(CLAUDE_PAGE) || undefined;
+/** Its words: "Bastah in", then the app's name that changes by itself (owner, 1 Jan 2027). The rest of the label ("AI apps")
+    is what a screen reader reads, and what is seen with less motion asked for. */
+const NewLink = ({ label }: { label: string }) => {
+  const [a, b, ...rest] = label.split(" ");
+  return (
+    <span>
+      {a} {b} <AppTurn all={rest.join(" ")} />
+    </span>
+  );
+};
 const star = <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.5c1 6.2 4.3 9.5 10.5 10.5C16.3 13 13 16.3 12 22.5 11 16.3 7.7 13 1.5 12 7.7 11 11 7.7 12 1.5Z" /></svg>;
 
 /** A header menu's links with their own addresses: "#faq" stays on the landing page and leads back to it from the
@@ -320,13 +336,13 @@ export function Nav() {
             {links.map((l, i) => (
               <a key={i} data-nav-item data-new={isNew(l)} {...linkAttrs(l.href)} {...soon(l)}>
                 {isNew(l) && star}
-                {l.label}
+                {isNew(l) ? <NewLink label={l.label} /> : l.label}
               </a>
             ))}
             <Dropdown id="dd-res" label={nav.resources} items={resources} narrow open={menu === "res"} setOpen={(o) => setMenu(o ? "res" : null)} />
           </nav>
           <div className="hdr__end">
-            <a data-nav-item className="lang" href={langLink.href} onClick={langLink.onClick} hrefLang={langLink.hrefLang} lang={langLink.lang} aria-label={nav.otherLangLabel}>
+            <a data-nav-item className="lang" {...langLink} aria-label={nav.otherLangLabel}>
               {globe}
               {nav.otherLang}
             </a>
@@ -380,7 +396,7 @@ export function Nav() {
           {links.map((l, i) => (
             <a key={i} className="sl" data-new={isNew(l)} {...linkAttrs(l.href)} {...soon(l)} onClick={closeSheet}>
               {isNew(l) && star}
-              {l.label}
+              {isNew(l) ? <NewLink label={l.label} /> : l.label}
             </a>
           ))}
           {resources.length > 0 && <div className="sheet__group">{nav.resources}</div>}
@@ -391,10 +407,7 @@ export function Nav() {
           ))}
           <a
             className="sl"
-            href={langLink.href}
-            hrefLang={langLink.hrefLang}
-            lang={langLink.lang}
-           
+            {...langLink}
             onClick={(e) => {
               langLink.onClick(e);
               closeSheet();

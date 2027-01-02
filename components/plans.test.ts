@@ -15,7 +15,7 @@ describe("the approved split", () => {
     expect(PLAN_IDS.map((p) => PLANS_DEFAULT.plans[p].campaignEmails)).toEqual([0, 5000, 40000]);
     expect(PLAN_IDS.map((p) => PLANS_DEFAULT.plans[p].cartReminders)).toEqual([0, 1, 3]);
   });
-  it("features: none of the extras on Basic, all but priority on Growth, all on Pro", () => {
+  it("features: none of the extras on Start, all but priority on Launch, all on Growth", () => {
     for (const f of FIXED_FEATURES) {
       expect(allows(PLANS_DEFAULT, "basic", f)).toBe(false);
       expect(allows(PLANS_DEFAULT, "growth", f)).toBe(f !== "priority");

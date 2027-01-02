@@ -20,7 +20,8 @@ import { UNSENT } from "./store/unsent";
      how it heard about Bastah ("bastah-heard-checked:<email>", HeardAbout.tsx), that its welcome guide is running here
      ("bastah-guide-step:<email>"), and the tab's own notes of the account below (its profile, the 2-step ask, that he just signed in, the bell
      and ticket lists of this tab).
-   The language, the theme and the other device preferences are nobody's, and stay. So do Bastah's own copies (the
+   The language, the theme and the other device preferences are nobody's, and stay. So do the short codes of the plan ends
+   told of in full here (PlanEndPopup.tsx firstEnd): numbers that name nobody. So do Bastah's own copies (the
    theme catalog, the platform settings, the starter design) and the tab lease's id (the lease cookies themselves go
    with the account, oneTab.ts releaseTab). */
 

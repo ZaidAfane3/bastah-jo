@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import type { Lang } from "./content";
+import { useMsg } from "./message";
 import { dkBtn } from "./dash/Button";
 import { toast } from "./dash/Toast";
 import { dateText } from "./jordanTime";
@@ -309,7 +310,7 @@ function Form({ lang, theme, pay, tile, note, typed, onType, up, onBusy, onPrice
   const save = useSaveState();
   const platform = usePublicSettings();
   const [bad, setBad] = useState(false);
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useMsg(lang);
   const box = useRef<HTMLInputElement>(null);
   /* longer than a transfer's number can be: said as it is pasted, never cut to fit */
   const wrong = bad || (typed.length > REFERENCE_MAX && !cleanReference(typed));
@@ -361,7 +362,7 @@ function Form({ lang, theme, pay, tile, note, typed, onType, up, onBusy, onPrice
     if (said === "invalid") setBad(true);
     /* the checkout turns to the one that waits, so this is said over it */
     else if (said === "waiting" || said === "decided") toast({ key: "theme-pay", tone: "bad", title: said === "waiting" ? c.otherWaits : c.decided, role: "alert" });
-    else if (said === "no-receipt") up.set(null, receiptWords[lang].again);
+    else if (said === "no-receipt") up.set(null, (l) => receiptWords[l].again);
     else if (said === "price-changed") {
       /* the new price is in the checkout, with what to do about the old one (`changed`; free now: ThemeStore.tsx) */
       const price = Number(r?.data.price);
@@ -369,10 +370,10 @@ function Form({ lang, theme, pay, tile, note, typed, onType, up, onBusy, onPrice
       onPrice(price);
     } else if (said === "owned") onOwned();
     else if (said === "gone") {
-      setProblem(c.gone);
+      setProblem((l) => themePayWords(l).gone);
       onGone();
     } else if (replaced && said === "not-open") toast({ key: "theme-pay", tone: "bad", title: c.closed, role: "alert" });
-    else setProblem(said === "cliq-changed" ? c.cliqChanged : whyRefused(lang, r) || c.notDone);
+    else setProblem((l) => said === "cliq-changed" ? themePayWords(l).cliqChanged : whyRefused(l, r) || themePayWords(l).notDone);
     /* the page is out of date: another tab sent one, or Bastah answered it, changed where to pay or closed paying */
     if (said === "waiting" || said === "decided" || said === "not-open" || said === "cliq-changed" || said === "owned") void pay.read();
   };

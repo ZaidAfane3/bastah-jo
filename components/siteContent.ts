@@ -1,4 +1,5 @@
 import { isObj } from "./isObj";
+import { appInLang } from "./site/sitePages";
 
 /* The words, links and pictures of Bastah's own landing page (the page at "/"), its nav and its footer. This
    file is the only source of the website's copy (nothing in the database or Diwan changes it): to change the website, edit
@@ -160,8 +161,9 @@ const CREATE = link("Create your store for free", "أنشئ متجرك مجان�
 const DEMO = link("Try the demo", "تجربة المنصة", "/demo");
 const THEMES = link("Themes", "الثيمات", "/solutions/themes");
 const PRICING = link("Pricing", "الأسعار", "/pricing");
-/* its Arabic name as the owner wrote it. In orange in the header (home.css a[data-new]) */
-const CLAUDE = link("Bastah in Claude", "بسطة في كلود", "/solutions/claude");
+/* Claude, ChatGPT and Perplexity: one short, steady name in the menus; in the header the app's name after "Bastah in" changes by
+   itself (Nav.tsx NewLink). In orange there (home.css a[data-new]) */
+const CLAUDE = link("Bastah in AI apps", "بسطة في مساعدك الذكي", "/solutions/claude");
 
 /* Questions the FAQ page and the solutions pages ask too (components/site). The ones the landing page doesn't ask are in
    components/site/questions.ts, so it doesn't load them. */
@@ -497,7 +499,8 @@ const isBi = (v: unknown): v is Bi => isObj(v) && typeof v.en === "string" && ty
 export function localize<T>(v: T, lang: "en" | "ar"): Localized<T> {
   if (isBi(v)) return v[lang] as Localized<T>;
   if (Array.isArray(v)) return v.map((x) => localize(x, lang)) as Localized<T>;
-  if (isObj(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, localize(x, lang)])) as Localized<T>;
+  /* (a link into the app opens in this language too: site/sitePages.ts) */
+  if (isObj(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "href" && typeof x === "string" ? appInLang(x, lang) : localize(x, lang)])) as Localized<T>;
   return v as Localized<T>;
 }
 export type SiteView = Localized<SiteContent>;
