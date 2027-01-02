@@ -1,10 +1,10 @@
 "use client";
 
-import { BASTAH_B } from "./bastahLogoArt";
+import { BASTAH_MARK_SMALL } from "./bastahLogoArt";
 import { usePrefs } from "./Prefs";
 
 /**
- * The Bastah Ship mark: a parcel in the palette's Lavender wash and tint with Bastah's B on it (the brand's own B,
+ * The Bastah Ship mark: a parcel in the palette's Lavender wash and tint with Bastah's box on it (the brand's own shape,
  * components/bastahLogoArt.ts, in Purple text as on light), little wheels and a trail of speed lines. It is meant
  * to look a bit odd and friendly on purpose.
  */
@@ -36,8 +36,8 @@ export function SeenShipMark({ className = "h-12 w-12" }: { className?: string }
         {/* tape */}
         <rect x="32" y="22" width="8" height="25" style={{ fill: "rgb(var(--lavender-tint))" }} opacity="0.7" />
 
-        {/* Bastah's B on the box (the brand's own shape, never typed: it exists in no font) */}
-        <path d={BASTAH_B} transform="translate(18.8 39.8) scale(0.19)" fillRule="evenodd" style={{ fill: "rgb(var(--purple-text))" }} />
+        {/* Bastah's box on the parcel (the brand's own shape) */}
+        <path d={BASTAH_MARK_SMALL} transform="translate(20.5 27) scale(0.15)" fillRule="evenodd" style={{ fill: "rgb(var(--purple-text))" }} />
 
         {/* a tiny smile on the tape side */}
         <path d="M44 41c1.6 1.8 4 1.8 5.6 0" fill="none" className="stroke-brand-ink" strokeWidth="1.8" strokeLinecap="round" />

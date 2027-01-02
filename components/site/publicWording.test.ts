@@ -63,8 +63,8 @@ const FACTS_ONLY = /^(facts\.ts\.WAYS_TO_PAY_NOW|pricingContent\.ts\.|llms|SKILL
 const waysIn = (s: string) => Object.keys(WAYS).filter((w) => WAYS[w].test(s));
 /* texts about two of the ways on purpose, not a list of what a store offers */
 const SOME_WAYS = (t: Text) =>
-  /* the article that compares CliQ with cash, and the links to it; the share picture (checked below) */
-  t.at.startsWith("blogContent.ts") || t.at.startsWith("share card") || /cliq-or-cash-on-delivery|CliQ or cash on delivery\?|كليك أم الدفع عند الاستلام/.test(t.text) ||
+  /* the article that compares CliQ with cash, and the links to it */
+  t.at.startsWith("blogContent.ts") || /cliq-or-cash-on-delivery|CliQ or cash on delivery\?|كليك أم الدفع عند الاستلام/.test(t.text) ||
   /* a page's short title (the owner's own for Payments: "CliQ and cash on delivery for your store") */
   /^(sitePages\.ts\.|.*_META\.title$)/.test(t.at) || ["CliQ and cash on delivery for your store", "كليك والدفع عند الاستلام لمتجرك الإلكتروني"].includes(t.text) ||
   /* one line of four, which together name every way (checked below) */
@@ -107,8 +107,8 @@ describe("the same sentence on every page", () => {
       if (follow) expect(text(l)).toContain(FOLLOW_ORDERS[l]);
     }
   });
-  it("the share picture (drawn from its page, in Arabic)", () => {
-    expect(waysIn(SHARE_CARD)).toEqual(["CliQ", "cash"]);
+  it("the share pictures (drawn from their page) name no way to pay", () => {
+    expect(waysIn(SHARE_CARD)).toEqual([]);
   });
 });
 

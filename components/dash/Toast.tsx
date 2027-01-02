@@ -64,7 +64,7 @@ export type ToastInput = {
   /** its × was pressed */
   onClose?: () => void;
   role?: "status" | "alert";
-  /** the new-order pop-up: Bastah's B in a pale Lavender square that bounces and rings */
+  /** the new-order pop-up: Bastah's box in a pale Lavender square that bounces and rings */
   order?: boolean;
 };
 type Item = { id: number; key?: string; t: ToastInput };

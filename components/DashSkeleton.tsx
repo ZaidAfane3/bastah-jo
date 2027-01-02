@@ -88,7 +88,7 @@ function Frame({ main, group, crumb = "w-20", children }: { main: string; group?
           row, then Help and Settings, a line and the fold button at the foot */}
       <aside aria-hidden className="dk-side fixed inset-y-0 start-0 z-40 hidden w-[var(--side-w)] flex-col lg:flex">
         <div className="dk-logo">
-          <Skeleton className="h-10 w-[72px] !rounded-lg" />
+          <Skeleton className="h-10 w-[104px] !rounded-lg" />
         </div>
         <div className="flex flex-1 flex-col gap-[3px] overflow-hidden">
           {NAV_W.map((w, i) => (

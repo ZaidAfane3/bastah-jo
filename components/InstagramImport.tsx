@@ -1083,7 +1083,7 @@ function ConnectIntro({ lang, connect, played, onHow, problem }: { lang: Lang; c
               </div>
               <div className="im-side im-to">
                 {/* eslint-disable-next-line @next/next/no-img-element -- Bastah's own app icon, with its own square and corners */}
-                <div className="im-brand"><span className="im-logo"><img src="/brand/bastah-app-icon-lavender.svg" alt="" /></span>{a.bastah}</div>
+                <div className="im-brand"><span className="im-logo"><img src="/icon.svg" alt="" /></span>{a.bastah}</div>
                 <div className="im-product">
                   {/* eslint-disable-next-line @next/next/no-img-element -- the same sample picture */}
                   <div className="im-slot im-slot-photo" style={part(0)}><img className="im-photo" src={SAMPLE} alt="" /></div>

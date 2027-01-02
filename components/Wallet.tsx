@@ -27,7 +27,7 @@ import { readTourMoves } from "./tourMoves";
 import { BastahLogo } from "./BastahLogo";
 import { PaymentMark } from "./PaymentMethodIcon";
 import { orderStatusName } from "./ordersContent";
-import { BASTAH_B } from "./bastahLogoArt";
+import { BASTAH_MARK, BASTAH_VIEWBOX } from "./bastahLogoArt";
 import { DateRangePicker } from "./dash/DatePicker";
 import { WalletCardShape } from "./listShapes";
 import { levelOf, deliveredText, ordersText, thresholdsOf, type WalletData, type WalletPay } from "./bastahCard";
@@ -92,18 +92,14 @@ const BRUSH = `url("data:image/svg+xml,${encodeURIComponent(
   "<svg xmlns='http://www.w3.org/2000/svg' width='800' height='500' preserveAspectRatio='none'><filter id='b' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='0.006 1.3' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix type='matrix' values='0 0 0 1.1 -0.05  0 0 0 1.1 -0.05  0 0 0 1.1 -0.05  0 0 0 0 1'/></filter><rect width='100%' height='100%' filter='url(#b)'/></svg>",
 )}")`;
 
-/* the box a <use href="#dc-mark"> draws in: the size of the B's own ink (x 9.5 to 61, y -78 to 12 of its box), from 0 0,
-   so the symbol fills it: the card's big faded watermark B in its corner */
-const MARK_VIEW = "0 0 51.5 90";
-
-/** The card's shared shapes, once on the page: Bastah's B (components/bastahLogoArt.ts, framed to its ink for the
-    watermark; filled in the CSS `color` its <svg> sets, wallet.css), contactless, the EMV chip */
+/** The card's shared shapes, once on the page: Bastah's box (components/bastahLogoArt.ts, for the big
+    faded watermark in the card's corner; filled in the CSS `color` its <svg> sets, wallet.css), contactless, the EMV chip */
 function CardDefs() {
   return (
     <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden focusable="false">
       <defs>
-        <symbol id="dc-mark" viewBox="9.5 -78 51.5 90">
-          <path d={BASTAH_B} fill="currentColor" fillRule="evenodd" />
+        <symbol id="dc-mark" viewBox={BASTAH_VIEWBOX.mark}>
+          <path d={BASTAH_MARK} fill="currentColor" fillRule="evenodd" />
         </symbol>
         <linearGradient id="dc-chip-gold" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#f6e3a6" />
@@ -186,7 +182,7 @@ function BastahCard({ level, w, store, mini = false, onOpen, expanded }: { level
       >
         <div className="dc-shine" />
         <div className="dc-edge" />
-        <svg className="dc-wm" viewBox={MARK_VIEW} aria-hidden focusable="false">
+        <svg className="dc-wm" viewBox={BASTAH_VIEWBOX.mark} aria-hidden focusable="false">
           <use href="#dc-mark" />
         </svg>
         <div className="dc-in">
@@ -194,9 +190,9 @@ function BastahCard({ level, w, store, mini = false, onOpen, expanded }: { level
             {/* Bastah's full logo in one colour, the card's own ink: the brushed-metal cards are no brand surface, so
                 the one-colour file (components/BastahLogo.tsx); never under 40px, the full logo's smallest size */}
             <span className="dc-logo">
-              {/* the small cards (the level ladder) show only the B at the card's own scale: the 40px full logo filled
+              {/* the small cards (the level ladder) show only the box at the card's own scale: the 40px full logo filled
                   them (owner, 16 Dec 2026: "why the big Bastah above them") */}
-              {mini ? <BastahLogo variant="mark" tone="one-colour" height="11cqw" hidden /> : <BastahLogo tone="one-colour" height="max(40px, 11cqw)" hidden />}
+              {mini ? <BastahLogo variant="mark" small tone="one-colour" height="11cqw" hidden /> : <BastahLogo tone="one-colour" height="max(40px, 11cqw)" hidden />}
             </span>
             {/* no contactless mark on the card (owner, 16 Dec 2026) */}
           </div>

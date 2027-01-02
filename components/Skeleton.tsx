@@ -47,7 +47,7 @@ function SiteBar() {
   return (
     <div className="relative z-10 h-[65px] bg-[rgb(var(--neutral)/.86)]">
       <div className="mx-auto flex h-16 max-w-[1140px] items-center gap-5 px-[18px] min-[521px]:px-6">
-        <Bone className="h-[46px] w-[83px] !rounded-lg" />
+        <Bone className="h-[46px] w-[120px] !rounded-lg max-[359px]:h-10 max-[359px]:w-[104px]" />
         <div className="ms-[18px] hidden items-center gap-1 min-[1081px]:flex">
           <NavItem width="w-[94px] ltr:w-[118px]" menu />
           <NavItem width="w-[78px] ltr:w-[87px]" />

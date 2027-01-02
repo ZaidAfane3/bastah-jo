@@ -53,7 +53,7 @@ export function StaffAllow() {
       <main data-lang-fade className="w-full min-w-0 max-w-[460px] rounded-[24px] bg-card shadow-[0_1px_2px_rgb(var(--dark)/0.04),0_12px_32px_-16px_rgb(var(--dark)/0.18)] ring-1 ring-fg/[0.08]">
         <header className="flex items-center justify-between gap-3 border-b border-fg/10 px-5 py-2 sm:px-8">
           <p className="flex min-w-0 items-center gap-2.5 text-sm font-medium">
-            <span aria-hidden="true"><DiwanLogo symbol /></span>
+            <span aria-hidden="true"><DiwanLogo variant="symbol" /></span>
             {t("Connect to Diwan", "الربط مع Diwan")}
           </p>
           <LangSwitch iconOnly />

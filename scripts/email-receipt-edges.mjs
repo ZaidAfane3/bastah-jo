@@ -5,8 +5,9 @@
      colour on a clear background, so the white card shows between the teeth;
    - bastah-email-receipt-paper.png (a 60px tile): the paper itself, its colour with a grain too faint to read as more
      than "paper";
-   - bastah-email-receipt-mark.png (240×276, drawn 120×138): a faint B, Bastah's B (read from public/brand/bastah-b.svg,
-     framed to its ink), the watermark behind the sums.
+   - bastah-email-2027-receipt-mark.png (270×270, drawn 90×90): Bastah's box, faint (read from
+     public/brand/bastah-box-purple.svg), the watermark behind the sums. (Emails already sent load bastah-email-receipt-mark.png,
+     the one of before, which stays.)
    PNGs, because mail apps draw no CSS shapes or masks and Gmail and Outlook show no SVG. A mail app that shows no
    background pictures (Outlook on Windows) draws the plain paper colour, without grain or watermark. */
 import fs from "node:fs";
@@ -53,11 +54,11 @@ const paper = path.join(OUT, "bastah-email-receipt-paper.png");
 await sharp(px, { raw: { width: TILE, height: TILE, channels: 3 } }).png({ compressionLevel: 9 }).toFile(paper);
 console.log(paper);
 
-/* the watermark: the B in Purple text at a few percent, so the sums over it stay as easy to read as on plain paper */
-const src = fs.readFileSync(path.join(ROOT, "public", "brand", "bastah-b.svg"), "utf8");
+/* the watermark: the box in Purple text at a few percent, so the sums over it stay as easy to read as on plain paper */
+const src = fs.readFileSync(path.join(ROOT, "public", "brand", "bastah-box-purple.svg"), "utf8");
 const d = src.match(/ d="([^"]+)"/)?.[1];
-if (!d) throw new Error("the B's path was not found in public/brand/bastah-b.svg");
-const svgMark = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="276" viewBox="9.5 -78 51.5 90" preserveAspectRatio="xMidYMid meet"><path d="${d}" fill="#6D33D6" fill-opacity="0.07" fill-rule="evenodd"/></svg>`;
-const markFile = path.join(OUT, "bastah-email-receipt-mark.png");
+if (!d) throw new Error("the box's path was not found in public/brand/bastah-box-purple.svg");
+const svgMark = `<svg xmlns="http://www.w3.org/2000/svg" width="270" height="270" viewBox="0 0 100 100"><path d="${d}" fill="#6D33D6" fill-opacity="0.07" fill-rule="evenodd"/></svg>`;
+const markFile = path.join(OUT, "bastah-email-2027-receipt-mark.png");
 await sharp(Buffer.from(svgMark)).png({ compressionLevel: 9 }).toFile(markFile);
 console.log(markFile);

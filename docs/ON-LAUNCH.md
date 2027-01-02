@@ -152,8 +152,8 @@ A new setting must also be named under the app's `environment` in docker-compose
 
 - [ ] **What merchants see on Meta's permission screen** is the Meta app's own name and icon, never the owner's
       Facebook or Instagram profile. Before launch, in developers.facebook.com > the app > App settings > Basic: set
-      Display name to «Bastah» / Bastah (today "Bastah Acc"), upload the Bastah app icon (1024×1024,
-      `public/icon-512.png` scaled up or the brand kit's icon), and fill Privacy Policy URL, Terms of Service URL, User
+      Display name to «Bastah» / Bastah (today "Bastah Acc"), upload the Bastah app icon (1024×1024:
+      `bastah-app-store-1024.png` in the owner's logo package), and fill Privacy Policy URL, Terms of Service URL, User
       data deletion (the privacy page, or a page with the steps: there is none yet) and Category. Rename the business portfolio
       from "Bastah Test" to the company's legal name too: business verification shows it.
 
@@ -312,8 +312,8 @@ check the periods with a lawyer under Jordan's Personal Data Protection Law (202
 ## Website promises the app doesn't keep yet (checked 23 Dec 2026)
 - [ ] **Visa and Apple Pay:** the website says shoppers can pay with them (owner, 1 Jan 2027), but the app has no card payment yet.
       **Before the site opens to the public, one real Visa payment and one real Apple Pay payment must work in a live store.** If
-      they don't yet, change `WAYS_TO_PAY` in `components/site/facts.ts` and the pages its test names. The Pricing page, `llms.txt`,
-      `SKILL.md` and the share picture (`docs/share-card`) say only what works today (`WAYS_TO_PAY_NOW`): give them the longer list on that day. The terms
+      they don't yet, change `WAYS_TO_PAY` in `components/site/facts.ts` and the pages its test names. The Pricing page, `llms.txt`
+      and `SKILL.md` say only what works today (`WAYS_TO_PAY_NOW`): give them the longer list on that day. The terms
       (`components/legalContent.ts`) still say "coming later", and the checkout "Card · coming soon".
 - [ ] **Build each one or change its words, in Arabic and English:** "within a day", "Arrives today" and "Expected by 6 PM".
 - [ ] **Keep a record of each merchant's acceptance of the terms** (owner, 1 Jan 2027). The terms ("Law and courts",

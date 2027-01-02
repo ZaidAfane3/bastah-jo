@@ -7,7 +7,7 @@
    - emails/<name>.<lang>.html: each email on its own, to open in a browser;
    - bastah-email-*.png: the logo, the card's corner pieces and the receipt's paper, edges and watermark,
      cart-email-basket.jpg: the cart reminder's picture,
-     diwan-symbol-512.png: Diwan's symbol on the emails to Diwan's team, and sample-*.jpg: the sample products' pictures, so the preview shows them without the live site (a real email loads
+     diwan-box-dark-256.png: Diwan's box on the emails to Diwan's team, and sample-*.jpg: the sample products' pictures, so the preview shows them without the live site (a real email loads
      them from Bastah's own address, server/emailLayout.ts EMAIL_BRAND_URL).
 
    The emails are drawn by the very code that sends them: server/emailLayout.ts (the look) and server/emailWords.ts (the
@@ -276,10 +276,10 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const slugOf = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 fs.mkdirSync(path.join(OUT, "emails"), { recursive: true });
-for (const f of fs.readdirSync(path.join(ROOT, "public/brand")).filter((f) => (f.startsWith("bastah-email-") && f.endsWith(".png")) || f === "cart-email-basket.jpg"))
+for (const f of fs.readdirSync(path.join(ROOT, "public/brand")).filter((f) => (/^bastah-email-(2027|receipt-(?!mark))/.test(f)) || f === "cart-email-basket.jpg"))
   fs.copyFileSync(path.join(ROOT, "public/brand", f), path.join(OUT, f));
-/* Diwan's symbol, on the emails to Diwan's team (server/emailLayout.ts EMAIL_DIWAN_LOGO_URL) */
-fs.copyFileSync(path.join(ROOT, "public/diwan/png/diwan-symbol-512.png"), path.join(OUT, "diwan-symbol-512.png"));
+/* Diwan's box, on the emails to Diwan's team (server/emailLayout.ts EMAIL_DIWAN_LOGO_URL) */
+fs.copyFileSync(path.join(ROOT, "public/diwan/png/diwan-box-dark-256.png"), path.join(OUT, "diwan-box-dark-256.png"));
 /* the sample products' pictures, next to index.html like the brand pictures */
 const PAY_PICTURES = Object.values(L.PAY_LOGOS).map((x) => x.url);
 for (const u of PAY_PICTURES) fs.copyFileSync(path.join(ROOT, "public/logos", path.basename(u)), path.join(OUT, path.basename(u)));
@@ -310,7 +310,7 @@ const PAGE = `<!doctype html>
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,Arial,sans-serif}
 header{position:sticky;top:0;z-index:2;background:rgba(245,244,246,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .bar{max-width:1180px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.bar img{width:32px;height:32px;border-radius:8px}
+.bar img{width:auto;height:32px}
 .bar h1{font-size:18px;margin:0;font-weight:800}
 .bar .sp{flex:1}
 .seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:10px;padding:3px}
@@ -345,7 +345,7 @@ summary{cursor:pointer;color:var(--muted);font-size:14px}
 pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;font:13px/1.6 Consolas,monospace;max-width:1080px}
 </style></head>
 <body data-view="both">
-<header><div class="bar"><img src="bastah-email-logo.png" alt=""><h1>Bastah emails: samples</h1><span class="sp"></span>
+<header><div class="bar"><img src="bastah-email-2027-logo.png" alt=""><h1>Bastah emails: samples</h1><span class="sp"></span>
 <div class="seg" id="lang"><button data-v="ar">العربية</button><button data-v="en">English</button></div>
 <div class="seg" id="view"><button data-v="both">Computer + phone</button><button data-v="desk">Computer</button><button data-v="phone">Phone</button></div>
 </div></header>

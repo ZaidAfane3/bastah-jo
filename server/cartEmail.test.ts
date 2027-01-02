@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CART_AUTO_DEFAULT, type CartAuto } from "@/components/cartReminderRules";
 import { SITE_HOST } from "@/components/siteAddress";
-import { EMAIL_CART_BASKET_URL, EMAIL_CART_MARK_URL, htmlOf, textOf, type Email } from "./emailLayout";
+import { EMAIL_CART_BASKET_URL, EMAIL_MARK_URL, htmlOf, textOf, type Email } from "./emailLayout";
 import { backInStockEmail, reminderEmail } from "./emailWords";
 
 const STOP = `https://${SITE_HOST}/unsubscribe?t=7-abc&l=ar`;
@@ -23,7 +23,7 @@ describe("the cart email's look", () => {
   it("each sentence sits next to what it talks about, in the spec's order", () => {
     const at = order(htmlOf(mail("ar")), [
       EMAIL_CART_BASKET_URL, "سلتك بانتظارك</h1>", "نسيت شيئًا جميلًا", "ما زالت منتجاتك", "هودي", "معطّر", "المجموع", "60 د.أ", "استخدم كود الخصم", "أكمل طلبك</a>",
-      "اضغط الزر", "تواصل مع المتجر", EMAIL_CART_MARK_URL, "مدعوم من بسطة", "إلغاء الاشتراك في رسائل هذا المتجر</a>",
+      "اضغط الزر", "تواصل مع المتجر", EMAIL_MARK_URL, "مدعوم من بسطة", "إلغاء الاشتراك في رسائل هذا المتجر</a>",
     ]);
     expect(at.every((x) => x >= 0)).toBe(true);
     expect(at).toEqual([...at].sort((a, b) => a - b));
@@ -39,7 +39,7 @@ describe("the cart email's look", () => {
     expect(en).toContain("Complete your order</a>");
   });
   it("its pictures are full https addresses of files in public/", () => {
-    for (const u of [EMAIL_CART_BASKET_URL, EMAIL_CART_MARK_URL]) {
+    for (const u of [EMAIL_CART_BASKET_URL, EMAIL_MARK_URL]) {
       expect(u.startsWith(`https://${SITE_HOST}/brand/`)).toBe(true);
       expect(existsSync(`public${new URL(u).pathname}`)).toBe(true);
     }
@@ -48,7 +48,7 @@ describe("the cart email's look", () => {
   it("only this email has it", () => {
     const w = backInStockEmail("ar", { store: "Shop", product: "Cup", size: "", url: `https://${SITE_HOST}/shop` });
     const html = htmlOf({ lang: "ar", subject: w.subject, heading: w.heading, text: w.text, button: w.button, sender: "Shop" });
-    expect(html).toContain("bastah-email-corner-top-rtl.png");
+    expect(html).toContain("bastah-email-2027-corner-top-ar.png");
     expect(html).not.toContain(EMAIL_CART_BASKET_URL);
   });
 });
@@ -131,10 +131,10 @@ describe("the end of every email", () => {
   /* owner, 1 Jan 2027: "just keep the Dد logo" */
   it.each([["en", "Diwan", "left"], ["ar", "ديوان", "right"]] as const)("the team's email in %s: Diwan's small symbol on top, not its big logo", (lang, alt, side) => {
     const html = htmlOf({ ...of({ help: "staff" }), lang });
-    expect(html).toContain(`<img src="https://${SITE_HOST}/diwan/png/diwan-symbol-512.png" width="52" height="48" alt="${alt}"`);
-    expect(html).toMatch(new RegExp(`align="${side}"><tr>\\s*<td[^>]*><img src="[^"]*diwan-symbol-512`));
-    expect(html).not.toMatch(/lockup|bastah-email-logo/);
-    expect(htmlOf({ ...of({ help: "dashboard" }), lang })).toContain("bastah-email-logo.png");
+    expect(html).toContain(`<img src="https://${SITE_HOST}/diwan/png/diwan-box-dark-256.png" width="48" height="48" alt="${alt}"`);
+    expect(html).toMatch(new RegExp(`align="${side}"><tr>\\s*<td[^>]*><img src="[^"]*diwan-box-dark-256`));
+    expect(html).not.toMatch(/lockup|bastah-email-2027-logo/);
+    expect(htmlOf({ ...of({ help: "dashboard" }), lang })).toContain("bastah-email-2027-logo.png");
   });
   it.each([["a store's email", of(store)], ["a cart reminder", mail("en")]] as const)("%s: Contact the store alone", (_, e) => {
     for (const out of [htmlOf(e), textOf(e)]) {
