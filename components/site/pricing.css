@@ -152,7 +152,7 @@
 .lp .pt td { color: var(--ink); font-weight: 600; }
 .lp .pt tbody th { color: var(--ink-2); font-weight: 400; text-align: start; overflow-wrap: break-word; }
 .lp .pt .pt-main { background: rgb(var(--lavender-wash)); }
-.lp .pt thead th { position: sticky; top: 64px; z-index: 2; padding-block: 16px; border-bottom: 1px solid var(--line-2); background: var(--page); font-weight: 400; }
+.lp .pt thead th { position: sticky; top: 74px; z-index: 2; padding-block: 16px; border-bottom: 1px solid var(--line-2); background: var(--page); font-weight: 400; }
 .lp .pt thead .pt-main { border-radius: 18px 18px 0 0; }
 .lp .pt .pt-what { width: 40%; color: var(--muted); text-align: start; }
 .lp .pt-name { display: block; color: var(--ink); font: 600 18px/1.5 var(--display); }

@@ -118,8 +118,14 @@ html[dir=rtl] .lp .textlink{background-position:100% 100%}
 html[dir=rtl] .lp .textlink .flip{transform:scaleX(-1)}
 .lp .pbar{background:var(--night);color:var(--on-night);font-size:13.5px;line-height:1.5;text-align:center;padding:8px 16px}
 .lp .pbar a{color:var(--on-night-accent)}
-.lp .hdr{position:sticky;top:0;z-index:100;background:color-mix(in srgb,var(--page) 86%,transparent);backdrop-filter:saturate(160%) blur(14px);-webkit-backdrop-filter:saturate(160%) blur(14px);border-bottom:1px solid transparent;transition:border-color .3s,box-shadow .3s}
-.lp .hdr.scrolled{border-bottom-color:var(--line)}
+/* At the top of the page the header is a bar from edge to edge; once the page scrolls it becomes a glass pill that floats over it
+   (owner, 2 Jan 2027). The glass is its own layer behind the words: they stay where they are and the page under it doesn't move. */
+.lp .hdr{position:sticky;top:0;z-index:100;transition:translate .45s cubic-bezier(.2,.8,.2,1)}
+.lp .hdr:before{content:"";position:absolute;z-index:-1;inset:0;border:1px solid transparent;background:rgb(var(--neutral) / .86);-webkit-backdrop-filter:saturate(160%) blur(14px);backdrop-filter:saturate(160%) blur(14px);transition:inset .45s cubic-bezier(.2,.8,.2,1),border-radius .45s cubic-bezier(.2,.8,.2,1),background .3s,border-color .3s,box-shadow .3s}
+.lp .hdr.scrolled{translate:0 10px}
+.lp .hdr.scrolled:before{inset:0 max(8px,calc(50% - var(--wrap) / 2));border-radius:32px;border-color:rgb(var(--lavender) / .2);background:color-mix(in srgb,var(--card) 86%,transparent);box-shadow:0 12px 36px -12px rgba(var(--shade),.22)}
+@media(max-width:700px){.lp .hdr.scrolled:before{inset-inline:6px;border-radius:22px}}
+@media(prefers-reduced-motion:reduce){.lp .hdr,.lp .hdr:before{transition:none}}
 .lp .hdr__in{display:flex;align-items:center;gap:20px;height:64px}
 .lp .logo{display:inline-flex;align-items:center;text-decoration:none;flex:none}
 /* the logo: Bastah's full logo (components/BastahLogo.tsx: on light in the header, on dark in the night footer), 46px
@@ -884,7 +890,6 @@ html[lang=ar] .lp .rp-model b,html[lang=ar] .lp .rp-led span{font-family:var(--d
 .lp.lp--part{display:contents}
 /* on the app's own pages (privacy, terms, your-store) the header takes the page's colour under it (the app's page colour:
    Neutral; .lp's own --page is white, so it is written here), so there is no seam where they meet */
-.lp.lp--part .hdr{background:rgb(var(--neutral) / .86)}
 
 /* ---------- the soft light that follows the mouse (CursorGlow.tsx) ----------
    It is part of the page's and the sections' own backgrounds, so cards, pictures and words always stay above it (owner,
@@ -905,7 +910,6 @@ html[lang=ar] .lp .rp-model b,html[lang=ar] .lp .rp-led span{font-family:var(--d
    Fewer things at a time, each large enough for a thumb. Kept last, so it wins over the rules above. */
 @media (max-width:639px){
 /* the blur, written once more with the -webkit- one first: the build drops the plain one when it comes first */
-.lp .hdr{-webkit-backdrop-filter:saturate(160%) blur(14px);backdrop-filter:saturate(160%) blur(14px)}
 .lp .theme__cap{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 /* the menu: its links two in a row, with the close button and the two actions always in view */
 .lp .sheet__top{position:sticky;top:0;z-index:1;background:var(--page)}

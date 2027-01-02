@@ -25,3 +25,11 @@ it("leaves no website button in the old text style", () => {
   const files = execFileSync("git", ["ls-files", "components/*.tsx", "components/site/*.tsx"], { encoding: "utf8" }).split("\n").filter((f) => f && !f.endsWith(".test.tsx"));
   expect(files.filter((f) => /className="btn btn--(fill|ghost|ink)/.test(read(f)))).toEqual([]);
 });
+
+it("floats the scrolled header over the page: nothing under it moves, and the price table's head stops below it", () => {
+  const css = read("components/home.css");
+  const rule = (sel: string) => css.split("\n").find((l) => l.startsWith(`${sel}{`)) ?? "";
+  expect(rule(".lp .hdr.scrolled")).toBe(".lp .hdr.scrolled{translate:0 10px}");
+  expect(rule(".lp .hdr__in")).toContain("height:64px");
+  expect(read("components/site/pricing.css")).toMatch(/\.pt thead th \{ position: sticky; top: 74px;/);
+});
