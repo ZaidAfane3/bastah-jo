@@ -35,6 +35,9 @@ export async function lockReference(c: PoolClient, folded: string): Promise<void
 /** Whether a store has a transfer staff have not answered yet, as SQL (`shop`: the shops row) */
 export const transferWaitsSql = (shop: string): string => `EXISTS (SELECT 1 FROM plan_requests waits WHERE waits.account_id = ${shop}.account_id AND waits.status = 'waiting')`;
 
+/** Whether the last transfer a store sent for a plan was refused, with no plan paid since, as SQL (`shop`: the shops row) */
+export const transferRefusedSql = (shop: string): string => `COALESCE((SELECT r.status = 'refused' AND NOT EXISTS (SELECT 1 FROM payments p WHERE p.account_id = r.account_id AND p.created_at > r.decided_at AND NOT ${spentSql("p")}) FROM plan_requests r WHERE r.account_id = ${shop}.account_id ORDER BY r.id DESC LIMIT 1), false)`;
+
 /** Whether a payment bought a theme or photo credits, as SQL (`pay`: the payments row): that money is spent, it gives no plan
     and nothing else */
 export const spentSql = (pay: string): string => `(EXISTS (SELECT 1 FROM theme_purchases bought WHERE bought.payment_id = ${pay}.id) OR EXISTS (SELECT 1 FROM photo_credit_requests pack WHERE pack.payment_id = ${pay}.id))`;

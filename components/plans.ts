@@ -352,6 +352,8 @@ export type MerchantPlan = {
   /** a transfer of his for a plan waits for staff (server/planTransfers.ts transferWaitsSql): he is told it is being
       checked, never to pay */
   checking: boolean;
+  /** the last transfer he sent for a plan was refused, and nothing was paid since: he is never told that he didn't pay */
+  refused: boolean;
   /** published and not closed by him (StorePlanRow live), so "your store stays open" is only said of an open one */
   live: boolean;
   limits: PlanNumbers;
@@ -366,7 +368,7 @@ export type MerchantPlan = {
 };
 
 /** All of it from the plans, the store's own row, its orders and what it used (the server's, and the tour's sample) */
-export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, orders: number, used: MerchantPlan["used"], now = Date.now(), checking = false): MerchantPlan {
+export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, orders: number, used: MerchantPlan["used"], now = Date.now(), checking = false, refused = false): MerchantPlan {
   const plan = planIn(s, row);
   const renewal = renewalOf(s, row, today);
   const more = (key: keyof MerchantPlan["more"]) => planWithMore(s, plan, key);
@@ -382,6 +384,7 @@ export function merchantPlan(s: PlansSetting, row: StorePlanRow, today: string, 
     renewal,
     /* (kept open for his transfer: it waits, even when it was answered between the two reads) */
     checking: checking || renewal?.state === "held",
+    refused,
     live: row.live === true,
     limits: s.plans[plan],
     pictureBytes: pictureBytes(s, plan),

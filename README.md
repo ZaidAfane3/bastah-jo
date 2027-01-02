@@ -108,7 +108,7 @@ PostgreSQL.
   **A plan's end** (`server/planEnd.ts`, `server/planRenewals.ts`, until there is a payment gateway): the paid-until date is
   the last paid day. From 3 days before it (a Diwan setting) the merchant is told every day (bell and email, from 9 in the
   morning), and a pop-up tells him each time he signs in and once a day while he stays signed in
-  (`components/PlanEndPopup.tsx`). When that day ends in Jordan the store closes to customers at once, as if its merchant had
+  (`components/PlanEndPopup.tsx`: the first time after the end a calendar with its last day and the amount due, then the closed sign). When that day ends in Jordan the store closes to customers at once, as if its merchant had
   closed it; it is worked out whenever the store is read, so no job has to run and his own open or closed choice is not
   touched. A CliQ transfer he sent by that day keeps the store open until staff answer it, and a renewal confirmed after that
   day goes on from it, not from the day it was confirmed (`payOutcome`, `sentInTime`); such transfers are first in Diwan > Payments. His dashboard stays open to him,
@@ -141,7 +141,7 @@ PostgreSQL.
   each plan month, theme and pack of photo credits he paid for, and the transfers still waiting or not confirmed, with the amount, date, transfer
   number and state. One opens with its details, the transfer receipt he uploaded and, once paid, a payment receipt he can print (a receipt, not a tax invoice). Its payment
   number («P-000017», `components/paidToBastah.ts`: the payment's id) is the same in Diwan > Payments, where the search finds
-  it. When staff confirm a CliQ transfer for any of them, a pop-up tells him once (`components/PaymentAccepted.tsx`);
+  it. When staff confirm or refuse a CliQ transfer for any of them, a pop-up tells him once (`components/PaymentAccepted.tsx`);
   that it showed is kept on the server (`plan_requests.told_at`, `theme_requests.told_at`,
   `photo_credit_requests.told_at`). Credits staff add or remove by hand are no payment and are not in it.
 - **Improve photo** («حسّن الصورة», the product editor, `components/ImprovePhoto.tsx`, `server/photoAi.ts`): a merchant sends a

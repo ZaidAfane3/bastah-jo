@@ -9,7 +9,7 @@ import { jordanStart } from "./jordanSql";
 import { FREE_START_ORDER } from "./orderSql";
 import { nextOf } from "./nextPlan";
 import { liveSql, sentInTimeSql } from "./planEnd";
-import { transferWaitsSql } from "./planTransfers";
+import { transferRefusedSql, transferWaitsSql } from "./planTransfers";
 import { isObj } from "@/components/isObj";
 
 /* The plan each store is on (components/plans.ts), read where the server adds, sends or shows something a plan decides.
@@ -133,8 +133,8 @@ export async function planForMerchant(accountId: string): Promise<MerchantPlan> 
     pool.query(`SELECT COALESCE(sum(bytes), 0)::bigint AS total FROM media WHERE account_id = $1`, [accountId]),
     campaignEmailsUsed(accountId, pool),
     p.given ? 0 : customerOrders(accountId, pool),
-    pool.query(`SELECT ${transferWaitsSql("s")} AS checking FROM shops s WHERE s.account_id = $1`, [accountId]),
+    pool.query(`SELECT ${transferWaitsSql("s")} AS checking, ${transferRefusedSql("s")} AS refused FROM shops s WHERE s.account_id = $1`, [accountId]),
   ]);
   const used = { products: productsIn(products), pictureBytes: Number(media.rows[0]?.total) || 0, campaignEmails: emails };
-  return merchantPlan(p.setting, p.row, storeToday(), orders, used, Date.now(), waits.rows[0]?.checking === true);
+  return merchantPlan(p.setting, p.row, storeToday(), orders, used, Date.now(), waits.rows[0]?.checking === true, waits.rows[0]?.refused === true);
 }

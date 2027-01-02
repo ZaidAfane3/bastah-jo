@@ -11,7 +11,7 @@ import { storeNumberText } from "./storeNumber";
 import { sentReceiptOf } from "./transferReceipts";
 
 /* One store's own payments to Bastah (components/paidToBastah.ts), and the pop-up that tells him once that a CliQ
-   transfer of his was confirmed. Every query names the signed-in account: nothing here takes a store from the page. */
+   transfer of his was confirmed, or refused. Every query names the signed-in account: nothing here takes a store from the page. */
 
 /* more than anyone has: a plan paid each month for 40 years */
 const MOST = 500;
@@ -65,12 +65,12 @@ function shown(r: Row): BastahPayment {
   };
 }
 
-async function rowsOf(accountId: string, q: Reader, payment: string | null = null): Promise<BastahPayment[]> {
+async function rowsOf(accountId: string, q: Reader, key: string | null = null): Promise<BastahPayment[]> {
   const { rows } = await q.query(
     `SELECT x.*, ct.name AS theme_name, f.public_id AS receipt_public, f.name AS receipt_name, f.mime AS receipt_mime
        FROM (${ROWS}) x LEFT JOIN catalog_themes ct ON ct.id = x.theme_id LEFT JOIN transfer_receipts f ON f.id = x.receipt_id
-      WHERE $2::text IS NULL OR x.payment = $2 ORDER BY x.day DESC, x.at DESC, x.key DESC LIMIT ${MOST}`,
-    [accountId, payment],
+      WHERE $2::text IS NULL OR x.key = $2 ORDER BY x.day DESC, x.at DESC, x.key DESC LIMIT ${MOST}`,
+    [accountId, key],
   );
   return (rows as Row[]).map(shown);
 }
@@ -84,35 +84,41 @@ export async function paymentsOf(accountId: string): Promise<PaymentsAnswer> {
   return { store: { name: String(shop.rows[0]?.name ?? ""), number: storeNumberText(shop.rows[0]?.store_number) }, payments: said };
 }
 
-/** The oldest CliQ transfer of his that staff confirmed and he was not told of, for a month after it; null: none.
-    Told by the payment: the same transfer sent twice and answered as that one payment is told once. */
+/** The oldest CliQ transfer of his that staff confirmed or refused and he was not told of, for a month after it; null: none.
+    Told by the payment: the same transfer sent twice and answered as that one payment is told once. A refused one only while
+    there is something to send again: not once he sent another, paid, or has the theme (ROWS, over), nor for photo credits
+    while none are sold. */
 export async function acceptedOf(accountId: string): Promise<AcceptedPayment | null> {
   const on = await db();
+  const ai = await readSetting("photo_ai", on);
   const { rows } = await on.query(
     `SELECT x.*, s.plan AS now_plan, s.plan_paid_until::text AS until FROM (
-       SELECT 'plan' AS kind, id::text AS id, payment_id::text AS payment, plan, decided_at FROM plan_requests WHERE account_id = $1 AND status = 'received' AND told_at IS NULL
+       SELECT 'plan' AS kind, r.id::text AS id, r.payment_id::text AS payment, r.plan, r.decided_at, r.status = 'refused' AS refused, CASE WHEN r.status = 'refused' THEN 'r' || r.id ELSE 'p' || r.payment_id END AS key FROM plan_requests r
+        WHERE r.account_id = $1 AND r.told_at IS NULL AND (r.status = 'received' OR r.status = 'refused' AND NOT EXISTS (SELECT 1 FROM plan_requests o WHERE o.account_id = r.account_id AND o.id > r.id))
        UNION ALL
-       SELECT 'theme', id::text, payment_id::text, NULL, decided_at FROM theme_requests WHERE account_id = $1 AND status = 'received' AND told_at IS NULL
+       SELECT 'theme', r.id::text, r.payment_id::text, NULL, r.decided_at, r.status = 'refused', CASE WHEN r.status = 'refused' THEN 't' || r.id ELSE 'p' || r.payment_id END FROM theme_requests r
+        WHERE r.account_id = $1 AND r.told_at IS NULL AND (r.status = 'received' OR r.status = 'refused' AND NOT EXISTS (SELECT 1 FROM theme_requests o WHERE o.account_id = r.account_id AND o.id > r.id AND o.theme_id = r.theme_id))
        UNION ALL
-       SELECT 'credits', id::text, payment_id::text, NULL, decided_at FROM photo_credit_requests WHERE account_id = $1 AND status = 'received' AND told_at IS NULL) x
+       SELECT 'credits', r.id::text, r.payment_id::text, NULL, r.decided_at, r.status = 'refused', CASE WHEN r.status = 'refused' THEN 'c' || r.id ELSE 'p' || r.payment_id END FROM photo_credit_requests r
+        WHERE r.account_id = $1 AND r.told_at IS NULL AND (r.status = 'received' OR r.status = 'refused' AND $2::boolean AND NOT EXISTS (SELECT 1 FROM photo_credit_requests o WHERE o.account_id = r.account_id AND o.id > r.id))) x
        LEFT JOIN shops s ON s.account_id = $1
-      WHERE x.payment IS NOT NULL AND NOT EXISTS (SELECT 1 FROM plan_requests o WHERE o.payment_id = x.payment::bigint AND o.told_at IS NOT NULL)
+      WHERE (x.payment IS NOT NULL OR x.refused AND EXISTS (SELECT 1 FROM (${ROWS}) y WHERE y.key = x.key AND NOT y.over)) AND NOT EXISTS (SELECT 1 FROM plan_requests o WHERE o.payment_id = x.payment::bigint AND o.told_at IS NOT NULL)
         AND NOT EXISTS (SELECT 1 FROM theme_requests o WHERE o.payment_id = x.payment::bigint AND o.told_at IS NOT NULL)
         AND NOT EXISTS (SELECT 1 FROM photo_credit_requests o WHERE o.payment_id = x.payment::bigint AND o.told_at IS NOT NULL) AND x.decided_at > now() - interval '30 days' ORDER BY x.decided_at, x.kind LIMIT 1`,
-    [accountId],
+    [accountId, sells(ai)],
   );
   const r = rows[0];
-  const payment = r && (await rowsOf(accountId, on, String(r.payment)))[0];
+  const payment = r && (await rowsOf(accountId, on, String(r.key)))[0];
   if (!payment) return null;
-  return { kind: r.kind as AcceptedPayment["kind"], id: String(r.id), until: r.kind === "plan" && r.now_plan === r.plan ? ((r.until as string | null) ?? null) : null, payment };
+  return { kind: r.kind as AcceptedPayment["kind"], id: String(r.id), until: !r.refused && r.kind === "plan" && r.now_plan === r.plan ? ((r.until as string | null) ?? null) : null, payment };
 }
 
 const REQUESTS: Record<AcceptedPayment["kind"], string> = { plan: "plan_requests", theme: "theme_requests", credits: "photo_credit_requests" };
 
-/** The pop-up shows: never told of this one again. False: no confirmed transfer of his has this id. */
+/** The pop-up shows: never told of this one again. False: no answered transfer of his has this id. */
 export async function accepted(accountId: string, kind: AcceptedPayment["kind"], id: string): Promise<boolean> {
   const { rowCount } = await (await db()).query(
-    `UPDATE ${REQUESTS[kind]} SET told_at = COALESCE(told_at, now()) WHERE id = $2 AND account_id = $1 AND status = 'received'`,
+    `UPDATE ${REQUESTS[kind]} SET told_at = COALESCE(told_at, now()) WHERE id = $2 AND account_id = $1 AND status IN ('received', 'refused')`,
     [accountId, id],
   );
   return !!rowCount;

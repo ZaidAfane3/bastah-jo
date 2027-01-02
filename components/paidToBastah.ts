@@ -38,8 +38,8 @@ export type BastahPayment = {
 /** GET /api/plan/payments */
 export type PaymentsAnswer = { store: { name: string; number: string }; payments: BastahPayment[] };
 
-/** A CliQ payment staff confirmed and he has not been told of yet (components/PaymentAccepted.tsx). `until`: the day his
-    plan is paid until, for a plan he still has. */
+/** A CliQ payment staff confirmed or refused (payment.status) and he has not been told of yet (components/PaymentAccepted.tsx).
+    `until`: the day his plan is paid until, for a confirmed one he still has the plan of. */
 export type AcceptedPayment = { kind: "plan" | "theme" | "credits"; id: string; until: string | null; payment: BastahPayment };
 
 /** Where he sees them, and one of them */
