@@ -297,7 +297,7 @@ describe.skipIf(!ok)("an app reads a store, on a local Postgres", () => {
     await pool.query(`UPDATE shops SET plan = 'basic' WHERE account_id = $1`, [s.id]);
     const no = await tool(t.access_token, "store_summary");
     expect([no.status, no.bad]).toEqual([200, true]);
-    expect(no.text).toContain("Growth");
+    expect(no.text).toContain("Launch");
     /* his plan ended: Claude still reads his store, and is told that it is closed and why */
     await pool.query(`UPDATE shops SET plan = 'growth', plan_paid_until = (now() - interval '10 days')::date WHERE account_id = $1`, [s.id]);
     const late = await tool(t.access_token, "store_summary");

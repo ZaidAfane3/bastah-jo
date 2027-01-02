@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { useMsgs, type Msgs } from "./message";
 import { brandName, content } from "./content";
 import { DashboardBar } from "./DashboardBar";
 import { hereValue, pageLocal } from "./pageStorage";
@@ -25,7 +26,7 @@ import { DashSkeleton } from "./DashSkeleton";
 import { typedMoney } from "./records";
 import { cleanMoney } from "./safe";
 import { ACCOUNT_LIMITS } from "./safeAccount";
-import { approvedForPhone, hasUsableProof, MAX_PROOFS, ProofRows, proofsInPlay, ProofsUnread, syncProofPartner, unreadWords, usePartnerProofs } from "./partnerProofs";
+import { approvedForPhone, hasUsableProof, MAX_PROOFS, ProofRows, proofsInPlay, ProofsUnread, syncProofPartner, unreadSave, usePartnerProofs } from "./partnerProofs";
 import { dropUndos, offerUndo } from "./undo";
 import type { Lang } from "./content";
 import { usePageTitle } from "./pageTitle";
@@ -168,20 +169,20 @@ function DeliveryForm({ now }: { now: Saved }) {
   const [opts, setOpts] = useState<OptDraft[]>([]);
   const [ownFree, setOwnFree] = useState<string[] | undefined>(undefined);
   /* Each mistake shows under its own field */
-  const [errors, setErrors] = useState<{ city?: string; address?: string; name?: string; phone?: string; fee?: string; cities?: string; options?: string; proof?: string }>({});
+  const [errors, setErrors] = useMsgs<"city" | "address" | "name" | "phone" | "fee" | "cities" | "options" | "proof">(lang);
   /* the Save button shows the save reaching the server (StatefulButton.tsx) */
   const saving = useSending();
   /* the save was stopped: it would leave his live store without a way for customers to get their orders */
   const [liveBlock, setLiveBlock] = useState(false);
-  const proof = usePartnerProofs([], s, lang);
+  const proof = usePartnerProofs([], lang);
   /* the proof he was asked for arrived (its upload finished): the red line under the field goes */
   useEffect(() => {
     if (!proof.busy && hasUsableProof(proof.proofs, phone)) setErrors((x) => (x.proof ? { ...x, proof: undefined } : x));
-  }, [proof.busy, proof.proofs, phone]);
+  }, [proof.busy, proof.proofs, phone, setErrors]);
   /* his files loaded after all: the line that asked him to wait for them goes */
   useEffect(() => {
-    if (proof.ready) setErrors((x) => (x.proof === unreadWords[lang].save ? { ...x, proof: undefined } : x));
-  }, [proof.ready, lang]);
+    if (proof.ready) setErrors((x) => (x.proof === unreadSave ? { ...x, proof: undefined } : x));
+  }, [proof.ready, setErrors]);
 
   /* the form as last filled or saved, to know what he changed since (the city by its English name: it follows the page's
      language by itself) */
@@ -196,7 +197,7 @@ function DeliveryForm({ now }: { now: Saved }) {
   changedNow.current = kept !== "" && typed !== kept;
   useLeaveGuard(kept !== "" && typed !== kept);
   /* why the last save was not kept, until he changes something */
-  const [why, sayWhy] = useSaid(typed);
+  const [why, sayWhy] = useSaid(typed, lang);
 
   /* the form shows the saved delivery options (when the page opens, and after an undo), or his words on top of newer ones
      (`there`), which stay not saved */
@@ -267,31 +268,31 @@ function DeliveryForm({ now }: { now: Saved }) {
     e.preventDefault();
     if (saving.state === "loading") return;
     let shipping: SavedSetup["shipping"] = null;
-    const next: typeof errors = {};
+    const next: Msgs<keyof typeof errors> = {};
     if (mode === "seen") {
       /* a city Bastah Ship no longer serves is never saved again: he chooses one it serves */
-      if (!city || !shipServes(platform, city)) next.city = s.errCity;
-      if (!isPickupAddress(address)) next.address = s.errAddress;
+      if (!city || !shipServes(platform, city)) next.city = (l) => content[l].onboarding.shipping.errCity;
+      if (!isPickupAddress(address)) next.address = (l) => content[l].onboarding.shipping.errAddress;
       /* a city Diwan renamed since he chose it is saved under its name now (what the picker shows) */
       shipping = { mode: "seen", kind: 0, name: s.seenName, phone: "", city: shipCityShown(platform, city, lang) || city, address: cleanLine(address, 120), ...(cleanLines(courierNote, ACCOUNT_LIMITS.courierNote).trim() ? { courierNote: cleanLines(courierNote, ACCOUNT_LIMITS.courierNote).trim() } : {}) };
     } else if (mode === "own") {
-      if (visibleLength(name) < 2) next.name = s.errName;
-      if (!isJordanMobile(phone)) next.phone = s.phoneInvalid;
+      if (visibleLength(name) < 2) next.name = (l) => content[l].onboarding.shipping.errName;
+      if (!isJordanMobile(phone)) next.phone = (l) => content[l].onboarding.shipping.phoneInvalid;
       /* the same money rule as every amount he saves; it must be written (0 for free) */
       const amount = cleanMoney(fee, ACCOUNT_LIMITS.shipFee);
-      if (fee.trim() === "") next.fee = w.feeEmpty;
-      else if (amount === "") next.fee = w.feeBad.replace("{max}", String(ACCOUNT_LIMITS.shipFee));
-      if (!savedCities(cities).length) next.cities = cityWords[lang].none;
+      if (fee.trim() === "") next.fee = (l) => words[l].feeEmpty;
+      else if (amount === "") next.fee = (l) => words[l].feeBad.replace("{max}", String(ACCOUNT_LIMITS.shipFee));
+      if (!savedCities(cities).length) next.cities = (l) => cityWords[l].none;
       /* each option of his own: a name in both languages, a price, and its time in both languages or in neither (the
          same rule the server reads them with: safeOrder savedOwnSpeeds) */
-      if (opts.some((o) => !okOpt(o))) next.options = optWords[lang].bad.replace("{max}", String(OWN_SPEED_LIMITS.price));
+      if (opts.some((o) => !okOpt(o))) next.options = (l) => optWords[l].bad.replace("{max}", String(OWN_SPEED_LIMITS.price));
       /* his own courier needs at least one proof sent for it (owner decision 2026-12-04), as in the setup's shipping step;
          a file still on its way, or the server's list not read yet, is waited for. Signed in only: in the tour the files
          stay in the browser and this page starts without the ones picked in setup */
       if (proof.sends) {
-        if (proof.unread) next.proof = unreadWords[lang].save;
-        else if (proof.busy || !proof.ready) next.proof = s.errProofWait;
-        else if (!hasUsableProof(proof.proofs, phone)) next.proof = s.errProof;
+        if (proof.unread) next.proof = unreadSave;
+        else if (proof.busy || !proof.ready) next.proof = (l) => content[l].onboarding.shipping.errProofWait;
+        else if (!hasUsableProof(proof.proofs, phone)) next.proof = (l) => content[l].onboarding.shipping.errProof;
       }
       /* the Bastah Ship pickup city, address and courier note saved before stay with it (only used while Bastah Ship is chosen), so
          switching back to Bastah Ship finds them filled */
@@ -311,7 +312,7 @@ function DeliveryForm({ now }: { now: Saved }) {
       return;
     }
     const setup = kindNow("setup");
-    if (!setup) return sayWhy(notKept[lang].offline);
+    if (!setup) return sayWhy((l) => notKept[l].offline);
     const goal: Saved = { pickup, shipping };
     /* a live store keeps a way for customers to get their orders: a change that takes away the last one is not sent
        (the server holds a save to the same rule). A store already without one (Diwan took Bastah Ship's cities away) can
@@ -333,7 +334,7 @@ function DeliveryForm({ now }: { now: Saved }) {
     if (r.result !== "ok") {
       /* changed elsewhere: what he changed stays, on what is there now, and his next save goes over it */
       if (r.result === "changed") fill(deliveryOnTop(before, withFields("setup", setup, { delivery: goal }).delivery, after), after);
-      return sayWhy((r.result === "refused" && r.missing && notSavedText(lang, r.missing, r.why)) || notKept[lang][r.result]);
+      return sayWhy((l) => (r.result === "refused" && r.missing && notSavedText(l, r.missing, r.why)) || notKept[l][r.result]);
     }
     setSaw(after);
     setKept(sent);

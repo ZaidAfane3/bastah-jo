@@ -265,7 +265,7 @@ export function Dashboard() {
   /* "Save goal" shows the goal reaching the server (StatefulButton.tsx); the form closes once it says "Saved" */
   const goalSaving = useSending();
   const [goalText, setGoalText] = useState("");
-  const [goalWhy, sayGoal] = useSaid(goalText);
+  const [goalWhy, sayGoal] = useSaid(goalText, lang);
   const [now, setNow] = useState<Date | null>(null);
   /* A signed-in store's visitors, from Bastah's server (read again every minute); the tour keeps its made-up ones */
   const visitors = useStoreVisits();
@@ -343,7 +343,7 @@ export function Dashboard() {
     const was = goalSaved.value;
     const r = await goalSaving.send(() => saveChange("goal", was, { amount: goalTyped }), (x) => x.result === "ok");
     if (r === undefined) return;
-    if (r.result !== "ok") return sayGoal(notKept[lang][r.result]);
+    if (r.result !== "ok") return sayGoal((l) => notKept[l][r.result]);
     goalSaving.afterSaved(closeGoal);
     if (was.amount === goalTyped) return;
     /* with an Undo that puts the goal before back, unless it was changed again since */

@@ -7,6 +7,7 @@
 
 import Link from "next/link";
 import { pageLocal } from "./pageStorage";
+import { type Msg } from "./message";
 import { usePlan } from "./planClient";
 import { payPlanHref } from "./planPay";
 import { FEATURE_NAMES } from "./plans";
@@ -569,7 +570,7 @@ export function Products() {
   const sending = uploading > 0 || cutBusy > 0 || (kindHasSizes(draft.kind) && chartBusy) || colourBusy > 0;
   /* a box's mistake goes when the box changes (or what its rule compares it with), and "wait for the pictures" once they
      are in */
-  const [errors, setErrors] = useBoxErrors<{ name?: string; price?: string; sale?: string; cost?: string; images?: string; quantity?: string; sizes?: string; colours?: string }>({
+  const [errors, setErrors] = useBoxErrors<{ name?: Msg; price?: Msg; sale?: Msg; cost?: Msg; images?: Msg; quantity?: Msg; sizes?: Msg; colours?: Msg }>({
     name: draft.name,
     price: draft.price,
     sale: [draft.sale, draft.price],
@@ -578,7 +579,7 @@ export function Products() {
     quantity: [draft.quantity, draft.unlimited, kindHasSizes(draft.kind)],
     sizes: [draft.sizes, chartBusy, kindHasSizes(draft.kind)],
     colours: [draft.colourOn, draft.colours, colourBusy > 0],
-  });
+  }, lang);
   const dirty = editing !== null && (sending || snapshot(draft, photos, focus) !== clean || cleanLine(typedCat, NEW_CATEGORY_MAX) !== cleanCat);
   const dirtyNow = useRef(false);
   useEffect(() => {
@@ -899,7 +900,7 @@ export function Products() {
   };
   const saveNow = async () => {
     if (saving.busy) return;
-    const next: typeof errors = {};
+    const next: Parameters<typeof setErrors>[0] = {};
     const price = num(draft.price);
     const sale = num(draft.sale);
     /* only the photos that are really there count: one still uploading or that failed to show does not */
@@ -930,25 +931,25 @@ export function Products() {
     ));
     const colourSum = colours.reduce((n, c) => n + (c.quantity ?? 0), 0);
     const bad = productProblems({ name: draft.name, price, sale, images: shownPhotos, quantity: coloursOn && !sized ? colourSum : quantity, unlimited: draft.unlimited, kind: draft.kind, sizes });
-    if (bad.includes("name")) next.name = p.errName;
+    if (bad.includes("name")) next.name = (l) => productsCopy[l].errName;
     /* a photo still on its way would be left out: Save says to wait for it (the mock-up's message) */
-    if (uploading > 0 || cutBusy > 0) next.images = p.imagesUploading;
-    else if (bad.includes("images")) next.images = p.errImages;
-    if (bad.includes("price")) next.price = p.errPrice;
-    if (bad.includes("sale")) next.sale = p.errSale;
+    if (uploading > 0 || cutBusy > 0) next.images = (l) => productsCopy[l].imagesUploading;
+    else if (bad.includes("images")) next.images = (l) => productsCopy[l].errImages;
+    if (bad.includes("price")) next.price = (l) => productsCopy[l].errPrice;
+    if (bad.includes("sale")) next.sale = (l) => productsCopy[l].errSale;
     /* an amount that can't be kept is said, never left out quietly */
-    if (Number.isNaN(num(draft.cost))) next.cost = p.errPrice;
-    if (bad.includes("sizes")) next.sizes = kw.errSizes;
+    if (Number.isNaN(num(draft.cost))) next.cost = (l) => productsCopy[l].errPrice;
+    if (bad.includes("sizes")) next.sizes = (l) => kindWords[l].errSizes;
     /* two sizes with the same name would leave one of them without its stock: each size needs its own name */
-    else if (sized && sizeTwice(sizes)) next.sizes = kw.errSizesTwice(sizeTwice(sizes));
-    else if (sized && chartBusy) next.sizes = p.imagesUploading;
+    else if (sized && sizeTwice(sizes)) next.sizes = (l) => kindWords[l].errSizesTwice(sizeTwice(sizes));
+    else if (sized && chartBusy) next.sizes = (l) => productsCopy[l].imagesUploading;
     /* (a number above 999 never gets here: the stock box turns it unlimited as he types) */
-    if (bad.includes("quantity")) next.quantity = p.errQuantity;
+    if (bad.includes("quantity")) next.quantity = (l) => productsCopy[l].errQuantity;
     /* colours on: at least one, each named (in either language), and their pictures arrived */
     if (coloursOn) {
-      if (!draft.colours.length) next.colours = cw.errNone;
-      else if (colours.some((c) => !c.ar.trim() && !c.en.trim())) next.colours = cw.errName;
-      else if (colourBusy > 0) next.colours = cw.errBusy;
+      if (!draft.colours.length) next.colours = (l) => colourWords[l].errNone;
+      else if (colours.some((c) => !c.ar.trim() && !c.en.trim())) next.colours = (l) => colourWords[l].errName;
+      else if (colourBusy > 0) next.colours = (l) => colourWords[l].errBusy;
     }
     setErrors(next);
     /* the first field with a mistake comes into view with the cursor in it */

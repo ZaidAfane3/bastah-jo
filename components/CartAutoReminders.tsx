@@ -225,7 +225,7 @@ export function CartAutoReminders() {
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   /* the languages his store is in (server/storeEnglish.ts): the message is asked in those only */
   const [languages, setLanguages] = useState<StoreLanguage>("both");
-  const [problem, setProblem] = useSaid(v);
+  const [problem, setProblem] = useSaid(v, lang);
   /* his plan has no automatic reminders (the server says) */
   const [locked, setLocked] = useState(false);
   const plan = usePlan();
@@ -301,13 +301,13 @@ export function CartAutoReminders() {
       setSaved(s);
       return;
     }
-    if (r?.status === 400) return setProblem(t.problems[String(r.data.problem)] ?? t.saveFail);
-    if (r?.status === 423) return setProblem(t.suspended);
+    if (r?.status === 400) return setProblem((l) => words[l].problems[String(r.data.problem)] ?? words[l].saveFail);
+    if (r?.status === 423) return setProblem((l) => words[l].suspended);
     if (r?.status === 403 && r.data.result === "plan") {
       setLocked(true);
-      return setProblem(t.problems.plan);
+      return setProblem((l) => words[l].problems.plan);
     }
-    setProblem(whyRefused(lang, r) || t.saveFail);
+    setProblem((l) => whyRefused(l, r) || words[l].saveFail);
   };
 
   const box = "rounded-[18px] border border-dk-line bg-card p-5";

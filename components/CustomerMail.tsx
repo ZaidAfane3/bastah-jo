@@ -115,7 +115,7 @@ const cancelBtn = "inline-flex h-11 items-center rounded-xl border border-fg/20 
    server/customerMail.ts); changed words are a new message. `item`: the message or order it is about, `typed`: his words. */
 function useSend(lang: Lang, item: string, typed: unknown) {
   const form = useSending(item);
-  const [problem, setProblem] = useSaid(typed);
+  const [problem, setProblem] = useSaid(typed, lang);
   const send = async (path: string, body: Record<string, string>, onSent: (data: Record<string, unknown>) => void, onClose: () => void) => {
     setProblem("");
     const r = await form.send(() => merchantCall(path, "POST", body));
@@ -125,11 +125,10 @@ function useSend(lang: Lang, item: string, typed: unknown) {
       onSent(r.data);
       return form.afterSaved(onClose);
     }
-    const e = words[lang].errors;
     const why = String(r?.data?.result ?? "");
     /* no answer at all (offline, or it took too long): it may have gone, so he is told to press Send again (safe: the
        same key) rather than nothing */
-    setProblem(!r ? e.offline : why === "invalid" ? ("subject" in body ? e.invalidSubject : e.invalid) : (e[why] ?? (whyRefused(lang, r) || e.failed)));
+    setProblem((l) => !r ? words[l].errors.offline : why === "invalid" ? ("subject" in body ? words[l].errors.invalidSubject : words[l].errors.invalid) : (words[l].errors[why] ?? (whyRefused(l, r) || words[l].errors.failed)));
   };
   return { form, problem, setProblem, send };
 }
@@ -152,7 +151,7 @@ export function OrderMessageDialog({ lang, orderId, number, email, tour, onClose
   const close = () => leave(onClose);
   const go = () => {
     if (tour || form.busy) return;
-    if (!subject.trim() || !message.trim()) return setProblem(w.errors.invalidSubject);
+    if (!subject.trim() || !message.trim()) return setProblem((l) => words[l].errors.invalidSubject);
     void send(`/api/orders/${encodeURIComponent(orderId)}/email`, { subject, message }, () => {}, onClose);
   };
   const footer = (
@@ -201,7 +200,7 @@ export function ContactReplyDialog({ lang, noticeId, name, contact, message, can
   const close = () => leave(onClose);
   const go = () => {
     if (off || form.busy) return;
-    if (!reply.trim()) return setProblem(w.errors.invalid);
+    if (!reply.trim()) return setProblem((l) => words[l].errors.invalid);
     void send(`/api/notifications/${encodeURIComponent(noticeId)}/reply`, { message: reply }, (d) => onReplied(Number(d.replied) || replied + 1), onClose);
   };
   const footer = (

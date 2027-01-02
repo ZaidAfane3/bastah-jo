@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import type { Msg } from "./message";
 import { BastahLogo } from "./BastahLogo";
 import { brandName, type Lang } from "./content";
 import { dkBtn } from "./dash/Button";
@@ -62,7 +63,7 @@ const card = "rounded-[28px] border border-fg/10 bg-card";
 const Status = ({ lang, is }: { lang: Lang; is: PaidStatus }) => <StatusChip is={is}>{copy[lang].status[is]}</StatusChip>;
 const Code = ({ children }: { children: string }) => <bdi dir="ltr" className="inline-block max-w-full break-all tabular-nums">{children}</bdi>;
 
-export type PaymentsState = { is: "loading" } | { is: "failed"; said: string | null } | ({ is: "ready" } & PaymentsAnswer);
+export type PaymentsState = { is: "loading" } | { is: "failed"; said: Msg | null } | ({ is: "ready" } & PaymentsAnswer);
 
 export function BastahPayments() {
   const { lang } = usePrefs();
@@ -79,7 +80,7 @@ export function BastahPayments() {
     const r = await merchantCall("/api/plan/payments", "GET");
     if (r?.status === 200 && Array.isArray(r.data.payments)) setState({ is: "ready", store: r.data.store, payments: r.data.payments });
     /* what is on the page already stays */
-    else setState((s) => (s.is === "ready" ? s : { is: "failed", said: whyRefused(lang, r) || null }));
+    else setState((s) => (s.is === "ready" ? s : { is: "failed", said: (l) => whyRefused(l, r) }));
   }, [lang]);
   useEffect(() => {
     void read();
@@ -122,7 +123,7 @@ export function PaymentsBody({ lang, state, open, onRetry }: { lang: Lang; state
   if (state.is === "failed")
     return (
       <div role="alert" className={`${card} flex flex-wrap items-center justify-between gap-3 p-6 text-sm`}>
-        <span className="text-muted">{state.said || c.failed}</span>
+        <span className="text-muted">{state.said?.(lang) || c.failed}</span>
         <button type="button" onClick={onRetry} className={dkBtn("ghost")}>{c.retry}</button>
       </div>
     );

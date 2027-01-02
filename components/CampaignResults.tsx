@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CAMPAIGN_NAME_MAX, CAMPAIGN_PAGE_MAX, cleanCampaign, PLACES, placeLink, RESULT_PERIODS, type CampaignFigures, type CampaignReport, type CampaignResult, type ResultPeriod } from "./campaignLinks";
+import { useMsg } from "./message";
 import { copy, type ResultsCopy } from "./campaignResultsWords";
 import { countNum } from "./arCount";
 import { brandName, type Lang } from "./content";
@@ -69,7 +70,7 @@ export function CampaignResults() {
   /* when the question was asked: a double tap on Delete does not answer it (secondTap.ts) */
   const askedAt = useRef(0);
   const [deleting, setDeleting] = useState(false);
-  const [delFailed, setDelFailed] = useState("");
+  const [delFailed, setDelFailed] = useMsg(lang);
   /* the answer about an earlier period never lands over a newer one */
   const reading = useRef(0);
 
@@ -93,7 +94,7 @@ export function CampaignResults() {
     setDelFailed("");
     const r = await merchantCall(`/api/campaign-results/${encodeURIComponent(id)}`, "DELETE");
     setDeleting(false);
-    if (r?.status !== 200 && r?.status !== 404) return setDelFailed(whyRefused(lang, r) || c.delFail);
+    if (r?.status !== 200 && r?.status !== 404) return setDelFailed((l) => whyRefused(l, r) || copy[l].delFail);
     setAsking(null);
     void read(period);
   };
@@ -262,7 +263,7 @@ function CreateForm({ c, lang, slug, tour, onClose, onDone }: { c: ResultsCopy; 
   const [name, setName] = useState("");
   const [page, setPage] = useState("");
   const [wrong, setWrong] = useState<("name" | "page")[]>([]);
-  const [fail, setFail] = useState("");
+  const [fail, setFail] = useMsg(lang);
   const [busy, setBusy] = useState(false);
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -276,7 +277,7 @@ function CreateForm({ c, lang, slug, tour, onClose, onDone }: { c: ResultsCopy; 
     setBusy(false);
     if (r?.status === 200 && r.data.campaign) return onDone({ name: x.name, code: String(r.data.campaign.code), page: x.page });
     if (r?.data.result === "invalid") return setWrong(r.data.fields ?? []);
-    setFail(r?.data.result === "too-many" ? f.tooMany : whyRefused(lang, r) || f.fail);
+    setFail((l) => r?.data.result === "too-many" ? copy[l].form.tooMany : whyRefused(l, r) || copy[l].form.fail);
   };
   const bad = "!border-rose-500 focus:!ring-rose-500/25";
   return (

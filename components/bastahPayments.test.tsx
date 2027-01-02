@@ -29,14 +29,14 @@ it("each payment is a row that opens it, with its numbers, amount and state", ()
   const h = html("en", null);
   for (const p of all) expect(h).toContain(`href="/settings/payments?payment=${p.key}"`);
   const t = words(h);
-  for (const said of ["The Growth plan, 1 month", "Lamma theme", "Photo credits: 50 photos", "P-000017", "CLQ-2", "19.99", "39", "Paid", "Being checked", "Not confirmed"]) expect(t).toContain(said);
+  for (const said of ["The Launch plan, 1 month", "Lamma theme", "Photo credits: 50 photos", "P-000017", "CLQ-2", "19.99", "39", "Paid", "Being checked", "Not confirmed"]) expect(t).toContain(said);
   const ar = words(html("ar", null));
   for (const said of ["باقة", "شهر واحد", "ثيم لَمّة", "رصيد الصور: 50 صورة", "رقم الدفعة P-000017", "رقم التحويل", "قيد التحقق", "لم تُؤكَّد"]) expect(ar).toContain(said);
 });
 
 it("one paid: every detail and a receipt to print, never called a tax invoice", () => {
   const h = html("en", "p17");
-  for (const said of ["Payment receipt", "P-000017", "The Growth plan, 1 month", "19.99", "CLQ-1", "My shop", "48213", "Paid", "Print the receipt"]) expect(words(h)).toContain(said);
+  for (const said of ["Payment receipt", "P-000017", "The Launch plan, 1 month", "19.99", "CLQ-1", "My shop", "48213", "Paid", "Print the receipt"]) expect(words(h)).toContain(said);
   expect(h).toContain("data-paper");
   expect(words(html("ar", "p17"))).toContain("إيصال دفع");
   for (const l of ["en", "ar"] as const) for (const k of [null, "p17", "r2"]) expect(html(l, k)).not.toMatch(/invoice|فاتورة|\btax\b|ضريب/i);
@@ -86,20 +86,12 @@ it("a refused transfer offers to send it again, until it was paid", () => {
   expect(html("en", "r5", [{ ...refused, over: true }])).not.toContain("Send it again");
 });
 
-it("the pop-up never says a plan is active that is over by now, or that the store no longer has", () => {
-  vi.useFakeTimers({ now: Date.parse("2026-12-30T09:00:00Z") });
-  const box = (lang: "en" | "ar", until: string | null) => renderToStaticMarkup(<AcceptedBox lang={lang} a={{ kind: "plan", id: "1", until, payment: plan }} onClose={() => {}} />);
-  for (const until of ["2026-12-30", "2027-01-29"]) expect(words(box("en", until))).toContain("your plan is active");
-  for (const [lang, active, ended, renew] of [["en", "your plan is active", "Your plan has ended since", "Renew your plan"], ["ar", "وباقتك فعّالة", "انتهت مدة باقتك بعدها", "جدد باقتك"]] as const) {
-    const late = words(box(lang, "2026-12-29"));
-    expect(late).toContain(ended);
-    expect(late).toContain(renew);
-    expect(late).not.toContain(active);
-    expect(words(box(lang, null))).not.toContain(active);
-    expect(words(box(lang, null))).not.toContain(ended);
+it("the pop-up never says a plan is active that the store no longer has", () => {
+  const box = (lang: "en" | "ar", until: string | null) => words(renderToStaticMarkup(<AcceptedBox lang={lang} a={{ kind: "plan", id: "1", until, payment: plan }} onClose={() => {}} />));
+  for (const [lang, active] of [["en", "your plan is active"], ["ar", "وباقتك فعّالة"]] as const) {
+    expect(box(lang, "2027-01-29")).toContain(active);
+    expect(box(lang, null)).not.toContain(active);
   }
-  expect(box("en", "2026-12-29")).toContain('href="/settings/plan?plan=growth"');
-  vi.useRealTimers();
 });
 
 it("the pop-up says what was accepted and leads to that payment", () => {

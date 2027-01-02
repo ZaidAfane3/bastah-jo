@@ -6,7 +6,7 @@ import { useLeaveGuard } from "../leaveGuard";
 import { useSaveHold } from "../saveHold";
 import { holdScroll } from "../scrollLock";
 import { focusBack } from "./focusBack";
-import { area, Btn, field, useT } from "./ui";
+import { area, Btn, field, useDiwanMsg, useT } from "./ui";
 
 /* Diwan's own dialogs, instead of the browser's confirm / prompt / alert: those look like a warning from the browser,
    can't be read in the page's language and direction, and some browsers let people switch them off for a site, which
@@ -234,7 +234,7 @@ function TextDialog({ a }: { a: Extract<Ask, { kind: "text" }> }) {
   const t = useT();
   const o = a.o;
   const [v, setV] = useState(o.initial ?? "");
-  const [err, setErr] = useState("");
+  const [err, setErr] = useDiwanMsg();
   const inputId = useId();
   const errId = useId();
   const answer = (x: string | null) => {
@@ -246,7 +246,7 @@ function TextDialog({ a }: { a: Extract<Ask, { kind: "text" }> }) {
   const close = () => leave(() => answer(null));
   const submit = () => {
     if (!o.optional && !v.trim()) {
-      setErr(t("Write something first.", "اكتب شيئًا أولًا."));
+      setErr((t) => t("Write something first.", "اكتب شيئًا أولًا."));
       return;
     }
     answer(v);

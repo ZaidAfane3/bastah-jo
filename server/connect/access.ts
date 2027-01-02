@@ -117,8 +117,9 @@ export async function markNow(who: string, side: Side = STORE): Promise<string |
 }
 
 /** He pressed Allow or Cancel: the app's address to go on to, or null when nothing waits any more. `mark`: the password's
-    mark (markNow) when it was read before his password was checked again, so one changed meanwhile ends the connection. */
-export async function answerRequest(id: string, accountId: string, allow: boolean, side: Side = STORE, mark?: string): Promise<string | null> {
+    mark (markNow) when it was read before his password was checked again, so one changed meanwhile ends the connection.
+    `allowedOn`: where Allow was pressed, kept with the answer itself (Diwan's side alone has the column). */
+export async function answerRequest(id: string, accountId: string, allow: boolean, side: Side = STORE, mark?: string, allowedOn?: object): Promise<string | null> {
   const q = await db();
   if (!allow) {
     const { rows } = await q.query(`DELETE FROM ${side.tables.requests} WHERE ${WAITING} RETURNING redirect_uri, state`, [tokenHash(id)]);
@@ -128,8 +129,8 @@ export async function answerRequest(id: string, accountId: string, allow: boolea
   if (!his) return null;
   const code = secret();
   const { rows } = await q.query(
-    `UPDATE ${side.tables.requests} SET ${side.owner} = $2, password_mark = $3, code_hash = $4, expires_at = now() + make_interval(mins => $5) WHERE ${WAITING} RETURNING redirect_uri, state`,
-    [tokenHash(id), accountId, his, tokenHash(code), CODE_MIN],
+    `UPDATE ${side.tables.requests} SET ${side.owner} = $2, password_mark = $3, code_hash = $4, expires_at = now() + make_interval(mins => $5)${allowedOn ? ", allowed_on = $6" : ""} WHERE ${WAITING} RETURNING redirect_uri, state`,
+    [tokenHash(id), accountId, his, tokenHash(code), CODE_MIN, ...(allowedOn ? [JSON.stringify(allowedOn)] : [])],
   );
   return rows[0] ? goTo(rows[0].redirect_uri, rows[0].state, { code }) : null;
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { brandName } from "./content";
+import { useMsg } from "./message";
 import { DashboardBar } from "./DashboardBar";
 import { demoOffText, useDemo } from "./demoSandbox";
 import { usePrefs } from "./Prefs";
@@ -133,7 +134,7 @@ export function StoreLink() {
   const [draft, setDraft] = useState("");
   const [focused, setFocused] = useState(false);
   /* a save the server refused, said under the box until he types again */
-  const [saveError, setSaveError] = useState("");
+  const [saveError, setSaveError] = useMsg(lang);
   /* he typed something a link can't hold (Arabic letters, symbols): said under the box instead of dropped silently */
   const [dropped, setDropped] = useState(false);
   /* the new link he asked for, waiting for him to confirm it (a live store's old links stop working: testing S-2) */
@@ -230,7 +231,7 @@ export function StoreLink() {
       const code = r.result === "refused" ? r.code : "";
       /* changed elsewhere: the link it has now is his current one, and what he typed stays */
       if (r.result === "changed") setSlug(kindNow("setup")?.slug ?? was);
-      setSaveError(code === "slug-taken" ? `${c.taken} ${c.cant}` : code === "slug-reserved" ? `${r.result === "refused" && r.said?.held ? c.held : reservedSlugError[lang]} ${c.cant}` : notKept[lang][r.result]);
+      setSaveError((l) => code === "slug-taken" ? `${copy[l].taken} ${copy[l].cant}` : code === "slug-reserved" ? `${r.result === "refused" && r.said?.held ? copy[l].held : reservedSlugError[l]} ${copy[l].cant}` : notKept[l][r.result]);
       return false;
     }
     setSlug(v);

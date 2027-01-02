@@ -17,8 +17,10 @@ vi.mock("react", async (real) => {
     },
     useRef: (v: unknown) => (h.refs[h.rat] ??= { current: v }, h.refs[h.rat++]),
     useId: () => "x",
+    useCallback: (f: unknown) => f,
   };
 });
+vi.mock("../Prefs", async (real) => ({ ...(await real<object>()), usePrefs: () => ({ lang: h.lang }) }));
 vi.mock("./ui", async (real) => ({
   ...(await real<object>()),
   useT: () => (en: string, ar: string) => (h.lang === "ar" ? ar : en),
@@ -34,7 +36,7 @@ vi.mock("./dialogs", () => ({ Dialog: (p: { title: string; body: ReactNode; chil
 import { CreditsChange } from "./CreditsChange";
 
 /* its states in order: remove, typed, reason, own password, busy, error */
-const typed = (remove: boolean, n: string, reason = "Sorry for the bad photos", pass = "secret") => void (h.states = [remove, n, reason, pass, false, ""]);
+const typed = (remove: boolean, n: string, reason = "Sorry for the bad photos", pass = "secret") => void (h.states = [remove, n, reason, pass, false, {}]);
 const has = (balance: number, change: number) => void (h.api = { data: { result: "ok", balance, change, after: balance + change >= 0 ? balance + change : null }, error: null, loading: false, reload: h.reload });
 const draw = () => ((h.at = 0), (h.rat = 0), CreditsChange({ shopId: "7", name: "Olive", number: 82883, onClose: () => {}, onDone: h.done }) as ReactElement<{ onSubmit: () => void }>);
 const text = () => renderToStaticMarkup(draw()).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -96,10 +98,10 @@ describe("adding or removing photo credits by hand", () => {
   });
 
   it("asks again when his credits changed meanwhile, and says why when it is refused", async () => {
-    for (const [data, words, again] of [
-      [{ result: "changed", balance: 50 }, "credits changed while this was open", 1],
-      [{ result: "too-few", balance: 5 }, "have that many credits. Nothing was changed.", 1],
-      [{ result: "password", why: "wrong" }, "password", 0],
+    for (const [data, words, ar, again] of [
+      [{ result: "changed", balance: 50 }, "credits changed while this was open", "تغيّر رصيد هذا المتجر أثناء فتح هذه النافذة", 1],
+      [{ result: "too-few", balance: 5 }, "have that many credits. Nothing was changed.", "رصيد المتجر أقل من هذا العدد", 1],
+      [{ result: "password", why: "wrong" }, "That is not your password", "كلمة المرور غير صحيحة", 0],
     ] as const) {
       h.reload.mockReset();
       h.refs = [];
@@ -107,7 +109,11 @@ describe("adding or removing photo credits by hand", () => {
       has(47, -20);
       h.send.mockResolvedValueOnce({ ok: false, status: 409, data });
       await press();
-      expect(String(h.states[5]).toLowerCase()).toContain(words.toLowerCase());
+      expect(text().toLowerCase()).toContain(words.toLowerCase());
+      /* the language switched while it shows: the same message, in the new one */
+      h.lang = "ar";
+      expect(text()).toContain(ar);
+      h.lang = "en";
       expect(h.reload).toHaveBeenCalledTimes(again);
       expect(h.done).not.toHaveBeenCalled();
     }

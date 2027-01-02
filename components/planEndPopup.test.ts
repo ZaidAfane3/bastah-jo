@@ -25,7 +25,8 @@ vi.mock("./popupSlot", () => ({
   watchStarted: () => ({ busy: () => now.busy, stop: () => {} }),
 }));
 vi.stubGlobal("window", { location: { search: "" } });
-const { waitToTell } = await import("./PlanEndPopup");
+const { firstEnd, waitToTell } = await import("./PlanEndPopup");
+const { NAMED } = await import("./forgetAccount");
 
 /* `sent`: the day he sent the transfer that waits */
 const planOf = (paidUntil: string | null, sent: string | null = null, plan: "growth" | null = "growth"): MerchantPlan =>
@@ -121,4 +122,25 @@ it("after the pop-ups that go first, never with one, and never on something he s
   expect(await open()).toEqual([]);
   now.guide = false;
   expect(await open("/orders")).toEqual(["ending 2"]);
+});
+
+it("told in full the first time his plan ended, once for each end; never when his last transfer was refused", () => {
+  const ended = (until: string, refused = false) => ({ ...planOf(until), refused });
+  expect(firstEnd(ended("2026-12-31"))).toBe(false); /* not ended yet */
+  expect([firstEnd(ended("2026-12-20")), firstEnd(ended("2026-12-20"))]).toEqual([true, false]);
+  /* he renewed, and it ended again */
+  expect([firstEnd(ended("2026-12-28")), firstEnd(ended("2026-12-28"))]).toEqual([true, false]);
+  now.local.clear();
+  expect(firstEnd(ended("2026-12-20", true))).toBe(false);
+});
+
+it("a log out takes nothing of it away, and what stays names nobody", () => {
+  now.local.clear();
+  const ended = { ...planOf("2026-12-20"), refused: false };
+  expect(firstEnd(ended)).toBe(true);
+  const [[key, value], ...more] = [...now.local];
+  expect(more).toEqual([]);
+  expect(NAMED.some((name) => key.startsWith(name))).toBe(false);
+  expect(`${key} ${value}`).not.toMatch(/@|:|2026/);
+  expect(firstEnd(ended)).toBe(false);
 });

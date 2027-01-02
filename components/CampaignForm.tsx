@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useMsgs, type Msg, type Msgs } from "./message";
 import { AUDIENCE_DAYS, AUDIENCE_MIN_ORDERS, CAMPAIGN_MAX, campaignLang, campaignProblems, cleanAudience, cleanContent, EVERYONE, mobileText, ordersFiltered, smsParts, storeHome, type CampaignAudience, type CampaignChannel, type CampaignField, type CampaignProblem, type CampaignWho } from "./campaignRules";
 import type { Lang } from "./content";
 import { countNum } from "./arCount";
@@ -15,7 +16,7 @@ import type { Answer } from "./sendChange";
 import { useSaveState } from "./saveState";
 import { StatefulButton } from "./StatefulButton";
 import { useMakeOnce } from "./useSending";
-import type { Copy } from "./campaignsWords";
+import { copy, type Copy } from "./campaignsWords";
 import { btn, call, dateOf, type Full, type Info, whyOf } from "./campaignParts";
 import { usePlan } from "./planClient";
 import { PHONE } from "./scrollLock";
@@ -101,7 +102,7 @@ export function CampaignForm({ c, lang, info, draft, tour, onClose, onDone, onSa
   const startLost = useRef(false);
   const [buttonOpen, setButtonOpen] = useState(!!(draft?.buttonLabel || draft?.buttonUrl));
   const [filtersOpen, setFiltersOpen] = useState(!!draft && JSON.stringify(cleanAudience(draft.audience, draft.channel)) !== JSON.stringify(cleanAudience(EVERYONE, draft.channel)));
-  const [errors, setErrors] = useState<Partial<Record<CampaignField | "empty", string>>>({});
+  const [errors, setErrors] = useMsgs<CampaignField | "empty">(lang);
   const [busy, setBusy] = useState<null | "save" | "send" | "test" | "start">(null);
   /* "Save as draft" shows the draft reaching the server (StatefulButton.tsx); the editor closes once it says "Saved" */
   const draftSave = useSaveState();
@@ -110,7 +111,7 @@ export function CampaignForm({ c, lang, info, draft, tour, onClose, onDone, onSa
   /* a draft just saved: the form is closing, nothing more is sent from it */
   const closing = draftSave.state === "success";
   /* plan: what stopped it is his plan, so a link to it follows the words */
-  const [message, setMessage] = useState<{ tone: "bad" | "good"; text: string; plan?: boolean; newer?: Full } | null>(null);
+  const [message, setMessage] = useState<{ tone: "bad" | "good"; text: Msg; plan?: boolean; newer?: Full } | null>(null);
   /* the question before sending: how many get it, and the draft as saved, which is what it shows and what is sent */
   const [step, setStep] = useState<{ confirm: number; draft: Full } | null>(null);
   const [count, setCount] = useState<{ n: number | null; state: "counting" | "ok" | "failed" }>({ n: null, state: "counting" });
@@ -161,10 +162,9 @@ export function CampaignForm({ c, lang, info, draft, tour, onClose, onDone, onSa
   const fieldIds: Record<CampaignField, string> = { subject: "cp-subject", heading: "cp-heading", body: "cp-body", buttonLabel: "cp-blabel", buttonUrl: "cp-burl" };
   /* the server's or the page's problems, under their fields; the first one comes into view */
   const show = (problems: CampaignProblem[]) => {
-    const next: Partial<Record<CampaignField | "empty", string>> = {};
+    const next: Msgs<CampaignField | "empty"> = {};
     for (const p of problems) {
-      const words = c.problems[p.field] as Record<string, string>;
-      if (!next[p.field]) next[p.field] = words[p.why] ?? c.why.error;
+      if (!next[p.field]) next[p.field] = (l) => (copy[l].problems[p.field] as Record<string, string>)[p.why] ?? copy[l].why.error;
       if (p.field === "buttonLabel" || p.field === "buttonUrl") setButtonOpen(true);
     }
     setErrors(next);
@@ -181,7 +181,7 @@ export function CampaignForm({ c, lang, info, draft, tour, onClose, onDone, onSa
   };
 
   /* the form takes the draft as another tab saved it, so what is saved or sent next is what he sees */
-  const load = (d: Full, text = c.why.changed) => {
+  const load = (d: Full, text: Msg | null = (l) => copy[l].why.changed) => {
     const now = stateOf(d);
     setS(now);
     saved.current = JSON.stringify(now);
@@ -227,14 +227,14 @@ export function CampaignForm({ c, lang, info, draft, tour, onClose, onDone, onSa
     else if (id && r?.data.result === "not-draft" && startLost.current) onDone(id);
     else if (id && r?.data.result === "not-draft") {
       /* it started meanwhile (another tab): its row in the list is read again so it shows that */
-      setMessage({ tone: "bad", text: f.started });
+      setMessage({ tone: "bad", text: (l) => copy[l].form.started });
       onSaved(id);
     } else if (id && r?.data.result === "changed" && r.data.campaign) {
       /* something typed here: it stays until he chooses; nothing typed: the newer one at once */
-      if (dirty) setMessage({ tone: "bad", text: c.newer.text, newer: r.data.campaign as Full });
+      if (dirty) setMessage({ tone: "bad", text: (l) => copy[l].newer.text, newer: r.data.campaign as Full });
       else load(r.data.campaign as Full);
       onSaved(id);
-    } else setMessage({ tone: "bad", text: whyOf(c, lang, r) });
+    } else setMessage({ tone: "bad", text: (l) => whyOf(copy[l], l, r) });
     return null;
   };
 
@@ -242,7 +242,7 @@ export function CampaignForm({ c, lang, info, draft, tour, onClose, onDone, onSa
     if (tour || busy || closing) return;
     /* an empty draft is not kept */
     if (!content.subject && !content.body) {
-      setErrors({ empty: c.problems.empty });
+      setErrors({ empty: (l) => copy[l].problems.empty });
       /* on a phone the line is under a long form, out of sight: each press brings it into view */
       if (window.matchMedia?.(PHONE).matches) requestAnimationFrame(() => requestAnimationFrame(() => intoView(document.getElementById("cp-empty"))));
       return;
@@ -265,8 +265,8 @@ export function CampaignForm({ c, lang, info, draft, tour, onClose, onDone, onSa
     if (!kept) return setBusy(null);
     const r = await countOf(kept.channel, kept.audience);
     setBusy(null);
-    if (r?.status !== 200 || typeof r.data.count !== "number") return setMessage({ tone: "bad", text: whyOf(c, lang, r) });
-    if (r.data.count === 0) return setMessage({ tone: "bad", text: c.why["no-recipients"] });
+    if (r?.status !== 200 || typeof r.data.count !== "number") return setMessage({ tone: "bad", text: (l) => whyOf(copy[l], l, r) });
+    if (r.data.count === 0) return setMessage({ tone: "bad", text: (l) => copy[l].why["no-recipients"] });
     setCount({ n: r.data.count, state: "ok" });
     setStep({ confirm: r.data.count, draft: kept });
   };
@@ -287,7 +287,7 @@ export function CampaignForm({ c, lang, info, draft, tour, onClose, onDone, onSa
       return onSaved(id);
     }
     if (r?.status === 400 && Array.isArray(r.data.problems)) show(r.data.problems as CampaignProblem[]);
-    else setMessage({ tone: "bad", text: whyOf(c, lang, r, plan ? !!plan.more.campaignEmails : undefined), plan: r?.data.result === "orders-paused" });
+    else setMessage({ tone: "bad", text: (l) => whyOf(copy[l], l, r, plan ? !!plan.more.campaignEmails : undefined), plan: r?.data.result === "orders-paused" });
   };
 
   const onTest = async () => {
@@ -297,9 +297,9 @@ export function CampaignForm({ c, lang, info, draft, tour, onClose, onDone, onSa
     setMessage(null);
     const r = await call("/api/campaigns/test", "POST", s);
     setBusy(null);
-    if (r?.status === 200) setMessage({ tone: "good", text: f.testDone(String(r.data.to ?? "")) });
+    if (r?.status === 200) setMessage({ tone: "good", text: (l) => copy[l].form.testDone(String(r.data.to ?? "")) });
     else if (r?.status === 400 && Array.isArray(r.data.problems)) show(r.data.problems as CampaignProblem[]);
-    else setMessage({ tone: "bad", text: whyOf(c, lang, r) });
+    else setMessage({ tone: "bad", text: (l) => whyOf(copy[l], l, r) });
   };
 
   const err = (k: CampaignField) => (errors[k] ? <p className="mt-1.5 text-xs text-rose-600">{errors[k]}</p> : null);
@@ -473,12 +473,12 @@ export function CampaignForm({ c, lang, info, draft, tour, onClose, onDone, onSa
           {s.channel === "email" && <p className="text-xs text-muted">{f.limit(info.gapDays, info.nextAt ? dateOf(info.nextAt, lang) : "")}{info.month && ` ${monthText(lang, info.month)}`}</p>}
           {message && (
             /* the end of a form longer than its box: brought into view as it appears */
-            <p key={message.text} ref={intoView} role={message.tone === "bad" ? "alert" : "status"} className={`rounded-xl px-4 py-3 text-sm ${message.tone === "bad" ? "bg-rose-500/10 text-rose-700" : "bg-success-tint text-success"}`}>
-              {message.text}
+            <p key={message.text("en")} ref={intoView} role={message.tone === "bad" ? "alert" : "status"} className={`rounded-xl px-4 py-3 text-sm ${message.tone === "bad" ? "bg-rose-500/10 text-rose-700" : "bg-success-tint text-success"}`}>
+              {message.text(lang)}
               {message.plan && <> <Link href="/settings#plan" className="font-semibold text-primary hover:underline">{c.seePlan}</Link></>}
               {message.newer && (
                 <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-                  <button type="button" onClick={() => load(message.newer!, "")} className="font-semibold underline">{c.newer.load}</button>
+                  <button type="button" onClick={() => load(message.newer!, null)} className="font-semibold underline">{c.newer.load}</button>
                   {/* he saw it was changed and wants his: saved over that one, and only that one */}
                   <button type="button" onClick={() => { kept.current = message.newer!; setMessage(null); void onSave(); }} className="font-semibold underline">{c.newer.mine}</button>
                 </span>

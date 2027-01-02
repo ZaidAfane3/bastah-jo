@@ -6,6 +6,7 @@ import { demoActive } from "./demoSandbox";
 import { toBase64 } from "./fileBase64";
 import { FileDrop } from "./FileDrop";
 import { FILE_TIMEOUT, merchantCall } from "./merchantApi";
+import { useMsg, type Msg } from "./message";
 import type { Receipt } from "./planPay";
 import { checkImage, cleanFileName, imageRules, uploadProblemFor } from "./safe";
 import { bounceIfSuspended } from "./suspended";
@@ -61,17 +62,17 @@ export type ReceiptUpload = {
   locked?: boolean;
   pick: (file: File) => Promise<void>;
   /** another receipt or none (a request sent, or another one opened); a file still going up no longer counts */
-  set: (r: Receipt | null, problem?: string) => void;
+  set: (r: Receipt | null, problem?: Msg) => void;
 };
 
 /** The receipt he uploaded, while his request is not sent yet */
 export function useReceipt(lang: Lang, local: boolean): ReceiptUpload {
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useMsg(lang);
   const turn = useRef(0);
   const locked = local && demoActive();
-  const set = (r: Receipt | null, why = "") => {
+  const set = (r: Receipt | null, why: Msg | "" = "") => {
     turn.current++;
     setBusy(false);
     setReceipt(r);
@@ -79,29 +80,28 @@ export function useReceipt(lang: Lang, local: boolean): ReceiptUpload {
   };
   const pick = async (file: File) => {
     if (locked) return;
-    const w = receiptWords[lang];
     const mine = ++turn.current;
     const name = cleanFileName(file.name);
     setProblem("");
     setBusy(true);
     /* one that is turned away leaves the receipt he uploaded before in its place */
-    const end = (r: Receipt | null, why = "") => {
+    const end = (r: Receipt | null, why: Msg | "" = "") => {
       if (mine !== turn.current) return;
       setBusy(false);
       if (r) setReceipt(r);
       setProblem(why);
     };
     const check = await checkImage(file, imageRules.proof);
-    if ("problem" in check) return end(null, uploadProblemFor(check.problem, imageRules.proof, lang));
+    if ("problem" in check) return end(null, (l) => uploadProblemFor(check.problem, imageRules.proof, l));
     if (local) return end({ id: "sample", name });
     const data = await toBase64(file).catch(() => null);
-    if (data === null) return end(null, w.failed);
+    if (data === null) return end(null, (l) => receiptWords[l].failed);
     const r = await merchantCall(API, "POST", { name, data }, { wait: FILE_TIMEOUT });
     if (r?.status === 401) void bounceIfSuspended();
     if (r?.data.result === "ok") return end(r.data.receipt as Receipt);
     end(
       null,
-      r?.status === 413 ? uploadProblemFor("size", imageRules.proof, lang) : r?.data.result === "invalid" ? uploadProblemFor("broken", imageRules.proof, lang) : r?.status === 429 ? w.slow : whyRefused(lang, r) || w.failed,
+      (l) => (r?.status === 413 ? uploadProblemFor("size", imageRules.proof, l) : r?.data.result === "invalid" ? uploadProblemFor("broken", imageRules.proof, l) : r?.status === 429 ? receiptWords[l].slow : whyRefused(l, r) || receiptWords[l].failed),
     );
   };
   return { receipt: receipt ?? (locked ? { id: "sample", name: receiptWords[lang].sample } : null), busy, problem, locked, pick, set };

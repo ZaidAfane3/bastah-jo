@@ -3,6 +3,7 @@ import { STAFF_MCP_PATH } from "@/components/diwan/staffClaude";
 import { guarded, readJsonOr, startRunning, tooMany, tooManyFor } from "@/server/auth";
 import { baseOf } from "@/server/connect/access";
 import { knownVersion, reply } from "@/server/connect/rpc";
+import { shopNameOf } from "@/server/shopActions";
 import { audit } from "@/server/staff";
 import { STAFF_SCOPE, staffClaudeOn, staffReaderOf } from "@/server/staffConnect/access";
 import { diwanServer } from "@/server/staffConnect/tools";
@@ -54,6 +55,8 @@ export const POST = guarded(async (req) => {
           throw e;
         });
         await log(r.shop ?? null);
+        /* as the button that shows them: the store's own history has this line */
+        if (r.contacts && r.shop) await audit(req, who.staff.id, "shop.contacts", { type: "shop", id: r.shop }, null, { store: await shopNameOf(r.shop), app: who.app });
         return { said: r.said };
       } finally {
         all?.();

@@ -166,7 +166,8 @@ A new setting must also be named under the app's `environment` in docker-compose
         (Facebook Login for Business > Settings > Valid OAuth Redirect URIs, and the Instagram API setup's "Redirect URL"),
         and remove the `http://localhost:3001/...` test address there before launch.
 - [ ] Meta business verification of Bastah's business portfolio, then App Review for `instagram_basic` (advanced access),
-      so merchants who are not testers of the app can connect.
+      so merchants who are not testers of the app can connect. Then the comparison table on the pricing page shows the
+      import: in `components/site/planCompare.ts`, `instagram` gets its group instead of `leftOut`.
 - [ ] Remove the guest Instagram button check (`app/api/instagram/guest`, `igGuestCall` in `app/api/instagram/guard.ts`,
       the guest parts of `components/InstagramImport.tsx`) together with "Continue without an account".
 
@@ -237,7 +238,8 @@ Set up once, in this order, by whoever has the server and Cloudflare:
       certificates of its own; then root domains get an A record and open the store themselves, and nothing here asks
       Cloudflare.
 - [ ] Connect one domain of ours to a test store and watch it become "Working": open it at www, buy something, open a product link.
-- [ ] Then say it everywhere: "(soon)" goes from `components/site/pricingContent.ts`, and `public/llms.txt`,
+- [ ] Then say it everywhere: `soon: true` goes from the domain's line in `components/site/pricingContent.ts` (the card and the
+      comparison table both read it), and `public/llms.txt`,
       `components/skillGuide.ts` and `components/site/faqContent.ts` name own domains with their plan.
 
 ## 4. Later improvements (not needed for launch)
@@ -261,7 +263,7 @@ Set up once, in this order, by whoever has the server and Cloudflare:
 
 - [ ] Later, decided 17 Dec 2026 (owner): a "Messages" page in the dashboard for contact-form messages (they go to the bell
       and his email until then); a full cart page as one more "Cart design" choice; uploading a video file for the main cover (links only until
-      storage is decided; a page's background video can be uploaded, Growth and up); ordering many kinds at once (when there are wholesale merchants); pre-orders; a country/currency
+      storage is decided; a page's background video can be uploaded, Launch and up); ordering many kinds at once (when there are wholesale merchants); pre-orders; a country/currency
       picker (when stores can sell outside Jordan).
 - [ ] Hide the "Continue without an account" button (kept for testing, owner decision 4 Dec) and make middleware ignore the `bastah-guest` cookie (components/guest.ts), so signed-out visitors always go to sign-in. The website's words that mention it go too, in Arabic and English
       (`components/site/contactContent.ts`, `components/site/questions.ts`).
@@ -344,15 +346,15 @@ On for everyone since 28 Dec 2026 (owner): there is no switch for it in Diwan. W
       `SEARCH_INDEXING=on`.
 - [ ] **The chat on `/solutions/claude`** shows the Haqiba theme's bags, made by AI in Canva: check the plan used allows
       commercial use (`public/demo/haqiba/SOURCES.md`).
-- [ ] **Diwan in Claude** (off until turned on in Diwan > Settings): first decide whether the privacy policy has to say that
-      Bastah's team may read store names, sales totals and ticket subjects with Claude. Then turn it on and test it in the real
+- [ ] **Diwan in Claude** (off until turned on in Diwan > Settings; the privacy page says what it reads, under "Who else
+      sees it"). Turn it on and test it in the real
       Claude at https://bastah.co/api/diwan/mcp: add it, type your password and press Allow, ask each kind of question,
       look at the staff log, then disconnect.
 - [ ] **Submit Bastah to Claude's connectors directory** after that test.
 - [ ] **One blog post** on the day the site opens, in Arabic and English.
 
 ## Google Analytics in stores (owner, 29 Dec 2026)
-On for Growth and Pro (Diwan's Plans card says which plans); Diwan > Settings > "Google Analytics in stores" turns it off for every store.
+On for Launch and Growth (Diwan's Plans card says which plans); Diwan > Settings > "Google Analytics in stores" turns it off for every store.
 - [ ] **Before launch, a lawyer says whether visitors in Jordan must be asked first.** The owner chose (29 Dec 2026) to ask only
       in Europe and the UK, as Shopify's stores do. Jordan's Personal Data Protection Law (No. 24 of 2023) may want permission
       too. If so: `ASKS_ALL` in `components/storefront/consent.ts` (`analytics: true`, and `advertising: true` for Meta Pixel) asks everyone again.
@@ -373,7 +375,7 @@ On for Growth and Pro (Diwan's Plans card says which plans); Diwan > Settings > 
 - [ ] **Check the steps** on the Google Analytics page (`components/GoogleAnalyticsForm.tsx`) against Google's own menus.
 
 ## Meta Pixel in stores (owner, 28 Dec 2026)
-On for Growth and Pro (Diwan's Plans card). Diwan > Settings > Meta Pixel stops it in every store at once.
+On for Launch and Growth (Diwan's Plans card). Diwan > Settings > Meta Pixel stops it in every store at once.
 - [ ] **Before launch, a lawyer says whether visitors in Jordan must be asked before Meta gets their visit.** The owner chose
       (29 Dec 2026) to ask only in Europe and the UK, as for Google Analytics. It is advertising, so the answer may differ from
       Google's. If they must: `advertising: true` in `ASKS_ALL` (`components/storefront/consent.ts`), and the texts that say who is asked.

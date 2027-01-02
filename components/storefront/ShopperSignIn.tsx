@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { Msg } from "../message";
 import { useSaid, useSending } from "../useSending";
 import { secondsText } from "../arCount";
 import { codeDigits } from "../digits";
@@ -26,7 +27,7 @@ export function SignIn({ lang, langSwitch, onDone, onClose }: { lang: Lang; /* t
   const [long, setLong] = useState(false);
   /* (the email and the code can't change while they are sent: what the page says next is about them) */
   const form = useSending();
-  const [error, setError] = useSaid([step, email, code, long]);
+  const [error, setError] = useSaid([step, email, code, long], lang);
   /* a code sent whose answer was lost */
   const lost = useRef(false);
   const [wait, setWait] = useState(0);
@@ -44,11 +45,11 @@ export function SignIn({ lang, langSwitch, onDone, onClose }: { lang: Lang; /* t
   useEffect(() => {
     if (error) seeOpened(form.hold.current?.querySelector("[data-save-state]"));
   }, [error, form.hold]);
-  const why = (status: number, result: unknown) => (result === "slow-down" || status === 429 ? w.slow : result === "off" ? w.off : result === "invalid" ? w.errEmail : w.net);
+  const why = (status: number, result: unknown): Msg => (l) => (result === "slow-down" || status === 429 ? W[l].slow : result === "off" ? W[l].off : result === "invalid" ? W[l].errEmail : W[l].net);
 
   const send = async () => {
     setError("");
-    if (!visitorEmail(email)) return setError(w.errEmail);
+    if (!visitorEmail(email)) return setError((l) => W[l].errEmail);
     const r = await form.send(() => post("/api/shopper/code", { email, lang }));
     if (!r) return;
     if (r.json?.result !== "sent") return setError(why(r.status, r.json?.result));
@@ -59,7 +60,7 @@ export function SignIn({ lang, langSwitch, onDone, onClose }: { lang: Lang; /* t
   };
   const check = async () => {
     setError("");
-    if (!(long ? longReady(code) : /^\d{6}$/.test(code))) return setError(long ? w.longBad : w.codeShort);
+    if (!(long ? longReady(code) : /^\d{6}$/.test(code))) return setError((l) => long ? W[l].longBad : W[l].codeShort);
     const r = await form.send(() => post("/api/shopper/verify", { email, code }));
     if (!r) return;
     const ok = r.json?.result === "ok";
@@ -69,7 +70,7 @@ export function SignIn({ lang, langSwitch, onDone, onClose }: { lang: Lang; /* t
     if (ok || unsure || lost.current) await refreshShopper();
     if (ok || ((unsure || lost.current) && meNow().status === "in")) return onDone();
     lost.current = unsure;
-    setError(r.json?.result === "wrong" || r.json?.result === "invalid" ? w.wrong : why(r.status, r.json?.result));
+    setError(r.json?.result === "wrong" || r.json?.result === "invalid" ? (l) => W[l].wrong : why(r.status, r.json?.result));
   };
 
   return (

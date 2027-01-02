@@ -78,14 +78,28 @@ export function twinPath(pathname: string, to: "ar" | "en"): string | null {
    in English they are linked with ?lang=en (app/layout.tsx and Prefs.tsx read it), so they open in English even for a
    visitor whose saved choice is Arabic. A guessed /en/privacy or /en/terms is sent there too (next.config.mjs). */
 const LEGAL_PATHS = new Set(["/privacy", "/terms"]);
+/* Bastah's own app, as the website leads into it: one address for both languages too, so it opened in Arabic from an
+   English page for a visitor whose saved choice is Arabic (language check, 1 Jan 2027) */
+const APP_PATHS = new Set(["/signup", "/demo", "/dashboard", "/settings", "/settings/plan", "/store"]);
+
+const asked = (href: string): string => {
+  const [, path, query = "", hash = ""] = /^([^?#]*)(\?[^#]*)?(#.*)?$/.exec(href) ?? [href, href];
+  return /[?&]lang=/.test(query) ? href : `${path}?lang=en${query.length > 1 ? `&${query.slice(1)}` : ""}${hash}`;
+};
+
+/** A link from the website into the app (sign-up, log-in, the demo, a theme's demo store, the dashboard) in the language on
+    screen: "/signup?tab=login" → "/signup?lang=en&tab=login" in English. Any other link is given back as it is. Every link of
+    siteContent.ts gets it there (localize); one written in a component goes through this or inLang. */
+export const appInLang = (href: string, lang: "ar" | "en"): string =>
+  lang === "en" && APP_PATHS.has(href.split(/[?#]/)[0]) ? asked(href) : href;
 
 /** The address of a page in the language on screen ("/solutions/payments" on an English page → "/en/solutions/payments";
-    "/privacy" → "/privacy?lang=en"). Other links (sign-up, a store, "#faq") are given back as they are. */
+    "/privacy" → "/privacy?lang=en", and so the app's: appInLang). Other links (a store, "#faq") are given back as they are. */
 export function inLang(href: string, lang: "ar" | "en"): string {
   if (lang !== "en") return href;
-  const [path, rest = ""] = href.split(/(?=[?#])/);
-  if (LEGAL_PATHS.has(path)) return rest.startsWith("?") ? `${path}?lang=en&${rest.slice(1)}` : `${path}?lang=en${rest}`;
-  return path === "/" || PATHS.has(path) ? enPath(path) + rest : href;
+  const path = href.split(/[?#]/)[0];
+  if (LEGAL_PATHS.has(path)) return asked(href);
+  return path === "/" || PATHS.has(path) ? enPath(path) + href.slice(path.length) : appInLang(href, lang);
 }
 
 /** Search engines' language twins for a page's metadata (alternates.languages) */

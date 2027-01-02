@@ -28,6 +28,7 @@ describe("written once", () => {
         "components/moneyText.ts": "amounts",
         "components/arCount.ts": "plain numbers",
         "components/jordanTime.ts": "dates and times",
+        "components/diwan/staffClaude.ts": "a country's name (Intl.DisplayNames), no number or date",
       }),
     ).toEqual([]);
   });

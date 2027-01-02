@@ -2,6 +2,7 @@
 
 import { Fragment, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { merchantCall } from "./merchantApi";
+import { useMsg, type Msg } from "./message";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { countNum } from "./arCount";
 import { brandName } from "./content";
@@ -173,7 +174,7 @@ export function Orders() {
   const [found, setFound] = useState<{ key: string; next: string | null; total: number } | null>(null);
   /* what the last status change of an order left to say (it failed, was refused, or some stock could not go back), kept
      with that order (its keyOf) and shown only on it */
-  const [notice, setNotice] = useState<{ key: string; text: string; warn?: boolean } | null>(null);
+  const [notice, setNotice] = useState<{ key: string; text: Msg; warn?: boolean } | null>(null);
   /* how many store orders the shop has in each status, all of them and not only the pages loaded (GET /api/orders) */
   const [serverCounts, setServerCounts] = useState<Record<StatusKey, number> | null>(null);
   const all = useMemo<Row[]>(() => [...orders, ...serverOrders], [orders, serverOrders]);
@@ -186,7 +187,7 @@ export function Orders() {
   /* why the order is deleted: required, and sent to Bastah with the deletion */
   const [reason, setReason] = useState("");
   /* why it was not deleted: the dialog stays open with his reason and says so */
-  const [deleteFailed, setDeleteFailed] = useState("");
+  const [deleteFailed, setDeleteFailed] = useMsg(lang);
   const reasonRef = useRef<HTMLTextAreaElement>(null);
   /* one deletion per dialog, even on a double click */
   const deleting = useRef(false);
@@ -434,7 +435,7 @@ export function Orders() {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeDeleteNow.current();
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [confirmDelete]);
+  }, [confirmDelete, setDeleteFailed]);
 
   /* every order in each status: the ones he keeps himself, and all of his store orders as the server counted them
      (not only the pages loaded) */
@@ -577,25 +578,29 @@ export function Orders() {
   const panelOf = useRef<string | null>(null);
   const sayNotBack = (lines: StockLine[], key?: string) => {
     if (!lines.length || (key && panelOf.current === key)) return;
-    showToast({ key: NOT_BACK, tone: "warn", title: notBackText(lines), duration: 12_000, closable: true, closeLabel: b.close });
+    showToast({ key: NOT_BACK, tone: "warn", title: notBackText(lines), duration: 12_000, closable: true });
   };
-  const notBackText = (lines: StockLine[]) => o.notBack.replace("{items}", itemsText(sumLines(lines), lang));
+  const notBackText = (lines: StockLine[]): Msg => (l) => ordersCopy[l].notBack.replace("{items}", itemsText(sumLines(lines), l));
   /* each store order's latest status change: an older one that fails never puts its status back over a newer one */
   const changeSeq = useRef(new Map<string, number>());
   const off = (st: StatusKey) => st === "cancelled" || st === "refunded";
+  const whyNot = (why?: string): Msg => (l) => {
+    const w = ordersCopy[l];
+    return why === "changed" ? w.statusChanged : why === "returned" ? w.statusReturned : why === "return-open" ? w.statusReturnOpen : w.statusFailed;
+  };
   /* why the order `id` of his own was not moved, itself of the many moved with it; null: it was */
-  const ownWhy = (r: Outcome, id: number): string | null => {
+  const ownWhy = (r: Outcome, id: number): Msg | null => {
     const not = notMoved(r, id);
     if (!not) return null;
     const { why, short } = not;
-    if (why === "no-stock") return shortText(short, lang);
-    return why === "offline" ? notKept[lang].offline : why === "changed" ? o.statusChanged : why === "returned" ? o.statusReturned : why === "return-open" ? o.statusReturnOpen : o.statusFailed;
+    if (why === "no-stock") return (l) => shortText(short, l);
+    return why === "offline" ? (l) => notKept[l].offline : whyNot(why);
   };
   /* His own orders moved, all in one change (parts of MOVE_BATCH). An order from his store preview takes its stock once he
      confirms it and gives it back when he cancels it, in the same change (store/ownOrders.ts). Gives what setOrderStatus
      does, for each. */
-  const moveOwn = async (asked: { x: Row; nx: StatusKey }[], stuck: StockLine[]): Promise<{ x: Row; why: string | null }[]> => {
-    const out: { x: Row; why: string | null }[] = [];
+  const moveOwn = async (asked: { x: Row; nx: StatusKey }[], stuck: StockLine[]): Promise<{ x: Row; why: Msg | "" | null }[]> => {
+    const out: { x: Row; why: Msg | "" | null }[] = [];
     const going = asked.filter(({ x }) => {
       const busy = holds.busy(keyOf(x));
       if (busy) out.push({ x, why: "" });
@@ -633,13 +638,13 @@ export function Orders() {
      done). A store order shows its new status at once, and the answer here is the server's (or that it was not reached):
      the caller says it in the corner, so each move gets one toast, true either way. `stuck` gets the pieces that could not
      go back to stock, for the caller to say too (sayNotBack). */
-  const setOrderStatus = async (asked: Row, s: StatusKey, stuck: StockLine[] = []): Promise<string | null> => {
+  const setOrderStatus = async (asked: Row, s: StatusKey, stuck: StockLine[] = []): Promise<Msg | "" | null> => {
     /* one of his own as it is now: the confirm box may have waited while another tab moved or deleted it, and moving the
        old copy would take its stock twice (a store order's `from` is checked by the server) */
     const now: Row | undefined = asked.serverId ? asked : ordersNow.current.find((x) => x.id === asked.id);
     const row = now ?? asked;
     if (now?.status === asked.status && row.status === s) return null;
-    const refuse = (text: string) => {
+    const refuse = (text: Msg) => {
       setNotice({ key, text });
       return text;
     };
@@ -648,7 +653,7 @@ export function Orders() {
     const key = keyOf(row);
     if (holds.busy(key)) return "";
     if (!serverId) {
-      if (!now || now.status !== asked.status) return refuse(o.statusChanged);
+      if (!now || now.status !== asked.status) return refuse(whyNot("changed"));
       return (await moveOwn([{ x: row, nx: s }], stuck))[0].why;
     }
     /* an order from his public store: shown at once, saved on the server, and put back if the server did not take it.
@@ -708,20 +713,20 @@ export function Orders() {
         });
     };
     /* `moved`: the order took its stock or gave it back (confirming, cancelling...): the products are fetched again */
-    type Sent = { ok: true; notBack: StockLine[]; moved: boolean } | { ok: false; why: "offline" | "changed" | "no-stock" | "returned" | "return-open" | "failed"; short?: StockLine[]; text?: string };
+    type Sent = { ok: true; notBack: StockLine[]; moved: boolean } | { ok: false; why: "offline" | "changed" | "no-stock" | "returned" | "return-open" | "failed"; short?: StockLine[]; text?: Msg };
     /* `from`: always the status the page showed, so the server changes it only while the order still has it (a change
        or an undo never overwrites a newer change made elsewhere) */
     const send = async (st: StatusKey, from: StatusKey): Promise<Sent> => {
       const r = await merchantCall(`/api/orders/${serverId}`, "PATCH", { status: st, from }, { wait: 30_000 });
-      if (!r) return { ok: false, why: "offline", text: whyRefused(lang, r) };
+      if (!r) return { ok: false, why: "offline", text: (l) => whyRefused(l, r) };
       const j = r.data;
       if (r.status === 200) return { ok: true, notBack: stockLines(j.notBack), moved: j.moved === true };
       if (r.status === 409 && j.result === "no-stock") return { ok: false, why: "no-stock", short: stockLines(j.short) };
       if (r.status === 409 && (j.result === "changed" || j.result === "returned" || j.result === "return-open")) return { ok: false, why: j.result };
-      return { ok: false, why: "failed", text: whyRefused(lang, r) };
+      return { ok: false, why: "failed", text: (l) => whyRefused(l, r) };
     };
-    const refusal = (x: Extract<Sent, { ok: false }>) =>
-      x.why === "no-stock" ? shortText(x.short ?? [], lang) : x.why === "changed" ? o.statusChanged : x.why === "returned" ? o.statusReturned : x.why === "return-open" ? o.statusReturnOpen : x.text || o.statusFailed;
+    const refusal = (x: Extract<Sent, { ok: false }>): Msg =>
+      x.why === "no-stock" ? (l) => shortText(x.short ?? [], l) : (l) => x.text?.(l) || whyNot(x.why)(l);
     const seq = (changeSeq.current.get(serverId) ?? 0) + 1;
     changeSeq.current.set(serverId, seq);
     const latest = () => changeSeq.current.get(serverId) === seq;
@@ -759,7 +764,7 @@ export function Orders() {
     const key = keyOf(row);
     setNotice(null);
     changes.start([serverId]);
-    const r = await sendPaid(serverId, lang);
+    const r = await sendPaid(serverId);
     changes.end([serverId]);
     const take = (to: (x: Row) => Row) => {
       const one = (x: Row): Row => (x.serverId === serverId ? to(x) : x);
@@ -772,10 +777,10 @@ export function Orders() {
       if (r.moved) changedOutside(["products"]);
       return;
     }
-    if (r.why === "no-stock") return setNotice({ key, text: shortText(r.short, lang) });
+    if (r.why === "no-stock") return setNotice({ key, text: (l) => shortText(r.short, l) });
     if (r.why === "failed") return setNotice({ key, text: r.text });
     /* changed elsewhere (cancelled meanwhile, or gone): the order as the server has it now */
-    setNotice({ key, text: o.statusChanged });
+    setNotice({ key, text: whyNot("changed") });
     const newer = changes.since(changes.now());
     void orderNow(row).then((got) => got && !newer(serverId) && take(() => got));
   };
@@ -794,7 +799,7 @@ export function Orders() {
       const sold = r.result === "refused" && r.code === "sold";
       /* it was a sale once, which this page did not know: read again, so it is no longer offered to be deleted */
       if (sold) void reloadKinds(["orders"]);
-      return setDeleteFailed(sold ? o.deleteSold : r.result === "changed" ? o.statusChanged : r.result === "refused" ? o.deleteCheckFailed : notKept[lang][r.result]);
+      return setDeleteFailed((l) => sold ? ordersCopy[l].deleteSold : r.result === "changed" ? ordersCopy[l].statusChanged : r.result === "refused" ? ordersCopy[l].deleteCheckFailed : notKept[l][r.result]);
     }
     setSelected(null);
     setConfirmDelete(false);
@@ -957,7 +962,7 @@ export function Orders() {
         const no = await setOrderStatus(row, to, stuck);
         /* an earlier move of it is still on its way: not made, and said */
         if (no === "") toast(o.statusFailed, "", true);
-        else if (no) toast(no, "", true);
+        else if (no) toast(no(lang), "", true);
         else toast(b.updated.replace("{n}", String(row.id)), o.statuses[to]);
         sayNotBack(stuck, keyOf(row));
       },
@@ -1170,7 +1175,7 @@ export function Orders() {
     const refused = answers.flatMap(({ x, why }) => (why === null ? [] : [{ x, why }]));
     const moved = answers.length - refused.length;
     if (moved) toast(b.movedNext.replace("{x}", String(moved)), refused.length ? "" : kept ? b.movedNextKept : b.movedNextEach);
-    refused.filter(({ why }) => why).slice(0, 3).forEach(({ x, why }) => toast(`${b.order} \u2066#${x.id}\u2069`, why, true));
+    refused.flatMap(({ x, why }) => (why ? [{ x, why }] : [])).slice(0, 3).forEach(({ x, why }) => toast(`${b.order} \u2066#${x.id}\u2069`, why(lang), true));
     sayNotBack(stuck);
     if (!refused.length) return;
     /* the ones that did not move are selected again, so he sees which */
@@ -1551,7 +1556,7 @@ export function Orders() {
             const no = await setOrderStatus(current, to, stuck);
             /* the second press of a double click */
             if (no === "") return;
-            if (no) toast(no, "", true);
+            if (no) toast(no(lang), "", true);
             else toast(b.updatedPanel, o.statuses[to]);
             sayNotBack(stuck, keyOf(current));
           }}
@@ -1698,7 +1703,7 @@ export function Orders() {
             {choices.map((k) => <option key={k} value={k}>{o.statuses[k]}</option>)}
           </select>
         </div>
-        {notice?.key === keyOf(row) && <p role={notice.warn ? "status" : "alert"} className={`text-sm ${notice.warn ? "text-amber-700" : "text-rose-600"}`}>{notice.text}</p>}
+        {notice?.key === keyOf(row) && <p role={notice.warn ? "status" : "alert"} className={`text-sm ${notice.warn ? "text-amber-700" : "text-rose-600"}`}>{notice.text(lang)}</p>}
         {/* an order from his public store stays on the server: it is cancelled, not deleted. One of his own that was ever
             a sale stays too (R31): Delete is off, with why */}
         {!row.serverId && !row.deletedWhy && (() => {

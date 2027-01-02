@@ -102,7 +102,7 @@ describe("the Apps page", () => {
       [meta({ id }), "Connected"],
       [meta({ id, on: false }), "Turned off"],
       [meta({ id, live: false }), "Paused for now"],
-      [meta({ id, allowed: false, from: "growth" }), "In the Growth plan"],
+      [meta({ id, allowed: false, from: "growth" }), "In the Launch plan"],
     ] as const) {
       px = state;
       expect(html("en", createElement(Apps)).split("<li ")[APPS.indexOf(app) + 1]).toContain(said);
@@ -124,7 +124,7 @@ describe("the Apps page", () => {
       [google({ id: ID, on: true }), "Connected"],
       [google({ id: ID }), "Turned off"],
       [google({ id: ID, on: true, offered: false }), "Paused for now"],
-      [google({ id: ID, on: true, allowed: false, from: "growth" }), "In the Growth plan"],
+      [google({ id: ID, on: true, allowed: false, from: "growth" }), "In the Launch plan"],
     ] as const) {
       ga = state;
       for (const x of [card(), page()]) expect(x, says).toContain(`>${says}<`);
@@ -161,7 +161,7 @@ describe("the Apps page", () => {
     expect(html("en", createElement(AppPage, { app: c })).split('id="claude-apps"')[1].split("</section>")[0].match(/>Disconnect</g)).toHaveLength(2);
     /* a plan without it: which plan has it, and no Connect; one connected before can still be ended, and says it is paused */
     claude = made(0, false);
-    for (const x of [card(), top()]) expect([x.includes("In the Growth plan"), /Ready to connect|>Connect</.test(x)]).toEqual([true, false]);
+    for (const x of [card(), top()]) expect([x.includes("In the Launch plan"), /Ready to connect|>Connect</.test(x)]).toEqual([true, false]);
     /* the button pays for that plan (a plan that ended keeps what it has: never his own once more) */
     expect(top()).toMatch(/href="\/settings\/plan\?plan=growth"[^>]*>Upgrade</);
     claude = made(1, false);

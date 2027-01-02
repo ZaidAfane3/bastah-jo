@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useBoxErrors } from "../useSending";
+import { useMsg, type Msg } from "../message";
 import { CLIQ_SENT, isOrderStatus, statusWord, payWord } from "../orderWords";
 import { DkIcon, type DkIconName } from "../dash/Icon";
 import { dateText } from "../jordanTime";
@@ -480,7 +481,7 @@ function RateOrder({ o, lang, onRated }: { o: Order; lang: Lang; onRated: Rated 
   const now = useRef<RatingForm>({ stars, text, show });
   now.current = { stars, text, show };
   const [state, setState] = useState<"idle" | "sending" | "sent" | "deleting">("idle");
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useMsg(lang);
   const fold = useRef<HTMLDivElement>(null);
   /* no longer delivered: only deleting it */
   const notNow = o.status !== "delivered";
@@ -500,7 +501,7 @@ function RateOrder({ o, lang, onRated }: { o: Order; lang: Lang; onRated: Rated 
     return { kept: json?.result === "ok" || (json?.result === "shown-only" && !!saved && saved.stars === sent.stars && saved.text === sent.text.trim()), changed };
   };
   const send = async () => {
-    if (!stars) return setProblem(w.rateNoStars);
+    if (!stars) return setProblem((l) => W[l].rateNoStars);
     setProblem("");
     setState("sending");
     try {
@@ -517,11 +518,11 @@ function RateOrder({ o, lang, onRated }: { o: Order; lang: Lang; onRated: Rated 
         /* his stars or words were not kept (the order is no longer delivered): said, never "sent". The form now shows
            what was kept, read-only, with nothing more to send */
         setState("idle");
-        setProblem(doneIn(w.rateKept, o, lang));
+        setProblem((l) => doneIn(W[l].rateKept, o, l));
       }
     } catch {
       setState("idle");
-      setProblem(w.rateFailed);
+      setProblem((l) => W[l].rateFailed);
     }
   };
   const remove = async () => {
@@ -537,7 +538,7 @@ function RateOrder({ o, lang, onRated }: { o: Order; lang: Lang; onRated: Rated 
       settle(r.json && { ...r.json, rating: null }, sent);
     } catch {
       setState("idle");
-      setProblem(w.rateDeleteFailed);
+      setProblem((l) => W[l].rateDeleteFailed);
     }
   };
   /* a change after it was sent offers to send again */
@@ -651,7 +652,7 @@ function ProfilePage({ lang }: { lang: Lang }) {
   /* the form as it is now, for a save's answer: what he typed while it was saving stays */
   const pNow = useRef<Profile | null>(null);
   pNow.current = p;
-  const [errors, setErrors] = useBoxErrors<{ firstName?: string; phone?: string }>({ firstName: p?.firstName, phone: p?.phone });
+  const [errors, setErrors] = useBoxErrors<{ firstName?: Msg; phone?: Msg }>({ firstName: p?.firstName, phone: p?.phone }, lang);
   const [state, setState] = useState<"idle" | "saving" | "saved" | "failed">("idle");
   if (failed || !p) return <NoProfile lang={lang} failed={failed} onRetry={() => void load()} />;
   const edit = (k: keyof Profile, v: string) => {
@@ -674,7 +675,7 @@ function ProfilePage({ lang }: { lang: Lang }) {
       else if (r.json?.result === "invalid" && Array.isArray(r.json.fields)) {
         /* (a box he corrected while it was saving is not the one refused) */
         const bad = (r.json.fields as (keyof Profile)[]).filter((k) => pNow.current?.[k] === sent[k]);
-        setErrors({ ...(bad.includes("firstName") ? { firstName: w.errFirst } : {}), ...(bad.includes("phone") ? { phone: phoneError[lang] } : {}) });
+        setErrors({ ...(bad.includes("firstName") ? { firstName: (l: Lang) => W[l].errFirst } : {}), ...(bad.includes("phone") ? { phone: (l: Lang) => phoneError[l] } : {}) });
         setState("idle");
       } else {
         /* another shopper is signed in now: nothing was saved, and the page opens again as that person's */
@@ -739,7 +740,7 @@ function SettingsPage({ lang }: { lang: Lang }) {
   const w = W[lang];
   const { p, setP, account, failed, load } = useProfile();
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useMsg(lang);
   if (failed || !p) return <NoProfile lang={lang} failed={failed} onRetry={() => void load()} />;
   const toggle = async () => {
     if (busy) return;
@@ -751,7 +752,7 @@ function SettingsPage({ lang }: { lang: Lang }) {
       const r = await post("/api/shopper/promo", { account, on: want });
       if (r.json?.result !== "ok") {
         setP({ ...p, promo: !want });
-        setProblem(r.status === 401 ? "" : r.status === 0 ? w.net : w.errSave);
+        setProblem((l) => r.status === 401 ? "" : r.status === 0 ? W[l].net : W[l].errSave);
         if (r.status === 401) void refreshShopper(true);
         if (r.json?.result === "other-account") await refreshShopper();
       }

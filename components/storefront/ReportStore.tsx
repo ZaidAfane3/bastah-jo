@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { sendChange } from "../sendChange";
+import { type Msg } from "../message";
 import { useBoxErrors, useSending } from "../useSending";
 import { REASON_WORDS, REPORT_LIMITS, REPORT_REASONS, reportContact, type ReportReason } from "../storeReports";
 import { visibleLength } from "../safe";
@@ -61,7 +62,7 @@ export function ReportStore({ slug, lang }: { slug: string; lang: "en" | "ar" })
   const [contact, setContact] = useState("");
   const [done, setDone] = useState(false);
   const form = useSending();
-  const [errs, setErrs] = useBoxErrors<{ body?: string; contact?: string }>({ body, contact });
+  const [errs, setErrs] = useBoxErrors<{ body?: Msg; contact?: Msg }>({ body, contact }, lang);
 
   const box = useRef<HTMLDivElement>(null);
   const close = () => { if (!form.busy || done) setOpen(false); };
@@ -81,9 +82,9 @@ export function ReportStore({ slug, lang }: { slug: string; lang: "en" | "ar" })
 
   const send = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (visibleLength(body) < REPORT_LIMITS.min) return setErrs({ body: w.detailsShort });
+    if (visibleLength(body) < REPORT_LIMITS.min) return setErrs({ body: (l) => words[l].detailsShort });
     if (reportContact(contact) === null) {
-      setErrs({ contact: w.contactBad });
+      setErrs({ contact: (l) => words[l].contactBad });
       document.getElementById("report-contact")?.focus();
       return;
     }
@@ -94,8 +95,8 @@ export function ReportStore({ slug, lang }: { slug: string; lang: "en" | "ar" })
       form.reset();
       return setDone(true);
     }
-    if (r.status === 400 && r.data?.field === "contact") setErrs({ contact: w.contactBad });
-    else setErrs({ body: r.status === 429 ? w.slow : r.status === 400 ? w.detailsShort : w.failed });
+    if (r.status === 400 && r.data?.field === "contact") setErrs({ contact: (l) => words[l].contactBad });
+    else setErrs({ body: (l) => (r.status === 429 ? words[l].slow : r.status === 400 ? words[l].detailsShort : words[l].failed) });
   };
 
   const input = "w-full rounded-lg border border-neutral-300 bg-white px-3 text-sm text-neutral-900 outline-none focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/15";
