@@ -32,6 +32,44 @@ Say only what is true for visitors today: a feature still switched off in Diwan 
 A new top-level address also goes in `components/safe.ts` (`PAGES_ADDED_LATER` and `APP_PAGES`) so no store can take
 that name.
 
+## Plans and prices: one change, everywhere
+
+Owner's rule (2 Jan 2027): when a plan or a price changes, everything that mentions it changes too, in the same piece of work, in
+Arabic and English, without being asked. That is a plan's name, price, limit or feature, a plan added or removed, the free first
+orders, the days to choose a plan, and a theme's price. If one place can't change yet, say which one and why in the pull request.
+
+**The real numbers are in Diwan** (Settings > Plans, the `plans` setting), and staff can change them there with no code. So when
+the owner says a price changed in Diwan, the places typed by hand below still need a change in the code. `PLANS_DEFAULT`
+(`components/plans.ts`) is only the start until Diwan saves: change it to match. If it and Diwan differ, ask which is right.
+
+Follow Diwan by themselves, so never type a number there: the dashboard, the payment page, the plan checks on the server, the
+plan emails. Plan names there come from `PLAN_NAMES` (`components/plans.ts`).
+
+Typed by hand, so go through all of them each time (one that reads the plans' data by now needs no edit: take it off this list):
+
+- `components/site/pricingContent.ts`: the cards of `/pricing` (prices, products, campaign emails, features, free orders), its
+  questions, and the page's title and description (`PRICING_META`).
+- The questions: `components/site/questions.ts` (`COST_Q`: the lowest price, the free orders and a theme's price),
+  `components/site/faqContent.ts` (which plans have a feature), and the landing page's own copy in `components/siteContent.ts`.
+- `components/site/claudeContent.ts` (the plans with Claude), and any other page, title or description that names a plan or price.
+- `public/llms.txt`, its English part and its Arabic part: the prices, the free orders, which plans have each feature, and what
+  each plan allows (products and campaign emails a month) once that is written there.
+- `components/skillGuide.ts` (`/SKILL.md`): the free orders and the plans it names.
+- `components/jsonLd.tsx`, the hidden data search engines read: the landing page's questions follow `siteContent.ts`. Once it gives
+  the plan prices, take them from the plans' data; typed ones change with the rest.
+- Blog articles, wherever they are kept (`components/site/blogContent.ts`, or Diwan): text, title and summary. An article about cost,
+  such as `/blog/online-store-cost-jordan` once it is published, is checked at every price change, sums and examples too.
+- `components/legalContent.ts` (the terms): the free orders, and how plans are paid and end. It sends people to the pricing page for
+  prices: keep it so.
+- `README.md`, `docs/ON-LAUNCH.md`, `scripts/email-samples.mjs` (the sample email), and the tests that check these words.
+
+A theme's price is set in Diwan > Themes, and the themes and industry pages follow it. By hand: `components/themePrices.ts`, and the
+theme named in `COST_Q`.
+
+Before the pull request, search the whole repository for the old number, the old plan name in Arabic and English, and the old limit
+with and without its comma (`1,000`, `1_000`, `1000`). Every result is changed, or is about something else. An old payment or
+receipt keeps the price that was paid.
+
 ## README: keep it up to date
 
 Whenever a change adds, removes, renames or moves something the README describes, update `README.md` in the same pull

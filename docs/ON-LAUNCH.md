@@ -84,6 +84,8 @@ A new setting must also be named under the app's `environment` in docker-compose
 
 - [ ] Google Search Console: add bastah.co (DNS check), submit `https://bastah.co/sitemap.xml`.
 - [ ] Bing Webmaster Tools: import from Search Console, or add the site and submit the sitemap.
+- [ ] **Brave Search:** send `https://bastah.co` at https://search.brave.com/submit-url, once the site is open to search
+      engines. Claude's web search seems to use Brave (reported in March 2025).
 - [ ] **A sitemap for each store** (owner, 29 Dec 2026), as Shopify's stores have: `/<store>/sitemap.xml` with that store's
       own address, products, pages and categories only, so its merchant can give it to Google and be found faster. Close to
       the launch: search engines are closed until then. It never names another store, and `/sitemap.xml` and
@@ -96,14 +98,37 @@ A new setting must also be named under the app's `environment` in docker-compose
 - [ ] After a week: look at "Pages" in Search Console for 404s and "Duplicate without canonical".
 
 - [ ] Analytics for Bastah's own website (not the stores' Google Analytics): choose a tool (privacy-friendly, no cookie banner needed if possible) and add it at launch.
-- [ ] Free link and listing work (QA report section 07: directories, listings, profiles), then re-test what AI assistants
-      answer about Bastah about a month after launch.
+- [ ] **Make the name Bastah ours in search** (SEO list, problem 7, owner, 1 Jan 2027). The App Store has two other apps called
+      "Bastah", both for people selling their goods, and one search answered "Bastah" with a company from the UAE. bastah.co
+      came up in none of 16 searches in Arabic and English, which is normal while the site is closed; Shopify, Zid, Salla,
+      ShopGo, Zegashop, Shoplazza, Hostinger and OpenSooq came up instead.
+      - Open Bastah's Instagram and LinkedIn pages, with the same sentence on both and everywhere else Bastah is listed:
+        "Bastah (بسطة), online store builder for merchants in Jordan, bastah.co".
+      - Ask Jordanian directories and news sites to list Bastah, with that sentence (the free link and listing work of the QA
+        report, section 07: directories, listings, profiles).
+      - Ask the first merchants to mention Bastah.
+      - About a month after launch, do the searches again, and ask the AI assistants about Bastah again.
 
 ## 3. Content that waits for the owner
 
 - [ ] **Bastah's Instagram link** (owner, 29 Dec 2026: later): the website's footer shows the Instagram icon, but it can't be
       pressed until its address is in `components/siteContent.ts` (`social`, `instagram`). The WhatsApp icon beside it opens the
       number set in Diwan > Platform settings > Support contact, and needs one there.
+- [ ] **Unfinished notes on About and Contact** (SEO list, problem 15, owner, 2 Jan 2027: later). Visitors can read both today:
+      - About says "Founder story and photos: Content to come from Bastah". The owner gives the story and the photos, in Arabic and
+        English, and the developer puts them in (`components/site/aboutContent.ts`, `components/site/about.tsx`).
+      - Contact says the phone number is "To confirm". It goes by itself once a phone or WhatsApp number is set in Diwan >
+        Platform settings > Support contact.
+      - If the story is not ready when Bastah opens, hide its line until it is.
+- [ ] **Later: the commercial registration papers, so codes by WhatsApp can be added** (owner, 1 Jan 2027). They come before the
+      WhatsApp codes steps in section 1:
+      1. Have the commercial registration papers ready, with the business's legal name on them.
+      2. Use them for Meta's business verification. Check Meta's own list of accepted documents first.
+      3. Then follow section 1: the real WhatsApp account and number, the payment method, and the template in Arabic and English.
+      - **Check with Meta before paying for anything:** Vonage, a WhatsApp provider, says a code template also needs a daily limit
+        of 2,000+ conversations started by the business on that number (its help page of 7 Sep 2026). Meta's page on these
+        templates doesn't say so. On 1 Jan 2027 Meta's test account refused to make one: "does not have permission to create
+        message template", with no reason.
 - [ ] **Idea for the terms and privacy pages (owner, 29 Dec 2026): do them the way Cidea does.** The owner knows
       what is meant: ask him when this is started. The text is Bastah's own.
 - [ ] Privacy policy and terms (/privacy, /terms) are a starting version: have them checked by a lawyer before launch.
@@ -225,6 +250,16 @@ Set up once, in this order, by whoever has the server and Cloudflare:
 - [ ] An English /en/signup drawn on the server (today it answers 404 and /signup arrives in Arabic), and `lang="en"
       dir="ltr"` on the `<html>` tag of the /en pages (their content already arrives in English).
 - [ ] Readable product addresses (/store/product-name instead of ?p=).
+- [ ] **"Translate for me" button** (owner, 2 Jan 2027: later), for stores in Arabic and English: beside a product's name and
+      description, it writes the other language with Google's Cloud Translation. The product already keeps both languages
+      (`components/productWords.ts`).
+      - It is only a first draft: the merchant reads it, corrects it and saves. Nothing is translated or published by itself, as
+        a wrong size or material costs the merchant returns. Bastah's own pages don't use it: their words are written by hand.
+      - Cost (Google's price page, 2 Jan 2027): the first 500,000 characters a month are free, for all stores together, then $20
+        a million; spaces count too. At a guess of 300 characters a product, not measured, that is about 1,600 products a month
+        for free.
+      - A monthly limit for each store, and a spending limit for all of Bastah, so nobody can run up the bill.
+      - It needs a Google Cloud account with billing and its key on the server. The privacy policy then names Google for it.
 
 - [ ] Later, decided 17 Dec 2026 (owner): a "Messages" page in the dashboard for contact-form messages (they go to the bell
       and his email until then); a full cart page as one more "Cart design" choice; uploading a video file for the main cover (links only until
@@ -232,6 +267,13 @@ Set up once, in this order, by whoever has the server and Cloudflare:
       picker (when stores can sell outside Jordan).
 - [ ] Hide the "Continue without an account" button (kept for testing, owner decision 4 Dec) and make middleware ignore the `bastah-guest` cookie (components/guest.ts), so signed-out visitors always go to sign-in. The website's words that mention it go too, in Arabic and English
       (`components/site/contactContent.ts`, `components/site/questions.ts`).
+      - **All on the same day** (SEO list, problem 17, owner, 2 Jan 2027: later): or visitors look for a button that isn't there.
+        The words are in "Can I try Bastah before signing up?" (the questions, Marketing and Store design pages) and in the
+        Contact page's description for search engines. The SEO list's new words: "Open the demo".
+      - **Decide first what the demo opens.** Without that cookie, `/demo` sends a signed-out visitor to sign-up
+        (`middleware.ts`), so "Open the demo" would not be true. Either the demo dashboard stays open to everyone, or these words
+        and the links "Try the demo" and "Open the demo dashboard" (`components/siteContent.ts`) lead to the demo store
+        (`/store?theme=mada`), which opens without an account.
 
 ## Orders and customer data (owner, 10 Dec 2026)
 
@@ -383,6 +425,11 @@ On for Launch and Growth (Diwan's Plans card). Diwan > Settings > Meta Pixel sto
 - [ ] **Closed months:** the first report opened after a long time can be slow (it closes every month back to the store's
       first).
 
-## Lamma's price on the website's Themes page (23 Dec 2026)
-- [ ] **Say one price for the Lamma theme everywhere.** The website's Themes page says its price is still to be confirmed,
-      while the theme store in the dashboard sells it for 39 JOD.
+## Free themes on the website's Themes page (SEO list, problem 26, owner, 2 Jan 2027)
+- [ ] **Show that most themes are free.** `/solutions/themes` shows prices for two themes only, both paid (Lamma 39 JOD, Misk
+      19.99 JOD), and says "Buy one". Yet the pricing page says every plan has free themes, and the industry pages show many
+      (checked 2 Jan 2027: 26 of the theme store's 28 are free in `components/themePrices.ts`). For the developer, in Arabic and
+      English:
+      - Add the free themes to the page, or one line with a link to them (the industry pages, `/industries`, already show them).
+      - Change the words that only speak of buying: the line under the title and the page's description for search engines
+        (`components/site/themesContent.ts`).
