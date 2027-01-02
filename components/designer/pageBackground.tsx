@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Lang } from "../content";
+import { useMsg } from "../message";
 import { editLocked } from "../demoSandbox";
 import { pickPicture, whileReading } from "./image";
 import { switchPageBg } from "./pageBg";
@@ -28,9 +29,9 @@ function PageBackground({ lang, draft, update }: { lang: Lang; draft: Draft; upd
   const plan = usePlan();
   const url = useMediaUrl(bg.kind === "none" ? "" : bg.media);
   const gone = useMediaGone(bg.kind === "none" ? "" : bg.media);
-  const [problem, setProblem] = useState("");
+  const [problem, setProblem] = useMsg(lang);
   /* a picture that was taken but is very small: a warning, not a refusal */
-  const [small, setSmall] = useState("");
+  const [small, setSmall] = useMsg(lang);
   const [busy, setBusy] = useState(false);
   const set = (patch: Partial<typeof bg>) => update((d) => ({ ...d, config: { ...d.config, pageBackground: { ...d.config.pageBackground, ...patch } } }));
   const draftNow = useRef(bg);
@@ -62,7 +63,8 @@ function PageBackground({ lang, draft, update }: { lang: Lang; draft: Draft; upd
         /* the browser took it but Bastah's server did not (a video built in a way the server can't check): it would never
            reach the live store, so it is not kept here either. The background from before it is back, and he is told why. */
         const video = /^video\//.test(blob.type) || /\.(mp4|webm)$/i.test(draftNow.current.name);
-        setProblem(uploadProblemFor(video && r.problem === "type" ? "broken" : r.problem, imageRules.background, lang));
+        const why = video && r.problem === "type" ? "broken" : r.problem;
+        setProblem((l) => uploadProblemFor(why, imageRules.background, l));
         badFiles.current.add(id);
         let old = replaced.current.get(id);
         while (old && badFiles.current.has(old.media)) old = replaced.current.get(old.media);
@@ -90,7 +92,7 @@ function PageBackground({ lang, draft, update }: { lang: Lang; draft: Draft; upd
   const take = (file: File | undefined) =>
     whileReading(() => read(file)).catch(() => {
       setBusy(false);
-      setProblem(t.failed);
+      setProblem((l) => dc[l].pageBg.failed);
     });
   const read = async (file: File | undefined) => {
     if (!file || editLocked()) return;
@@ -102,15 +104,15 @@ function PageBackground({ lang, draft, update }: { lang: Lang; draft: Draft; upd
     if ("problem" in check) {
       /* an earlier pick still being read is let go, so nothing stays busy */
       setBusy(false);
-      return setProblem(uploadProblemFor(check.problem, imageRules.background, lang));
+      return setProblem((l) => uploadProblemFor(check.problem, imageRules.background, l));
     }
     const isVideo = check.kind === "mp4" || check.kind === "webm";
     /* a video behind the page is in a higher plan (components/plans.ts); the server refuses it too */
     if (isVideo && plan && !plan.features.backgroundVideo) {
       setBusy(false);
-      return setProblem(`${planLockWords[lang].title("backgroundVideo", plan.from.backgroundVideo)}.`);
+      return setProblem((l) => `${planLockWords[l].title("backgroundVideo", plan.from.backgroundVideo)}.`);
     }
-    setSmall(smallPictureNote(check.w, check.h, imageRules.background, lang));
+    setSmall((l) => smallPictureNote(check.w, check.h, imageRules.background, l));
     setBusy(true);
     /* a still picture is redrawn: right way up, without its hidden data (EXIF, GPS) */
     let media: Blob = file;
@@ -119,7 +121,7 @@ function PageBackground({ lang, draft, update }: { lang: Lang; draft: Draft; upd
       if (stale()) return;
       if ("problem" in picked) {
         setBusy(false);
-        return setProblem(uploadProblemFor(picked.problem, imageRules.background, lang));
+        return setProblem((l) => uploadProblemFor(picked.problem, imageRules.background, l));
       }
       media = await (await fetch(picked.url)).blob();
       const id = `bg-${Date.now().toString(36)}${seq.toString(36)}`;
@@ -129,7 +131,7 @@ function PageBackground({ lang, draft, update }: { lang: Lang; draft: Draft; upd
         return;
       }
       setBusy(false);
-      if (!ok) return setProblem(t.failed);
+      if (!ok) return setProblem((l) => dc[l].pageBg.failed);
       setProblem("");
       before.current = bg;
       replaced.current.set(id, draftNow.current);
@@ -145,7 +147,7 @@ function PageBackground({ lang, draft, update }: { lang: Lang; draft: Draft; upd
       return;
     }
     setBusy(false);
-    if (!ok) return setProblem(t.failed);
+    if (!ok) return setProblem((l) => dc[l].pageBg.failed);
     setProblem("");
     replaced.current.set(id, draftNow.current);
     set({ kind: isVideo ? "video" : "image", media: id, name: cleanFileName(file.name), size: media.size, pos: undefined, was: undefined });
@@ -211,7 +213,7 @@ function PageBackground({ lang, draft, update }: { lang: Lang; draft: Draft; upd
             /* a file that is not a picture or video is refused at once; the rest is read and kept by take() */
             const check = await checkImage(f, imageRules.background);
             if ("problem" in check) {
-              setProblem(uploadProblemFor(check.problem, imageRules.background, lang));
+              setProblem((l) => uploadProblemFor(check.problem, imageRules.background, l));
               return;
             }
             return () => void take(f);
@@ -251,7 +253,7 @@ function PageBackground({ lang, draft, update }: { lang: Lang; draft: Draft; upd
           {url && <PictureMover lang={lang} image={url} video={bg.kind === "video"} value={bg.pos} onChange={(pos) => set({ pos })} fill ratio="16 / 9" radius="10px" />}
         </div>
       )}
-      <PicNoteLine note={problem ? { tone: "error", text: problem } : gone ? { tone: "error", text: lang === "ar" ? "ملف هذه الخلفية لم يعد على هذا الجهاز، فلن يراها أحد. اختر الملف مرة أخرى أو أزل الخلفية." : "This background's file is no longer on this device, so nobody will see it. Choose the file again or remove the background." } : small ? { tone: "warn", text: small } : null} />
+      <PicNoteLine note={problem ? { tone: "error", text: () => problem } : gone ? { tone: "error", text: (l) => l === "ar" ? "ملف هذه الخلفية لم يعد على هذا الجهاز، فلن يراها أحد. اختر الملف مرة أخرى أو أزل الخلفية." : "This background's file is no longer on this device, so nobody will see it. Choose the file again or remove the background." } : small ? { tone: "warn", text: () => small } : null} />
       <div className="flex items-start gap-1.5 text-xs text-muted">
         {sizeIcon}
         {/* one short plain line; the sizes and limits behind a small "More" (designer notes: too technical for a merchant) */}

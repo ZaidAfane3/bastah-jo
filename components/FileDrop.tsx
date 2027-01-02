@@ -12,6 +12,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { DragEvent, ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useMsg } from "./message";
 import "./fileDrop.css";
 
 type Lang = "en" | "ar";
@@ -98,7 +99,7 @@ export function FileDrop({ lang, accept = "", multiple = false, onFiles, label, 
   const calm = !!useReducedMotion();
   const off = !!disabled || !!busy || !!full;
   const [over, setOver] = useState(false);
-  const [refused, setRefused] = useState("");
+  const [refused, setRefused] = useMsg(lang);
   const [near, setNear] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -108,7 +109,7 @@ export function FileDrop({ lang, accept = "", multiple = false, onFiles, label, 
   const add = (all: File[]) => {
     if (off || !all.length) return;
     const ok = all.filter((f) => accepts(f, accept));
-    setRefused(ok.length === all.length ? "" : all.length === 1 ? w.refused(all[0].name) : w.refusedSome);
+    setRefused((l) => ok.length === all.length ? "" : all.length === 1 ? words[l].refused(all[0].name) : words[l].refusedSome);
     if (ok.length) onFiles(multiple ? ok : ok.slice(0, 1));
   };
 

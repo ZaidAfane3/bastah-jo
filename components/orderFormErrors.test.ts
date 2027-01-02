@@ -33,15 +33,15 @@ describe("an error said on Save", () => {
 
 describe("an error of a form that says it through useSending.ts", () => {
   it.each([
-    ["CustomerMail.tsx", ["useSaid(typed)", "useSend(lang, orderId, [subject, message])", "useSend(lang, noticeId, reply)"]],
-    ["OrderReturns.tsx", ["useSaid([why, stock, amount, pay])", "useSaid(s)"]],
-    ["OrderReturnOpen.tsx", ["useSaid([pick, reason, note])"]],
-    ["CustomerEmails.tsx", ["useSaid(text)"]],
-    ["storefront/ReturnRequest.tsx", ["useSaid([step, number, code, long])", "useBoxErrors<"]],
-    ["storefront/ShopperSignIn.tsx", ["useSaid([step, email, code, long])"]],
+    ["CustomerMail.tsx", ["useSaid(typed, lang)", "useSend(lang, orderId, [subject, message])", "useSend(lang, noticeId, reply)"]],
+    ["OrderReturns.tsx", ["useSaid([why, stock, amount, pay], lang)", "useSaid(s, lang)"]],
+    ["OrderReturnOpen.tsx", ["useSaid([pick, reason, note], lang)"]],
+    ["CustomerEmails.tsx", ["useSaid(text, lang)"]],
+    ["storefront/ReturnRequest.tsx", ["useSaid([step, number, code, long], lang)", "useBoxErrors<"]],
+    ["storefront/ShopperSignIn.tsx", ["useSaid([step, email, code, long], lang)"]],
     ["storefront/ShopperPages.tsx", ["useBoxErrors<"]],
     ["storefront/ReportStore.tsx", ["useBoxErrors<"]],
-    ["CartAutoReminders.tsx", ["useSaid(v)"]],
+    ["CartAutoReminders.tsx", ["useSaid(v, lang)"]],
     ["Products.tsx", ["useBoxErrors<"]],
     ["InstagramReview.tsx", ["useBoxErrors<"]],
     ["DiscountForm.tsx", ["useBoxErrors<"]],

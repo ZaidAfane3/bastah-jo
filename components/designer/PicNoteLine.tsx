@@ -1,11 +1,13 @@
+import { usePrefs } from "../Prefs";
 import type { PicNote } from "./image";
 
 /** The line under an upload box: why a file was refused (red), or that the picture is very small (amber) */
 export function PicNoteLine({ note }: { note: PicNote }) {
+  const { lang } = usePrefs();
   if (!note) return null;
   return (
     <p role={note.tone === "error" ? "alert" : "status"} className={`text-xs ${note.tone === "error" ? "text-rose-600" : "rounded-lg bg-amber-500/10 px-2.5 py-1.5 font-semibold text-amber-800"}`}>
-      {note.text}
+      {note.text(lang)}
     </p>
   );
 }

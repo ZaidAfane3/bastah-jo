@@ -1,5 +1,6 @@
 "use client";
 
+import { useMsgs, type Msgs } from "./message";
 import { rowIcons, type TwoToneIcon } from "./setupIcons";
 import { useContext, useEffect, useState } from "react";
 import { content } from "./content";
@@ -13,7 +14,7 @@ import { isJordanMobile, savedMobile, shownMobile } from "./phone";
 import { cleanLine, cleanMoney, initialOf, isPickupAddress, visibleLength } from "./safe";
 import { ACCOUNT_LIMITS } from "./safeAccount";
 import { FileDrop } from "./FileDrop";
-import { approvedForPhone, hasUsableProof, MAX_PROOFS, ProofRows, proofsInPlay, ProofsUnread, syncProofPartner, unreadWords, usePartnerProofs } from "./partnerProofs";
+import { approvedForPhone, hasUsableProof, MAX_PROOFS, ProofRows, proofsInPlay, ProofsUnread, syncProofPartner, unreadSave, usePartnerProofs } from "./partnerProofs";
 import { typedMoney } from "./records";
 import { currencyWord } from "./moneyText";
 import { bad, card3d, FieldError, focusFirst, icon, Label, PhoneField, PreviewPanel, RequiredNote, SaveButton, type StepProps, StepSave, TwoTone } from "./OnboardingParts";
@@ -90,19 +91,19 @@ export function ShippingStep({ store, onSave }: StepProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the language alone is followed below
   }, [store]);
   /* the proofs go to Bastah's server as soon as they are picked (components/partnerProofs.tsx) */
-  const { proofs, error, busy, ready: proofsReady, unread: proofsUnread, retry: retryProofs, sends: proofsSent, add: addProofs, remove: removeProof, keep: keepProofs } = usePartnerProofs(own?.proofs ?? [], s, lang);
-  const [errors, setErrors] = useState<{ city?: string; address?: string; name?: string; phone?: string; fee?: string; cities?: string; pays?: string; proof?: string }>({});
+  const { proofs, error, busy, ready: proofsReady, unread: proofsUnread, retry: retryProofs, sends: proofsSent, add: addProofs, remove: removeProof, keep: keepProofs } = usePartnerProofs(own?.proofs ?? [], lang);
+  const [errors, setErrors] = useMsgs<"city" | "address" | "name" | "phone" | "fee" | "cities" | "pays" | "proof">(lang);
   const saving = useContext(StepSave);
   const cityEn = inLang(city, { en: content.en.onboarding.shipping.allCities, ar: content.ar.onboarding.shipping.allCities }, "en");
   useLeaveGuard(useChanged([mode, pays, cityEn, address, kind, name, phone, fee, cities]) && saving?.state !== "success");
   /* the proof he was asked for arrived (its upload finished): the red line under the field goes */
   useEffect(() => {
     if (!busy && hasUsableProof(proofs, phone)) setErrors((x) => (x.proof ? { ...x, proof: undefined } : x));
-  }, [busy, proofs, phone]);
+  }, [busy, proofs, phone, setErrors]);
   /* his files loaded after all: the line that asked him to wait for them goes */
   useEffect(() => {
-    if (proofsReady) setErrors((x) => (x.proof === unreadWords[lang].save ? { ...x, proof: undefined } : x));
-  }, [proofsReady, lang]);
+    if (proofsReady) setErrors((x) => (x.proof === unreadSave ? { ...x, proof: undefined } : x));
+  }, [proofsReady, setErrors]);
 
   /* Images and PDFs only, up to 5 files of 5 MB in play (rejected ones don't count), checked from their bytes. Each one is sent with the partner as typed
      now; saving the step tells the server the final name (syncProofPartner). */
@@ -171,11 +172,11 @@ export function ShippingStep({ store, onSave }: StepProps) {
   if (mode === "seen") {
     const saveSeen = () => {
       /* A courier collects from the address, so Bastah Ship needs both */
-      const next: typeof errors = {};
+      const next: Msgs<keyof typeof errors> = {};
       /* a city Bastah Ship no longer serves is never saved again: he chooses one it serves */
-      if (city === "" || !shipServes(platform, city)) next.city = s.errCity;
-      if (!isPickupAddress(address)) next.address = s.errAddress;
-      if (paysMissing()) next.pays = payWords[lang].none;
+      if (city === "" || !shipServes(platform, city)) next.city = (l) => content[l].onboarding.shipping.errCity;
+      if (!isPickupAddress(address)) next.address = (l) => content[l].onboarding.shipping.errAddress;
+      if (paysMissing()) next.pays = (l) => payWords[l].none;
       if (next.city || next.address || next.pays) {
         setErrors(next);
         focusFirst([next.pays && "ob-ship-pays", next.city && "ob-ship-city", next.address && "ob-ship-address"].filter(Boolean) as string[]);
@@ -276,19 +277,19 @@ export function ShippingStep({ store, onSave }: StepProps) {
 
   /* Who delivers: their name and a working number must be filled */
   const saveOwn = async () => {
-    const next: typeof errors = {};
-    if (visibleLength(name) < 2) next.name = s.errName;
-    if (!phoneOk) next.phone = s.phoneInvalid;
+    const next: Msgs<keyof typeof errors> = {};
+    if (visibleLength(name) < 2) next.name = (l) => content[l].onboarding.shipping.errName;
+    if (!phoneOk) next.phone = (l) => content[l].onboarding.shipping.phoneInvalid;
     const amount = cleanMoney(fee, ACCOUNT_LIMITS.shipFee);
-    if (fee.trim() === "") next.fee = feeWords[lang].empty;
-    else if (amount === "") next.fee = feeWords[lang].bad.replace("{max}", String(ACCOUNT_LIMITS.shipFee));
-    if (!savedCities(cities).length) next.cities = lang === "ar" ? "اختر مدينة واحدة على الأقل توصّل إليها." : "Choose at least one city you deliver to.";
-    if (paysMissing()) next.pays = payWords[lang].none;
+    if (fee.trim() === "") next.fee = (l) => feeWords[l].empty;
+    else if (amount === "") next.fee = (l) => feeWords[l].bad.replace("{max}", String(ACCOUNT_LIMITS.shipFee));
+    if (!savedCities(cities).length) next.cities = (l) => l === "ar" ? "اختر مدينة واحدة على الأقل توصّل إليها." : "Choose at least one city you deliver to.";
+    if (paysMissing()) next.pays = (l) => payWords[l].none;
     /* his own courier needs at least one proof sent for it (owner decision 2026-12-04; Bastah Ship needs none): a file
        still on its way, or the server's list not read yet, is waited for rather than counted or refused */
-    if (proofsUnread) next.proof = unreadWords[lang].save;
-    else if (busy || !proofsReady) next.proof = s.errProofWait;
-    else if (!hasUsableProof(proofs, phone)) next.proof = s.errProof;
+    if (proofsUnread) next.proof = unreadSave;
+    else if (busy || !proofsReady) next.proof = (l) => content[l].onboarding.shipping.errProofWait;
+    else if (!hasUsableProof(proofs, phone)) next.proof = (l) => content[l].onboarding.shipping.errProof;
     setErrors(next);
     const wrong = (["pays", "name", "phone", "fee", "cities", "proof"] as const).filter((k) => next[k]);
     if (wrong.length) {

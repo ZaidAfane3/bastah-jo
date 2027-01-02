@@ -1,9 +1,9 @@
 "use client";
 
 import { ShopAndOwner, ShopLink, ShopOnly, useUrlParam } from "@/components/diwan/shopBits";
-import { useSaid, useSending } from "@/components/useSending";
+import { useSending } from "@/components/useSending";
 import { useEffect, useState } from "react";
-import { ListTop, Accent, Empty, area, Badge, Btn, SaveBtn, card, field, Loaded, LoadMore, opensRows, PageHead, send, UnderRow, useFmt, useMore, useT, type Tone, chip } from "@/components/diwan/ui";
+import { ListTop, Accent, Empty, area, Badge, Btn, SaveBtn, card, field, Loaded, LoadMore, opensRows, PageHead, send, UnderRow, useFmt, useMore, useDiwanMsg, useT, type Tone, chip } from "@/components/diwan/ui";
 import { saveFail, saveFailWords } from "@/components/diwan/saveFail";
 import { useAskUnsaved } from "@/components/diwan/useUnsaved";
 import { useLeaveCheck, useLeaveGuard } from "@/components/leaveGuard";
@@ -234,7 +234,7 @@ function ReportForm({ row, statusName, onClose, onDone }: { row: Row; statusName
   /* what the form was filled from (sent with a save), and what another staff member saved meanwhile */
   const [was, setWas] = useState({ status: row.status, notes: row.notes });
   const [newer, setNewer] = useState<{ status: Status; notes: string } | null>(null);
-  const [err, setErr] = useSaid([status, notes]);
+  const [err, setErr] = useDiwanMsg([status, notes]);
   const fill = (x: { status: Status; notes: string }) => {
     setStatus(x.status);
     setNotes(x.notes);
@@ -265,7 +265,7 @@ function ReportForm({ row, statusName, onClose, onDone }: { row: Row; statusName
       setNotes((cur) => (cur === notes ? kept.notes : cur));
       saving.afterSaved(onDone);
     } else if (r.data?.result === "changed") setNewer(r.data.now);
-    else setErr(saveFailWords(t, saveFail(r)));
+    else setErr((t) => saveFailWords(t, saveFail(r)));
   };
 
   return (
@@ -301,21 +301,21 @@ function AddReport({ onDone }: { onDone: (added: boolean) => void }) {
   const [shop, setShop] = useState("");
   const [reason, setReason] = useState<ReportReason>("scam");
   const [body, setBody] = useState("");
-  const [err, setErr] = useSaid([shop, reason, body]);
+  const [err, setErr] = useDiwanMsg([shop, reason, body]);
   const adding = useSending();
   const busy = adding.busy;
   const leave = useLeaveGuard(!!(shop.trim() || body.trim()) || reason !== "scam", busy);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (body.trim().length < REPORT_LIMITS.min) return setErr(t(`Write at least ${REPORT_LIMITS.min} characters.`, `اكتب ${REPORT_LIMITS.min} أحرف على الأقل.`));
+    if (body.trim().length < REPORT_LIMITS.min) return setErr((t) => t(`Write at least ${REPORT_LIMITS.min} characters.`, `اكتب ${REPORT_LIMITS.min} أحرف على الأقل.`));
     setErr("");
     const r = await adding.send(() => send("/api/diwan/complaints", "POST", { shop: shop.trim(), reason, body }));
     if (!r) return;
     if (r.ok) onDone(true);
     else
       setErr(
-        r.data?.result === "no-shop"
+        (t) => r.data?.result === "no-shop"
           ? t("No store matches. Use the store's number, its owner's email or its store link.", "لا يوجد متجر مطابق. استخدم رقم المتجر أو بريد صاحبه أو رابط المتجر.")
           : saveFailWords(t, saveFail(r)),
       );

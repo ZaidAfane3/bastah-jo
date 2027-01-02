@@ -32,6 +32,6 @@ export const POST = staffRoute(CONNECT_PERM, async (req, me) => {
     if (refused) return refused;
     if (!mark) return expired();
   }
-  const to = await answerStaffRequest(b.id, me.id, b.allow, mark);
+  const to = await answerStaffRequest(req, b.id, me.id, b.allow, mark);
   return to ? answer({ result: "ok", to: fromHere(baseOf(req), to) }) : expired();
 });

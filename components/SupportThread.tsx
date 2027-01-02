@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { content } from "./content";
+import { useMsg } from "./message";
 import { refreshServerNotifications } from "./notifications";
 import { usePrefs } from "./Prefs";
 import { cleanLines, visibleLength } from "./safe";
@@ -47,9 +48,9 @@ export function ThreadView({ number, open, onClose, onChanged }: { number: numbe
   const [pics, setPics] = useState<string[]>([]);
   /* pictures still being read: the reply waits for them (see the new ticket's form) */
   const [reading, setReading] = useState(0);
-  const [note, setNote] = useState("");
-  const [error, setError] = useState("");
-  const [toggleError, setToggleError] = useState("");
+  const [note, setNote] = useMsg(lang);
+  const [error, setError] = useMsg(lang);
+  const [toggleError, setToggleError] = useMsg(lang);
   const [busy, setBusy] = useState(false);
   const [big, setBig] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -103,10 +104,10 @@ export function ThreadView({ number, open, onClose, onChanged }: { number: numbe
     if (!files) return;
     const list = Array.from(files);
     const take = list.slice(0, Math.max(0, TICKET_PICTURES - pics.length - reading));
-    setNote(list.length > take.length ? s.picturesFull : "");
+    setNote((l) => list.length > take.length ? content[l].support.picturesFull : "");
     if (!take.length) return;
     setReading((n) => n + take.length);
-    const read = await readTicketPictures(take, true, lang);
+    const read = await readTicketPictures(take, true);
     setReading((n) => Math.max(0, n - take.length));
     if (read.problem) setNote(read.problem);
     setPics((p) => [...p, ...read.urls].slice(0, TICKET_PICTURES));
@@ -129,7 +130,7 @@ export function ThreadView({ number, open, onClose, onChanged }: { number: numbe
     if (t?.messages.some((m) => m.from === "me" && m.body === words && m.at >= keptAt - 2 * 60_000)) return;
     setText(d.text.slice(0, ACCOUNT_LIMITS.message));
     if (Array.isArray(d.pictures)) setPics(d.pictures.filter((p): p is string => typeof p === "string" && p.startsWith("data:image/")).slice(0, TICKET_PICTURES));
-    setError(sv.sendFailed);
+    setError((l) => content[l].support.server.sendFailed);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft, t, failed]);
   const deliver = async () => {
@@ -143,7 +144,7 @@ export function ThreadView({ number, open, onClose, onChanged }: { number: numbe
     if (!r.ok) {
       /* still open: the box keeps his words and says why; closed meanwhile: the draft brings them back next time */
       if (held.alive.current && !held.leaving.current) dropDraft(draft, owner);
-      return setError(failText(lang, r));
+      return setError((l) => failText(l, r));
     }
     dropDraft(draft, owner);
     setText("");
@@ -162,7 +163,7 @@ export function ThreadView({ number, open, onClose, onChanged }: { number: numbe
     e.preventDefault();
     if (busy || held.holding || (visibleLength(text) < 1 && !pics.length)) return;
     /* pictures still being read would be left out: it waits for them */
-    if (reading > 0) return setError(s.picturesLoading);
+    if (reading > 0) return setError((l) => content[l].support.picturesLoading);
     setError("");
     held.hold();
   };
@@ -172,7 +173,7 @@ export function ThreadView({ number, open, onClose, onChanged }: { number: numbe
     setToggleError("");
     const r = await setTicketOpen(number, t.status === "closed");
     /* not saved: a message by the button, and the status shown stays the server's (loaded again, quietly) */
-    if (!r.ok) setToggleError(failText(lang, r, sv.saveFailed));
+    if (!r.ok) setToggleError((l) => failText(l, r, content[l].support.server.saveFailed));
     await load();
   };
 

@@ -7,6 +7,7 @@ import { isGuest } from "@/components/guest";
 import { timeoutSignal } from "@/components/timeoutSignal";
 import { startDemo } from "@/components/tourStart";
 import { usePrefs } from "@/components/Prefs";
+import { inLang } from "@/components/site/sitePages";
 
 /* The tour is for signed-in merchants and guests: anyone else is sent to log in first. A visitor with neither a session
    cookie nor the guest mark never gets here (middleware.ts sends him to sign in). This tab knows of a sign-in made in it
@@ -36,10 +37,10 @@ export default function DemoPage() {
     let left = false;
     void mayTour().then((yes) => {
       if (left) return;
-      if (!yes) return window.location.replace("/signup?next=demo");
+      if (!yes) return window.location.replace(inLang("/signup?next=demo", lang));
       startDemo(lang);
       /* A full load, so every page starts from the tour's data */
-      window.location.replace("/dashboard");
+      window.location.replace(inLang("/dashboard", lang));
     });
     return () => {
       left = true;

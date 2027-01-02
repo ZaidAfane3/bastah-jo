@@ -18,6 +18,7 @@ vi.mock("react", async (real) => {
       return [c.v, (v: unknown) => void (c.v = typeof v === "function" ? (v as (x: unknown) => unknown)(c.v) : v)];
     },
     useRef: (v: unknown) => (hand.on ? cell(() => ({ current: v })).v : m.useRef(v)),
+    useCallback: (x: () => unknown, deps: unknown[]) => (hand.on ? x : m.useCallback(x, deps)),
   };
 });
 const net = vi.hoisted(() => ({
@@ -145,14 +146,19 @@ describe("the extra days panel", () => {
     press("7 days");
     gives(7, "2027-01-17");
     fill();
-    for (const [answer, said, again] of [
-      [{ ok: false, status: 409, data: { result: "date", until: "2027-01-18" } }, "The new last day has changed since", 1],
-      [{ ok: false, status: 409, data: { result: "changed" } }, "Reload the page", 1],
-      [{ ok: false, status: 403, data: { result: "password", why: "wrong" } }, "password", 1],
+    for (const [answer, said, ar, again] of [
+      [{ ok: false, status: 409, data: { result: "date", until: "2027-01-18" } }, "The new last day has changed since", "تغيّر آخر يوم الجديد", 1],
+      [{ ok: false, status: 409, data: { result: "changed" } }, "Reload the page", "أعد تحميل الصفحة", 1],
+      [{ ok: false, status: 403, data: { result: "password", why: "wrong" } }, "That is not your password", "كلمة المرور غير صحيحة", 1],
     ] as const) {
       Object.assign(net, { answer });
       await press(GIVE);
       expect(words(draw())).toContain(said);
+      /* the language switched while it shows: the same message, in the new one */
+      net.lang = "ar";
+      expect(words(draw())).toContain(ar);
+      expect(words(draw())).not.toContain(said);
+      net.lang = "en";
       expect(net.again).toBe(again);
       expect(done).toBe(0);
     }

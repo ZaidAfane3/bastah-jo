@@ -10,9 +10,10 @@ vi.mock("@/components/Prefs", async (real) => ({ ...(await real<object>()), useP
 
 import { HappyWord } from "./Stall";
 import { Experience, Headline, Industries } from "./Sections";
-import { IndustriesPage } from "./site/industries";
-import { INDUSTRIES_PAGE } from "./site/industriesContent";
+import { IndustriesPage, shuffled } from "./site/industries";
+import { INDUSTRIES_PAGE, INDUSTRY_ORDER } from "./site/industriesContent";
 import { SiteSkeleton } from "./site/SiteSkeleton";
+import { INDUSTRY_THEMES, THEMES_PAGE } from "./site/themesContent";
 import { DELIVERY_Q, SITE_DEFAULTS } from "./siteContent";
 
 const css = (f: string) => fs.readFileSync(path.join(__dirname, f), "utf8");
@@ -42,7 +43,12 @@ describe("the drawn sections", () => {
     expect(ar.match(/<h1/g)).toHaveLength(1);
     expect(ar.match(/class="bst-item"/g)).toHaveLength(SITE_DEFAULTS.industries.items.length);
     expect(ar).not.toContain("bst-goods__all");
-    expect(ar.indexOf("bst-goods")).toBeLessThan(ar.indexOf("inds--rows"));
+    /* the themes page's own themes stand under it, in place of the industries' cards, with no price (owner, 2 Jan 2027) */
+    expect(ar).not.toContain("inds--rows");
+    expect(ar.match(/class="thp__card"/g)).toHaveLength(THEMES_PAGE.list.length);
+    expect(ar).not.toContain("thp__price");
+    /* a good picks on the page, and keeps the address of its industry's page */
+    expect(ar.match(/<a class="bst-item" href="\/industries\/[a-z-]+"[^>]* role="button" aria-pressed="false"/g)).toHaveLength(INDUSTRY_ORDER.length);
     /* it stands in place of the page's title, under the breadcrumbs, and its own line is the title (owner, 2 Jan 2027) */
     expect(ar).toMatch(/<section class="phero pattern">(?:(?!<\/section>).)*<section class="bst-goods"[^>]*><h1 class="h2">/);
     expect(ar).not.toContain(INDUSTRIES_PAGE.headline.before.ar);
@@ -59,6 +65,12 @@ describe("the drawn sections", () => {
     expect(wait()).toContain("bst-goods__stall");
     expect(wait().match(/<h1/g)).toHaveLength(1);
     expect(wait()).not.toContain(INDUSTRIES_PAGE.headline.before.ar);
+  });
+  it("every industry has themes to show when it is picked, and the mixed order loses none", () => {
+    for (const slug of INDUSTRY_ORDER) expect(INDUSTRY_THEMES[slug].length, slug).toBeGreaterThan(0);
+    expect(shuffled(THEMES_PAGE.list).sort()).toEqual([...THEMES_PAGE.list].sort());
+    expect(shuffled([1, 2, 3], () => 0)).toEqual([2, 3, 1]);
+    expect(THEMES_PAGE.list[0]).toBe("atyab");
   });
   it("only the home page's stall goes on to the next good by itself", () => {
     expect(css("Sections.tsx")).toContain("turns={!here}");

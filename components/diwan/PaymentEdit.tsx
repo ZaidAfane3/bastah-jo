@@ -3,13 +3,13 @@
 import { useEffect, useState } from "react";
 import { ChangedMeanwhile } from "./ChangedMeanwhile";
 import { saveFail, saveFailWords } from "./saveFail";
-import { useSaid, useSending } from "../useSending";
+import { useSending } from "../useSending";
 import { typedMoney } from "@/components/records";
 import { Dialog } from "./dialogs";
 import { dismissed, type Dismissed, type FoundPayment, foundWords, moneyKey } from "./foundPayment";
 import { OwnPasswordField, passwordAgainWords } from "./passwordAgain";
 import { MethodSelect, methodText } from "./shopBits";
-import { area, Btn, field, SaveBtn, send, useFmt, useT } from "./ui";
+import { area, Btn, field, SaveBtn, send, useFmt, useDiwanMsg, useT } from "./ui";
 import { useLeaveGuard } from "../leaveGuard";
 import { storeToday } from "../jordanTime";
 import { STAFF_TEXT } from "../limits";
@@ -38,7 +38,7 @@ export function EditPaymentDialog({ id, onClose, onSaved }: { id: string; onClos
   const [history, setHistory] = useState<Step[]>([]);
   const [reason, setReason] = useState("");
   const [myPassword, setMyPassword] = useState("");
-  const [err, setErr] = useSaid([v, reason, myPassword]);
+  const [err, setErr] = useDiwanMsg([v, reason, myPassword]);
   /* what another staff member saved since this one was opened */
   const [newer, setNewer] = useState(false);
   /* the payments he was shown as maybe the same money. While these values stand, the button says it is none of them, and
@@ -76,9 +76,9 @@ export function EditPaymentDialog({ id, onClose, onSaved }: { id: string; onClos
     setErr("");
     setNewer(false);
     if (!p) return;
-    if (!amountOk || !v.paidOn) return setErr(t("Check the amount and the date.", "تحقق من المبلغ والتاريخ."));
-    if (reason.trim().length < 5) return setErr(t("Write why it is corrected (at least 5 characters).", "اكتب سبب التصحيح (5 أحرف على الأقل)."));
-    if (!myPassword) return setErr(t("Type your own password to confirm.", "اكتب كلمة مرورك للتأكيد."));
+    if (!amountOk || !v.paidOn) return setErr((t) => t("Check the amount and the date.", "تحقق من المبلغ والتاريخ."));
+    if (reason.trim().length < 5) return setErr((t) => t("Write why it is corrected (at least 5 characters).", "اكتب سبب التصحيح (5 أحرف على الأقل)."));
+    if (!myPassword) return setErr((t) => t("Type your own password to confirm.", "اكتب كلمة مرورك للتأكيد."));
     const r = await saving.send(() => send(`/api/diwan/payments/${encodeURIComponent(id)}`, "PATCH", { ...v, version: p.version, reason, myPassword, ...(asked ? { others: told.ids } : {}) }));
     if (!r) return;
     if (r.ok) {
@@ -96,7 +96,7 @@ export function EditPaymentDialog({ id, onClose, onSaved }: { id: string; onClos
       return saving.reset();
     }
     setErr(
-      passwordAgainWords(t, r.data) ??
+      (t) => passwordAgainWords(t, r.data) ??
         (res === "same"
           ? t("Nothing was changed: the values are the same as before.", "لم يتغيّر شيء: القيم كما كانت.")
           : res === "reason-needed"

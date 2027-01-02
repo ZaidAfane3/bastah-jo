@@ -135,7 +135,7 @@ export const ClaudeSkeleton = () => (
       <div className="mt-5 grid gap-3">
         {[0, 1, 2].map((i) => <Bone key={i} className="h-6 w-4/5" />)}
       </div>
-      <Bone className="mt-5 h-20 w-full !rounded-[14px]" />
+      <Bone className="mt-7 h-4 w-56" />
     </div>
     <div className="mt-7"><SkelTable cols={4} rows={2} /></div>
   </>
