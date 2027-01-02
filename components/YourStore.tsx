@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { inLang } from "./site/sitePages";
 import type { Lang } from "./content";
 import { Nav } from "./Nav";
 import { usePageTitle } from "./pageTitle";
@@ -198,7 +199,7 @@ export function YourStorePage() {
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">{t.sub}</p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              <a href="/signup" className={cta}>{t.start}</a>
+              <a href={inLang("/signup", lang)} className={cta}>{t.start}</a>
               <a href="#claim" className="rounded-xl border border-fg/20 px-6 py-3.5 font-semibold transition hover:-translate-y-0.5 hover:bg-card">{t.check}</a>
             </div>
             <Showcase lang={lang} t={t} />
@@ -537,6 +538,7 @@ function Claim({ lang, t }: { lang: Lang; t: Words }) {
 }
 
 function Answer({ result, slug, t, others, onPick, onAgain }: { result: Result; slug: string; t: Words; others: string[]; onPick: (s: string) => void; onAgain: () => void }) {
+  const { lang } = useSite();
   const line = "mt-4 flex items-start gap-2 text-sm font-semibold";
   const icon = (d: string, cls: string) => (
     <svg viewBox="0 0 24 24" className={`mt-0.5 h-4 w-4 shrink-0 ${cls}`} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>
@@ -557,7 +559,7 @@ function Answer({ result, slug, t, others, onPick, onAgain }: { result: Result; 
         <p className="flex items-start gap-2 font-bold text-success">{icon("m5 12 5 5 9-10", "")}{t.available}</p>
         <p dir="ltr" className="mt-2 text-start text-base font-bold [overflow-wrap:anywhere] sm:text-lg">{STORE_PREFIX}<wbr />{slug}</p>
         <p className="mt-2 text-sm text-muted">{t.availableSub}</p>
-        <a href="/signup" className={`${cta} mt-4 inline-block`}>{t.useIt}</a>
+        <a href={inLang("/signup", lang)} className={`${cta} mt-4 inline-block`}>{t.useIt}</a>
       </div>
     );
   if (result === "slow-down") return <p className={`${line} text-amber-700`}>{t.slow}</p>;
@@ -590,6 +592,7 @@ function Answer({ result, slug, t, others, onPick, onAgain }: { result: Result; 
 /* ---------- Three steps ---------- */
 
 function Steps({ t }: { t: Words }) {
+  const { lang } = useSite();
   return (
     <section className="px-4 pb-24 sm:px-5">
       <div className="mx-auto max-w-5xl">
@@ -604,7 +607,7 @@ function Steps({ t }: { t: Words }) {
           ))}
         </ol>
         <div className="mt-10 text-center">
-          <a href="/signup" className={`${cta} inline-block`}>{t.start}</a>
+          <a href={inLang("/signup", lang)} className={`${cta} inline-block`}>{t.start}</a>
         </div>
       </div>
     </section>

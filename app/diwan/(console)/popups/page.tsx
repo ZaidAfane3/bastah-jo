@@ -8,7 +8,7 @@ import { EditorFoot } from "@/components/diwan/EditorFoot";
 import { HomeSketch, MockDashboard, PageSketch, PreviewPanel, type Look } from "@/components/diwan/MerchantPreview";
 import { THEME_CATALOG } from "@/components/diwan/themeCatalog";
 import { RunTabs, StartAgain, type RunView } from "@/components/diwan/pastRuns";
-import { Accent, Empty, area, Badge, Btn, card, field, Loaded, LoadMore, PageHead, reachOf, SavedNote, send, useApi, useFmt, useJustSaved, useMore, useStaff, useT, type Tone } from "@/components/diwan/ui";
+import { Accent, Empty, area, Badge, Btn, card, field, Loaded, LoadMore, PageHead, reachOf, SavedNote, send, useApi, useFmt, useJustSaved, useMore, useStaff, useDiwanMsg, useT, type T, type Tone } from "@/components/diwan/ui";
 import { PopupsSkeleton } from "@/components/diwan/skeletons";
 import { fromJordanBox, toJordanBox } from "@/components/jordanTime";
 import { WhenBox } from "@/components/diwan/WhenBox";
@@ -204,7 +204,7 @@ function PopupRow({ r, shops, past, ring = "", onEdit, onCopy, beforeDelete, onD
   const audienceText = useAudienceText();
   const [asking, setAsking] = useState<PopupStatus | "delete" | null>(null);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useDiwanMsg();
   const shownWord: Record<Shown, string> = {
     draft: t("Draft", "مسودة"), scheduled: t("Released · starts later", "منشورة · تبدأ لاحقًا"), showing: t("Showing now", "تظهر الآن"),
     expired: t("Released · its end passed", "منشورة · انتهى وقتها"), ended: t("Ended", "منتهية"),
@@ -230,7 +230,7 @@ function PopupRow({ r, shops, past, ring = "", onEdit, onCopy, beforeDelete, onD
     if (res.status === 409 || res.status === 404) reload();
     const why = res.data?.result === "not-allowed" ? t("Only a draft can be deleted. End it instead.", "يمكن حذف المسودة فقط. أنهِها بدلًا من ذلك.") : movedMeanwhile(t, res);
     if (why) return void tell({ title: why });
-    setErr(res.data?.result === "over" ? t("Its end has passed: edit it and set a new end first.", "انتهى وقتها: عدّلها وحدد نهاية جديدة أولًا.") : t("That did not work. Try again.", "لم ينجح ذلك. حاول مجددًا."));
+    setErr((t) => res.data?.result === "over" ? t("Its end has passed: edit it and set a new end first.", "انتهى وقتها: عدّلها وحدد نهاية جديدة أولًا.") : t("That did not work. Try again.", "لم ينجح ذلك. حاول مجددًا."));
   };
 
   const rate = r.seen ? wholePercent(r.clicked, r.seen) : 0;
@@ -297,7 +297,7 @@ function PopupRow({ r, shops, past, ring = "", onEdit, onCopy, beforeDelete, onD
                   void tell({ title: why });
                   return "";
                 }
-                if (!res.ok) return t("It did not start. Try again.", "لم تبدأ. حاول مرة أخرى.");
+                if (!res.ok) return (t) => t("It did not start. Try again.", "لم تبدأ. حاول مرة أخرى.");
                 reload();
                 return "";
               }}
@@ -365,7 +365,7 @@ function ThemeSelect({ id, value, onChange }: { id: string; value: string; onCha
 /** One slot of a template in the form: words in English and Arabic side by side, or one value */
 function SlotField({ def, value, onChange, onLang, onBusy }: { /* a picture being read: Save waits for it */ onBusy: (busy: boolean) => void; def: SlotDef; value: SlotValues[string] | undefined; onChange: (v: SlotValues[string]) => void; onLang: (l: "en" | "ar") => void }) {
   const t = useT();
-  const [picErr, setPicErr] = useState("");
+  const [picErr, setPicErr] = useDiwanMsg();
   const label = "mb-1 block text-sm font-semibold";
   const star = def.required ? " *" : "";
   const id = `slot-${def.key}`;
@@ -431,7 +431,7 @@ function SlotField({ def, value, onChange, onLang, onBusy }: { /* a picture bein
     const rule = { kinds: ["png", "jpeg", "webp"] as ("png" | "jpeg" | "webp")[], max: POPUP_IMAGE_MAX };
     const c = await checkImage(file, rule);
     if ("problem" in c) {
-      setPicErr(uploadProblemFor(c.problem, rule, t("en", "ar") as "en" | "ar"));
+      setPicErr((t) => uploadProblemFor(c.problem, rule, t("en", "ar") as "en" | "ar"));
       return;
     }
     const data = await new Promise<string>((resolve) => {
@@ -441,7 +441,7 @@ function SlotField({ def, value, onChange, onLang, onBusy }: { /* a picture bein
       reader.readAsDataURL(file);
     });
     if (!data) {
-      setPicErr(t("This file couldn't be read. Try another copy.", "تعذّرت قراءة هذا الملف. جرّب نسخة أخرى."));
+      setPicErr((t) => t("This file couldn't be read. Try another copy.", "تعذّرت قراءة هذا الملف. جرّب نسخة أخرى."));
       return;
     }
     /* the picture data is named by what its bytes are (c.kind), not by the file's name: a PNG named .jpg (common from
@@ -488,9 +488,9 @@ function Editor({ form, setForm, onLoad, onSaved, onGone }: { form: Form; setFor
   const [newer, setNewer] = useState<Row | null>(null);
   /* the saved one was deleted while it was open here: the form goes on as a new one */
   const [gone, setGone] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useDiwanMsg();
   /* a message about the form goes as soon as the form is changed: it may be fixed now, and Publish checks again */
-  useEffect(() => setErr(""), [form]);
+  useEffect(() => setErr(""), [form, setErr]);
   const [look, setLook] = useState<Look>({ lang: "ar", phone: false });
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => f && { ...f, [k]: v });
   const [reading, setReading] = useState(false);
@@ -505,7 +505,7 @@ function Editor({ form, setForm, onLoad, onSaved, onGone }: { form: Form; setFor
     setForm({ ...form, template: id, slots });
   };
 
-  const messageFor = (key: string): string => {
+  const messageFor = (t: T, key: string): string => {
     const fixed: Record<string, string> = {
       template: t("Choose a template.", "اختر قالبًا."),
       placement: t("Choose where it shows.", "اختر أين تظهر."),
@@ -534,7 +534,7 @@ function Editor({ form, setForm, onLoad, onSaved, onGone }: { form: Form; setFor
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (reading) return setErr(t(pictureWaitWords.en, pictureWaitWords.ar));
+    if (reading) return setErr((t) => t(pictureWaitWords.en, pictureWaitWords.ar));
     setErr("");
     setNewer(null);
     /* only this template's slots go, with the empty lines of lists left out */
@@ -562,7 +562,7 @@ function Editor({ form, setForm, onLoad, onSaved, onGone }: { form: Form; setFor
       setForm((f) => f && { ...f, id: null, was: null });
       return onGone();
     }
-    if (!r.ok) return setErr(r.data?.field ? messageFor(r.data.field) : saveFailWords(t, saveFail(r)));
+    if (!r.ok) return setErr((t) => r.data?.field ? messageFor(t, r.data.field) : saveFailWords(t, saveFail(r)));
     /* an edit keeps its id; a new one has the id the server answered with */
     const id = form.id ?? (r.data?.id ? String(r.data.id) : null);
     saving.afterSaved(() => onSaved(id, body, (r.data?.row as Row | undefined) ?? null));

@@ -4,6 +4,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { type Lang } from "./content";
+import type { Msg, Msgs } from "./message";
 import { DatePicker } from "./dash/DatePicker";
 import { usePrefs } from "./Prefs";
 import { latin } from "./digits";
@@ -268,7 +269,7 @@ export function DiscountForm({ initial, list, products, onSave, onDelete, onClos
   const form = useSending();
   const [removing, setRemoving] = useState(false);
   /* why it was not kept: goes as soon as he changes something */
-  const [why, setWhy] = useSaid(d);
+  const [why, setWhy] = useSaid(d, lang);
   const leave = useLeaveGuard(!form.saved && key(d) !== key(from), form.busy || removing);
   const close = () => leave(onClose);
   /* his categories window renamed or deleted categories (maybe in another tab): the discount open here takes the same
@@ -283,7 +284,7 @@ export function DiscountForm({ initial, list, products, onSave, onDelete, onClos
     setFrom((x) => withRenamedCategories(x, "cats", r));
   }), []);
   /* a mistake goes when its box changes, or what its rule compares it with */
-  const [err, setErr] = useBoxErrors<Errors>({ ...d, code: [d.code, d.method], value: [d.value, d.vKind], getVal: [d.getVal, d.getKind], end: [d.end, d.endT, d.start, d.startT] });
+  const [err, setErr] = useBoxErrors<Msgs>({ ...d, code: [d.code, d.method], value: [d.value, d.vKind], getVal: [d.getVal, d.getKind], end: [d.end, d.endT, d.start, d.startT] }, lang);
   const [browsing, setBrowsing] = useState<"picks" | "buyPicks" | "getPicks" | null>(null);
   const [toast, setToast] = useState<{ title: string; sub: string } | null>(null);
   useEffect(() => {
@@ -318,7 +319,8 @@ export function DiscountForm({ initial, list, products, onSave, onDelete, onClos
   const submit = async () => {
     if (form.busy || removing) return;
     const e = validate(d, others, w);
-    setErr(e);
+    /* (the checks name the boxes; each box's words are taken again in the language they are drawn in) */
+    setErr(Object.fromEntries(Object.keys(e).map((k) => [k, (l) => validate(d, others, discountWords[l])[k] ?? ""] satisfies [string, Msg])));
     const keys = Object.keys(e);
     if (keys.length) {
       /* and the toast says how many need a change */
@@ -327,13 +329,13 @@ export function DiscountForm({ initial, list, products, onSave, onDelete, onClos
       return;
     }
     const c = toCoupon(d, lang);
-    if (!c) return setWhy(notKept[lang].refused);
+    if (!c) return setWhy((l) => notKept[l].refused);
     const base = d.base;
     const r = await form.send(() => onSave(c, base, newId), (o) => o.result === "ok");
     if (!r) return;
     if (r.result === "ok") return form.afterSaved(onClose);
     if (r.result === "refused" && r.code === "code-taken") {
-      setErr({ code: w.errDup });
+      setErr({ code: (l) => discountWords[l].errDup });
       return toMarked();
     }
     /* changed elsewhere meanwhile: his own changes on what it is now, for him to check and save again */
@@ -342,14 +344,14 @@ export function DiscountForm({ initial, list, products, onSave, onDelete, onClos
       setD(toDraft(itemOnTop("discounts", base, c, now), now));
       setFrom(toDraft(now));
     }
-    setWhy(notKept[lang][r.result]);
+    setWhy((l) => notKept[l][r.result]);
   };
   const drop = async (c: Coupon) => {
     if (form.busy || removing) return;
     setRemoving(true);
     const o = await onDelete(c);
     setRemoving(false);
-    if (o.result !== "ok") setWhy(notKept[lang][o.result]);
+    if (o.result !== "ok") setWhy((l) => notKept[l][o.result]);
   };
 
   const ty = w.types[d.type];

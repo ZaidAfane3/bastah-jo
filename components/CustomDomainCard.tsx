@@ -1,5 +1,6 @@
 "use client";
 
+import { useMsg, type Msg } from "./message";
 import { refreshPlan, usePlan } from "./planClient";
 import { PlanLock, planLockWords } from "./PlanLock";
 import { isPlanId } from "./plans";
@@ -227,7 +228,7 @@ const LABEL_COLOUR: Record<DomainState, string> = {
 };
 
 /* what the server said about a call: its answer kept, or the line to show */
-type Said = { domain: DomainInfo | null; ready: boolean; ipv4: string[]; ipv6: string[]; on: boolean; checked?: boolean } | { error: string };
+type Said = { domain: DomainInfo | null; ready: boolean; ipv4: string[]; ipv6: string[]; on: boolean; checked?: boolean } | { error: Msg };
 
 /* a list of addresses from the server's answer */
 const addrList = (x: unknown): string[] => (Array.isArray(x) && x.every((v) => typeof v === "string") ? (x as string[]) : []);
@@ -291,7 +292,7 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
   const [ipv6, setIpv6] = useState<string[]>([]);
   const [draft, setDraft] = useState("");
   const [touched, setTouched] = useState(false);
-  const [sayError, setSayError] = useState("");
+  const [sayError, setSayError] = useMsg(lang);
   const [couldNot, setCouldNot] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const saving = useSaveState();
@@ -309,19 +310,19 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
   const call = useCallback(
     async (method: "GET" | "PUT" | "POST" | "PATCH" | "DELETE", body?: unknown): Promise<Said> => {
       const r = await merchantCall("/api/shop/domain", method, body);
-      if (!r) return { error: c.failed };
+      if (!r) return { error: (l) => copy[l].failed };
       const d = r.data;
-      if (r.status === 429) return { error: c.slow };
+      if (r.status === 429) return { error: (l) => copy[l].slow };
       if (r.status === 403 && d.result === "off") return { domain: null, ready: true, ipv4: [], ipv6: [], on: false };
       /* not in his plan, which this page did not know yet or which changed since: read again, so the card says it too */
       if (r.status === 403 && d.result === "plan") {
         void refreshPlan();
-        return { error: `${planLockWords[lang].title("ownDomain", isPlanId(d.plan) ? d.plan : null)}.` };
+        return { error: (l) => `${planLockWords[l].title("ownDomain", isPlanId(d.plan) ? d.plan : null)}.` };
       }
-      if (r.status === 400 && d.result === "invalid") return { error: c.why[d.why as DomainProblem] ?? c.why.shape };
+      if (r.status === 400 && d.result === "invalid") return { error: (l) => copy[l].why[d.why as DomainProblem] ?? copy[l].why.shape };
       /* no domain any more, not set up, or shown to be his meanwhile: the answer says where it stands */
       const known = r.status === 200 || (r.status === 404 && d.result === "none") || (r.status === 503 && d.result === "not-ready") || (r.status === 409 && d.result === "verified");
-      if (!known) return { error: whyRefused(lang, r) || c.failed };
+      if (!known) return { error: (l) => whyRefused(l, r) || copy[l].failed };
       return {
         domain: (d.domain as DomainInfo | null) ?? null,
         ready: d.ready !== false,
@@ -331,7 +332,7 @@ export function CustomDomainCard({ lang }: { lang: Lang }) {
         checked: d.checked as boolean | undefined,
       };
     },
-    [c, lang],
+    [],
   );
   const take = (s: Said): boolean => {
     if ("error" in s) {

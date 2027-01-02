@@ -222,7 +222,7 @@ export const StoreTotalsSkeleton = () => (
       ))}
     </div>
     <div className="find" aria-hidden="true">
-      <span className="find__box"><Bone className="h-[50px] w-full !rounded-xl" /></span>
+      <Bone className="h-10 w-10 max-sm:h-[44px] max-sm:w-[44px]" />
       <Grey h={46} w={84} />
       <Grey h={46} w={150} />
     </div>

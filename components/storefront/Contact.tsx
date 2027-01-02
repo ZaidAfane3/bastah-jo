@@ -1,5 +1,6 @@
 "use client";
 
+import { useMsgs, type Msgs } from "../message";
 import { visitorEmail } from "../safeOrder";
 import { sendChange } from "../sendChange";
 import { useSending } from "../useSending";
@@ -53,7 +54,7 @@ export function Contact({ id, s, ctx }: { id: string; s: Extract<SectionConfig, 
   /* how long this message took to write, the same when it is sent again after a lost answer (one message, not two) */
   const took = useRef(0);
   useEffect(() => { opened.current = Date.now(); }, []);
-  const [errs, setErrs] = useState<Partial<Record<"name" | "way" | "email" | "phone" | "message", string>>>({});
+  const [errs, setErrs] = useMsgs<"name" | "way" | "email" | "phone" | "message">(l);
   /* (nothing in the form changes while it goes) */
   const sending = useSending();
   const [note, setNote] = useState<"" | "error" | "slow" | "closed" | "preview">("");
@@ -81,13 +82,13 @@ export function Contact({ id, s, ctx }: { id: string; s: Extract<SectionConfig, 
     /* read, checked and sent the one way the server reads it (components/phone.ts anyPhone): Arabic digits «٠٧٩…» as Latin
        ones and a pasted number's invisible direction marks dropped, as at checkout; null: not a phone number */
     const phone = askPhone ? anyPhone(form.phone) : "";
-    const bad: typeof errs = {};
-    if (!form.name.trim()) bad.name = w.needName;
+    const bad: Msgs<"name" | "way" | "email" | "phone" | "message"> = {};
+    if (!form.name.trim()) bad.name = (l) => contactWords[l].needName;
     /* the email is always asked (the store replies by email); the phone is optional (owner, 17 Dec 2026) */
-    if (!form.email.trim()) bad.email = w.needEmail;
-    else if (!email) bad.email = w.badEmail;
-    if (phone === null) bad.phone = w.badPhone;
-    if (!form.message.trim()) bad.message = w.needMessage;
+    if (!form.email.trim()) bad.email = (l) => contactWords[l].needEmail;
+    else if (!email) bad.email = (l) => contactWords[l].badEmail;
+    if (phone === null) bad.phone = (l) => contactWords[l].badPhone;
+    if (!form.message.trim()) bad.message = (l) => contactWords[l].needMessage;
     setErrs(bad);
     setNote("");
     if (Object.keys(bad).length) return;
@@ -107,7 +108,7 @@ export function Contact({ id, s, ctx }: { id: string; s: Extract<SectionConfig, 
     if (r.ok && j?.result === "ok") return finish();
     if (r.status === 400 && j?.result === "invalid") {
       const f = j.fields ?? [];
-      const said = { ...(f.includes("name") ? { name: w.needName } : {}), ...(f.includes("email") ? { email: w.badEmail } : {}), ...(f.includes("phone") ? { phone: w.badPhone } : {}), ...(f.includes("way") ? { email: w.needEmail } : {}), ...(f.includes("message") ? { message: w.needMessage } : {}) };
+      const said: Msgs<"name" | "email" | "phone" | "message"> = { ...(f.includes("name") ? { name: (l) => contactWords[l].needName } : {}), ...(f.includes("email") ? { email: (l) => contactWords[l].badEmail } : {}), ...(f.includes("phone") ? { phone: (l) => contactWords[l].badPhone } : {}), ...(f.includes("way") ? { email: (l) => contactWords[l].needEmail } : {}), ...(f.includes("message") ? { message: (l) => contactWords[l].needMessage } : {}) };
       /* refused without naming a box (a body the server could not read): still said, never nothing */
       if (!Object.keys(said).length) setNote("error");
       return setErrs(said);

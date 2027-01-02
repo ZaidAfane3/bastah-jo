@@ -213,7 +213,7 @@ function PixelForm({ lang, state, onSaved }: { lang: Lang; state: Ready; onSaved
   const [draft, setDraft] = useState(state.id);
   const [moved, setMoved] = useState<boolean | null>(null);
   const on = moved ?? state.on;
-  const [problem, setProblem] = useSaid(draft);
+  const [problem, setProblem] = useSaid(draft, lang);
   const saving = useSending();
   const removing = useSending();
   const flipping = useSending();
@@ -240,7 +240,7 @@ function PixelForm({ lang, state, onSaved }: { lang: Lang; state: Ready; onSaved
   const refused = (r: Said) => {
     if (r?.status === 401) void bounceIfSuspended();
     const why = r?.data.result;
-    setProblem(why === "invalid" ? c.bad : why === "plan" ? c.notPlan : whyRefused(lang, r) || c.notSaved);
+    setProblem((l) => why === "invalid" ? copy[l].bad : why === "plan" ? copy[l].notPlan : whyRefused(l, r) || copy[l].notSaved);
   };
   /* the switch moves at once, and back when it wasn't saved */
   const flip = async (next: boolean) => {
@@ -255,7 +255,7 @@ function PixelForm({ lang, state, onSaved }: { lang: Lang; state: Ready; onSaved
   const busy = [saving, removing, flipping].some((x) => x.state === "loading");
   const save = () => {
     if (off || !changed || busy) return;
-    if (!pixelIdOf(draft)) return setProblem(c.bad);
+    if (!pixelIdOf(draft)) return setProblem((l) => copy[l].bad);
     void put(saving, draft);
   };
 

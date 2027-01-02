@@ -1,5 +1,6 @@
 /* A form's side of sending (useSending.ts), with a small stand-in for React's own hooks (this project tests without a page). */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Msg } from "./message";
 import type { Answer } from "./sendChange";
 
 const react = vi.hoisted(() => {
@@ -54,6 +55,7 @@ vi.mock("./saveState", () => ({
   },
 }));
 const { useBoxErrors, useMakeOnce, useSaid, useSending } = await import("./useSending");
+const { useMsg, useMsgs } = await import("./message");
 
 /** Draws the hook again and gives what it returns */
 const draw = <T,>(use: () => T): T => {
@@ -140,25 +142,51 @@ describe("useSending", () => {
 
 describe("words about what is typed", () => {
   it("useSaid: they go when it changes", () => {
-    const [, say] = draw(() => useSaid("a"));
-    say("Too short");
-    expect(draw(() => useSaid("a"))[0]).toBe("Too short");
-    expect(draw(() => useSaid("ab"))[0]).toBe("");
+    const [, say] = draw(() => useSaid("a", "en"));
+    say(() => "Too short");
+    expect(draw(() => useSaid("a", "en"))[0]).toBe("Too short");
+    expect(draw(() => useSaid("ab", "en"))[0]).toBe("");
   });
 
   it("useSaid: what the form itself empties along with them does not hide them", () => {
-    const [, say] = draw(() => useSaid(["123456"]));
-    say("Wrong code");
-    expect(draw(() => useSaid([""]))[0]).toBe("Wrong code");
-    expect(draw(() => useSaid(["1"]))[0]).toBe("");
+    const [, say] = draw(() => useSaid(["123456"], "en"));
+    say(() => "Wrong code");
+    expect(draw(() => useSaid([""], "en"))[0]).toBe("Wrong code");
+    expect(draw(() => useSaid(["1"], "en"))[0]).toBe("");
   });
 
   it("useBoxErrors: a box's error goes when that box is corrected, the others stay", () => {
-    type E = { name?: string; email?: string };
-    const [, say] = draw(() => useBoxErrors<E>({ name: "", email: "x" }));
-    say({ name: "Write a name", email: "Not an email" });
-    expect(draw(() => useBoxErrors<E>({ name: "", email: "x" }))[0]).toEqual({ name: "Write a name", email: "Not an email" });
-    expect(draw(() => useBoxErrors<E>({ name: "Sara", email: "x" }))[0]).toEqual({ email: "Not an email" });
+    type E = { name?: Msg; email?: Msg };
+    const [, say] = draw(() => useBoxErrors<E>({ name: "", email: "x" }, "en"));
+    say({ name: () => "Write a name", email: () => "Not an email" });
+    expect(draw(() => useBoxErrors<E>({ name: "", email: "x" }, "en"))[0]).toEqual({ name: "Write a name", email: "Not an email" });
+    expect(draw(() => useBoxErrors<E>({ name: "Sara", email: "x" }, "en"))[0]).toEqual({ email: "Not an email" });
+  });
+});
+
+/* a message still on the screen is said in the language chosen since (components/message.ts) */
+describe("a switch of the language while a message shows", () => {
+  const short: Msg = (l) => (l === "ar" ? "قصير جدًا" : "Too short");
+  it("useSaid says it in the new language", () => {
+    draw(() => useSaid("a", "en"))[1](short);
+    expect(draw(() => useSaid("a", "en"))[0]).toBe("Too short");
+    expect(draw(() => useSaid("a", "ar"))[0]).toBe("قصير جدًا");
+  });
+  it("useBoxErrors too, and a code stays the code", () => {
+    type E = { name?: Msg; email?: "bad" };
+    draw(() => useBoxErrors<E>({ name: "", email: "x" }, "ar"))[1]({ name: short, email: "bad" });
+    expect(draw(() => useBoxErrors<E>({ name: "", email: "x" }, "ar"))[0]).toEqual({ name: "قصير جدًا", email: "bad" });
+    expect(draw(() => useBoxErrors<E>({ name: "", email: "x" }, "en"))[0]).toEqual({ name: "Too short", email: "bad" });
+  });
+  it("useMsg and useMsgs too, and nothing is said once it is taken away", () => {
+    draw(() => useMsg("en"))[1](short);
+    expect([draw(() => useMsg("en"))[0], draw(() => useMsg("ar"))[0]]).toEqual(["Too short", "قصير جدًا"]);
+    draw(() => useMsg("ar"))[1]("");
+    expect(draw(() => useMsg("ar"))[0]).toBe("");
+    react.clear();
+    draw(() => useMsgs<"name" | "price">("en"))[1]({ name: short });
+    draw(() => useMsgs<"name" | "price">("en"))[1]((was) => ({ ...was, price: short }));
+    expect(draw(() => useMsgs<"name" | "price">("ar"))[0]).toEqual({ name: "قصير جدًا", price: "قصير جدًا" });
   });
 });
 

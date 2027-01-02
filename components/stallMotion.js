@@ -1,10 +1,11 @@
-/* What moves in the landing page's two drawings (components/Stall.tsx, components/stallArt.ts): the owner's own tested script
-   (30 Dec 2026), copied as given but for one thing: the stall waits unseen (opacity), not hidden, so the keyboard reaches its links. Each starts once, when its drawing is on screen, and stands still with "reduce motion".
+/* What moves in the website's two drawings (components/Stall.tsx, components/stallArt.ts): the owner's own tested script
+   (30 Dec 2026), copied as given but for three things: the stall waits unseen (opacity), not hidden, so the keyboard reaches its links, it can stay on its first good (turns), and it comes back to the good the visitor picked (aria-pressed). Each starts once, when its drawing is on screen, and stands still with "reduce motion".
    Its types are in stallMotion.d.ts. */
 /* eslint-disable */
 
-/* root: the element with class "bst-goods". Returns { replay, stop }. Call stop() when the section leaves the page. */
-export function startStall(root) {
+/* root: the element with class "bst-goods". turns: each good takes its turn by itself; without it the stall stays on the first until the
+   visitor picks another. Returns { replay, stop }. Call stop() when the section leaves the page. */
+export function startStall(root,turns=true) {
   const $=(s,r)=>r.querySelector(s),$$=(s,r)=>[...r.querySelectorAll(s)];
   const still=matchMedia('(prefers-reduced-motion:reduce)').matches,OUT='cubic-bezier(.22,.8,.25,1)',IO='cubic-bezier(.65,0,.25,1)';
   const go=(el,frames,duration,o={})=>el.animate(frames,{duration,easing:OUT,fill:'backwards',...o});
@@ -48,8 +49,9 @@ const ACT=[
     go(words,[{opacity:0,transform:'translateY(8px)'},{opacity:1,transform:'none'}],320);
     if(act){goods[i].getAnimations({subtree:true}).forEach(a=>a.cancel());ACT[i](goods[i])}
   }
+  const picked=()=>tabs.findIndex(t=>t.getAttribute('aria-pressed')==='true');
   function next(wait=2700){
-    clearTimeout(turn);if(still||left<=0)return;
+    clearTimeout(turn);if(still||!turns||left<=0)return;
     turn=setTimeout(()=>{if(seen&&ready&&!over&&!document.hidden){left--;show((now+1)%N);follow()}next()},wait);
   }
   function follow(){ /* small screens: walk along the stall with the goods, until the visitor swipes */
@@ -58,7 +60,7 @@ const ACT=[
   }
   function open(){
     const me=++run;clearTimeout(turn);ready=false;now=-1;left=N*ROUNDS-1;words.textContent='';tabs.forEach(t=>t.classList.remove('bst-is-on'));
-    if(still){ready=true;show(0,false);return}
+    if(still){ready=true;show(Math.max(0,picked()),false);return}
     const line=$('.bst-stall__line',root),W=+line.getAttribute('width'),x=+line.getAttribute('x')+W,SPAN=W-50,word={delay:350,easing:IO};
     go($('.bst-stall__end',root),[{transform:`translateX(${SPAN}px)`},{transform:'none'}],1150,word);
     go(from(line,x,0),[{transform:`scaleX(${(W-SPAN)/W})`},{transform:'none'}],1150,word);
@@ -67,7 +69,7 @@ const ACT=[
       go(g,[{opacity:0,transform:'translateY(-120px)',easing:fall},{opacity:1,offset:.2,easing:fall},{transform:'none',offset:.52,easing:'ease-out'},{transform:'scale(1.09,.88)',offset:.64,easing:'ease-in-out'},{transform:'translateY(-7px) scale(.98,1.03)',offset:.82,easing:'ease-in-out'},{opacity:1,transform:'none'}],760,{delay,easing:'linear'});
       go(tabs[i].firstElementChild,[{opacity:0},{opacity:1}],400,{delay:delay+420});
     });
-    setTimeout(()=>{if(me===run){ready=true;show(0);follow();next()}},2700);
+    setTimeout(()=>{if(me===run){ready=true;show(Math.max(0,picked()));follow();next()}},2700);
   }
   tabs.forEach((t,i)=>{
     const mine=()=>{if(ready&&now!==i){show(i);next(4200)}};
@@ -76,7 +78,7 @@ const ACT=[
     t.addEventListener('click',()=>{if(ready){show(i);next(4200)}},on);
   });
   walk.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')over=true},on);
-  walk.addEventListener('pointerleave',()=>over=false,on);
+  walk.addEventListener('pointerleave',()=>{over=false;const p=picked();if(ready&&p>=0&&p!==now)show(p,false)},on);
   walk.addEventListener('pointerdown',()=>touched=true,on);
   walk.addEventListener('wheel',e=>{if(e.deltaX)touched=true},{...on,passive:true});
 

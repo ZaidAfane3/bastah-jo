@@ -1,6 +1,7 @@
 "use client";
 
 import { pageTab } from "./pageStorage";
+import { useMsg, useMsgs, type Msg, type Msgs } from "./message";
 import Link from "next/link";
 import { FileDrop } from "./FileDrop";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -169,6 +170,9 @@ const maybeSentWords = {
   ar: "ربما لم تُرسل هذه التذكرة عند مغادرتك الصفحة. تأكّد أنها ليست ضمن تذاكرك، ثم أرسلها مرة أخرى.",
 };
 
+/* (one and the same message, so adding the pictures can take it away: setDraftMsg) */
+const picturesLoading: Msg = (l) => draftWords[l].picturesLoading;
+
 export function Support() {
   const { lang } = usePrefs();
   const s = content[lang].support;
@@ -194,13 +198,13 @@ export function Support() {
   const [category, setCategory] = useState(0);
   const [message, setMessage] = useState("");
   const [pictures, setPictures] = useState<string[]>([]);
-  const [pictureNote, setPictureNote] = useState("");
+  const [pictureNote, setPictureNote] = useMsg(lang);
   /* pictures still being read: Send waits for them, so a ticket never goes without them (nor do they turn up in the next
      one). pictureRound: which form they were picked in; a form started again meanwhile drops them */
   const [reading, setReading] = useState(0);
   const pictureRound = useRef(0);
-  const [errors, setErrors] = useState<{ subject?: string; message?: string }>({});
-  const [formError, setFormError] = useState("");
+  const [errors, setErrors] = useMsgs<"subject" | "message">(lang);
+  const [formError, setFormError] = useMsg(lang);
   const [busy, setBusy] = useState(false);
   /* bugs, ideas or every ticket (the filter shows once a ticket is one or the other) */
   const [show, setShow] = useState<"all" | "bug" | "idea">("all");
@@ -241,8 +245,10 @@ export function Support() {
   const baseline = useRef(EMPTY_FORM);
   const [leaveAsk, setLeaveAsk] = useState<{ then: () => void } | null>(null);
   const [deleteAsk, setDeleteAsk] = useState<TicketDraft | null>(null);
-  const [draftNote, setDraftNote] = useState("");
-  const [draftError, setDraftError] = useState("");
+  const [draftNote, setDraftNote] = useMsg(lang);
+  const [draftMsg, setDraftMsg] = useState<{ say: Msg } | null>(null);
+  const draftError = draftMsg?.say(lang) ?? "";
+  const setDraftError = (m: Msg | "") => setDraftMsg(m ? { say: m } : null);
   /* a link clicked again on purpose after the question was answered: let through */
   const passing = useRef(false);
   /* a ticket kept on its way when the page was left (DRAFT_KEY): once the list is in, it is crossed out when it arrived
@@ -269,7 +275,7 @@ export function Support() {
     setMessage(d.message);
     if (d.category < content[lang].support.categories.length) setCategory(d.category);
     setPictures(d.pictures);
-    setFormError(maybeSentWords[lang]);
+    setFormError((l) => maybeSentWords[l]);
     setCreating(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [server, remote, loadError]);
@@ -323,18 +329,18 @@ export function Support() {
   /* Each picture is checked and shrunk (components/designer/image.ts) before it is kept; never more than 5 */
   const addPictures = async (list: File[]) => {
     const take = list.slice(0, Math.max(0, TICKET_PICTURES - pictures.length - reading));
-    setPictureNote(list.length > take.length ? s.picturesFull : "");
+    setPictureNote((l) => list.length > take.length ? content[l].support.picturesFull : "");
     if (!take.length) return;
     const round = pictureRound.current;
     setReading((n) => n + take.length);
-    const read = await readTicketPictures(take, !!server, lang);
+    const read = await readTicketPictures(take, !!server);
     if (pictureRound.current !== round) return;
     setReading((n) => Math.max(0, n - take.length));
     /* a refused file is said, never dropped without a word */
     if (read.problem) setPictureNote(read.problem);
     setPictures((p) => [...p, ...read.urls].slice(0, TICKET_PICTURES));
     /* "Pictures are still loading" is no longer true */
-    setDraftError((e) => (e === dw.picturesLoading ? "" : e));
+    setDraftMsg((m) => (m?.say === picturesLoading ? null : m));
   };
 
   /* ---------------- drafts ---------------- */
@@ -384,19 +390,19 @@ export function Support() {
   const saveAsDraft = (): boolean => {
     /* pictures still being read would be left out of it */
     if (reading > 0) {
-      setDraftError(dw.picturesLoading);
+      setDraftError(picturesLoading);
       return false;
     }
     const id = savedId.current ?? newDraftId();
     const r = putDraft({ id, ...words, at: Date.now(), auto: false });
     if (r === "full" || r === "error") {
-      setDraftError(r === "full" ? dw.full : dw.failed);
+      setDraftError((l) => r === "full" ? draftWords[l].full : draftWords[l].failed);
       return false;
     }
     if (autoId.current && autoId.current !== id) removeDraft(autoId.current);
     resetForm();
     setCreating(false);
-    setDraftNote(r === "no-pictures" ? dw.savedNoPictures : dw.saved);
+    setDraftNote((l) => r === "no-pictures" ? draftWords[l].savedNoPictures : draftWords[l].saved);
     setDrafts(loadDrafts());
     return true;
   };
@@ -429,7 +435,7 @@ export function Support() {
     setMessage(f.message);
     setCategory(f.category);
     setPictures(f.pictures);
-    if (d.noPictures) setPictureNote(dw.noPicturesHint);
+    if (d.noPictures) setPictureNote((l) => draftWords[l].noPicturesHint);
     setCreating(true);
   };
 
@@ -531,15 +537,15 @@ export function Support() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const next: typeof errors = {};
-    if (visibleLength(subject) < TICKET_MIN.subject) next.subject = s.errSubject;
-    if (visibleLength(message) < TICKET_MIN.message) next.message = s.errMessage;
+    const next: Msgs<"subject" | "message"> = {};
+    if (visibleLength(subject) < TICKET_MIN.subject) next.subject = (l) => content[l].support.errSubject;
+    if (visibleLength(message) < TICKET_MIN.message) next.message = (l) => content[l].support.errMessage;
     setErrors(next);
     setFormError("");
     if (Object.keys(next).length) return;
     if (busy || holding) return;
     /* pictures still being read would be left out: it waits for them */
-    if (reading > 0) return setFormError(s.picturesLoading);
+    if (reading > 0) return setFormError((l) => content[l].support.picturesLoading);
     /* held for a moment before it is sent (deliver below); the form's words stay as they are until then. From here it
        is a ticket on its way, not a draft: nothing is asked when leaving (its own path keeps it, see DRAFT_KEY) */
     setDraftError("");
@@ -583,7 +589,7 @@ export function Support() {
         /* not sent: the form comes back with his words and says why (nothing left to bring back later) */
         dropHeld(owner);
         setCreating(true);
-        return setFormError(failText(lang, r));
+        return setFormError((l) => failText(l, r));
       }
       id = `#${r.data.number}`;
       /* the new ticket is in the list at once (so nobody sends it twice while the list is fetched again), then the
@@ -634,7 +640,7 @@ export function Support() {
   };
 
   /* a close or reopen that was not saved: a message under that row's buttons; the status shown stays the server's */
-  const [rowError, setRowError] = useState<{ number: number; text: string } | null>(null);
+  const [rowError, setRowError] = useState<{ number: number; text: Msg } | null>(null);
   const toggleRemote = async (t: ServerTicket) => {
     setRowError(null);
     const r = await setTicketOpen(t.number, t.status === "closed");
@@ -642,7 +648,7 @@ export function Support() {
       setRemote((list) => list?.map((x) => (x.number === t.number ? { ...x, status: r.data.status, updated: Date.now() } : x)) ?? list);
       flashRow(t.number);
     }
-    else setRowError({ number: t.number, text: failText(lang, r, sv.saveFailed) });
+    else setRowError({ number: t.number, text: (l) => failText(l, r, content[l].support.server.saveFailed) });
   };
 
   const kindOfRemote = (t: ServerTicket) => (t.kind === "support" ? undefined : t.kind);
@@ -779,7 +785,7 @@ export function Support() {
                                   <Button size="row" onClick={() => setOpenNo(t.number)}>{sv.view}</Button>
                                   <Button size="row" variant="line" onClick={() => void toggleRemote(t)}>{t.status === "closed" ? s.reopen : s.close}</Button>
                                 </div>
-                                {rowError?.number === t.number && <p role="alert" className="mt-1.5 text-xs text-dk-bad">{rowError.text}</p>}
+                                {rowError?.number === t.number && <p role="alert" className="mt-1.5 text-xs text-dk-bad">{rowError.text(lang)}</p>}
                               </td>
                             </tr>
                           );

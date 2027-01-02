@@ -7,7 +7,7 @@ import { AudiencePicker, audienceBody, audienceForm, blankAudience, useAudienceT
 import { EditorFoot } from "@/components/diwan/EditorFoot";
 import { MockDashboard, PreviewPanel, PreviewTabs, Screens, type Look } from "@/components/diwan/MerchantPreview";
 import { fromBastahWords, PageArticle, PageListCard } from "@/components/FromBastah";
-import { Accent, Empty, area, Badge, Btn, DataTable, card, field, Loaded, PageHead, reachOf, SavedNote, send, UnderRow, useApi, useFmt, useJustSaved, useStaff, useT, type Tone } from "@/components/diwan/ui";
+import { Accent, Empty, area, Badge, Btn, DataTable, card, field, Loaded, PageHead, reachOf, SavedNote, send, UnderRow, useApi, useFmt, useJustSaved, useStaff, useDiwanMsg, useT, type T, type Tone } from "@/components/diwan/ui";
 import { PagesSkeleton } from "@/components/diwan/skeletons";
 import { movedMeanwhile, saveFail, saveFailWords } from "@/components/diwan/saveFail";
 import { useAskUnsaved, useUnsaved } from "@/components/diwan/useUnsaved";
@@ -153,7 +153,7 @@ function PageRow({ r, d, ring, onEdit, beforeDelete, onDeleted, reload }: {
   const edited = useEdited();
   const [asking, setAsking] = useState<PageStatus | "delete" | null>(null);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useDiwanMsg();
 
   const act = async () => {
     if (!asking) return;
@@ -169,7 +169,7 @@ function PageRow({ r, d, ring, onEdit, beforeDelete, onDeleted, reload }: {
     /* refused for how the page is now: the list shows it so, with the reason under it */
     if (res.status === 409) reload();
     setErr(
-      res.data?.result === "not-ready"
+      (t) => res.data?.result === "not-ready"
         ? t("Write its text in English and Arabic first (Edit).", "اكتب نصها بالإنجليزية والعربية أولًا (تعديل).")
         : res.data?.result === "not-allowed"
           ? t("Only a draft that was never published can be deleted. Hide it instead.", "يمكن حذف المسودة التي لم تُنشر فقط. أخفِها بدلًا من ذلك.")
@@ -261,15 +261,15 @@ function Editor({ form, setForm, onLoad, onSaved, onGone }: { form: Form; setFor
   const [newer, setNewer] = useState<Row | null>(null);
   /* the saved one was deleted while it was open here: the form goes on as a new one */
   const [gone, setGone] = useState(false);
-  const [err, setErr] = useState("");
+  const [err, setErr] = useDiwanMsg();
   /* a message about the form goes as soon as the form is changed: it may be fixed now, and Publish checks again */
-  useEffect(() => setErr(""), [form]);
+  useEffect(() => setErr(""), [form, setErr]);
   const [look, setLook] = useState<Look>({ lang: "ar", phone: false });
   const [view, setView] = useState<"list" | "page">("list");
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm({ ...form, [k]: v });
   const slug = form.slugTouched ? form.slug : slugOf(form.titleEn);
 
-  const fields: Record<string, string> = {
+  const fieldsIn = (t: T): Record<string, string> => ({
     slug: t("The address: small English letters, digits and dashes (at least 2).", "العنوان: أحرف إنجليزية صغيرة وأرقام وشَرطات (حرفان على الأقل)."),
     titleEn: t("Write the title in English.", "اكتب العنوان بالإنجليزية."),
     titleAr: t("Write the title in Arabic.", "اكتب العنوان بالعربية."),
@@ -277,12 +277,12 @@ function Editor({ form, setForm, onLoad, onSaved, onGone }: { form: Form; setFor
     audience: t("Choose who it is for (at least one store).", "اختر لمن هي (متجر واحد على الأقل)."),
     bodyEn: t("This article is published, so its text in English can't be empty.", "هذا المقال منشور، فلا يمكن أن يكون نصه بالإنجليزية فارغًا."),
     bodyAr: t("This article is published, so its text in Arabic can't be empty.", "هذا المقال منشور، فلا يمكن أن يكون نصه بالعربية فارغًا."),
-  };
+  });
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     setErr("");
-    if (!PAGE_SLUG.test(slug)) return setErr(fields.slug);
+    if (!PAGE_SLUG.test(slug)) return setErr((t) => fieldsIn(t).slug);
     /* a second click while it is being saved does nothing (a new one is made once: useMakeOnce) */
     if (saving.busy) return;
     const body: Body = {
@@ -305,8 +305,8 @@ function Editor({ form, setForm, onLoad, onSaved, onGone }: { form: Form; setFor
       setForm({ ...form, id: null, was: null });
       return onGone();
     }
-    if (r.data?.result === "taken") return setErr(t("Another article has this address.", "يوجد مقال آخر بهذا العنوان."));
-    setErr(fields[r.data?.field] ?? saveFailWords(t, saveFail(r)));
+    if (r.data?.result === "taken") return setErr((t) => t("Another article has this address.", "يوجد مقال آخر بهذا العنوان."));
+    setErr((t) => fieldsIn(t)[r.data?.field] ?? saveFailWords(t, saveFail(r)));
   };
 
   const label = "mb-1 block text-sm font-semibold";

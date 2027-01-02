@@ -5,7 +5,7 @@ import { Nav } from "@/components/Nav";
 import { PageLang } from "@/components/PageLang";
 import { SITE_DEFAULTS } from "@/components/siteContent";
 import { PageHero } from "./parts";
-import { BySlug, PhoneRows, W, WayRow } from "./SkeletonWords";
+import { BySlug, Only, PhoneRows, StallPlace, W, WayRow } from "./SkeletonWords";
 import { ABOUT_META, ABOUT_WORDS } from "./aboutContent";
 import { dateText } from "@/components/jordanTime";
 import { BLOG_META, BLOG_WORDS, blogCards, blogPost, type BlogCard } from "./blogContent";
@@ -18,7 +18,7 @@ import { PAYMENTS } from "./paymentsContent";
 import { PricingSky } from "./pricing";
 import { SHIPPING } from "./shippingContent";
 import { STORE_DESIGN, STORE_DESIGN_META } from "./storeDesignContent";
-import { INDUSTRY_THEMES, THEME_CARD_WORDS, THEME_CARDS, THEMES_META, THEMES_PAGE } from "./themesContent";
+import { INDUSTRY_THEMES, THEME_CARD_WORDS, THEME_CARDS, THEMES_META, THEMES_PAGE, type ThemeId } from "./themesContent";
 import { BLOG_SLUGS, CLAUDE_PAGE, INDUSTRY_SLUGS, type IndustrySlug } from "./sitePages";
 import type { Bi } from "./words";
 import "@/components/home.css";
@@ -98,12 +98,6 @@ function RowWords({ eyebrow, title, lead, points }: { eyebrow: Bi; title: Bi; le
   );
 }
 
-const Picture = () => (
-  <div className="row__media">
-    <div className="frame frame--crop sk-fill" />
-  </div>
-);
-
 /** "Price:", and on a phone the length of a sum after it. Spaces, never a sum: search engines and AI apps read a loading
     screen's words, and a made-up price there is false */
 const PriceWords = () => (
@@ -113,46 +107,84 @@ const PriceWords = () => (
   </>
 );
 
-/** /solutions/themes: the first theme's row, straight under the top (themes.tsx) */
+/** The first row of themes' cards (themeCards.tsx), with or without their prices */
+function ThemeRow({ ids, prices = false }: { ids: ThemeId[]; prices?: boolean }) {
+  return (
+    <ul className="thp">
+      {ids.slice(0, 2).map((id) => (
+        <li key={id}>
+          <div className="thp__card">
+            <span className="thp__pic sk-fill" />
+            <span className="thp__top">
+              <b>
+                <W t={THEME_CARDS[id].name} />
+              </b>
+              {prices && (
+                <span className="thp__price">
+                  <PriceWords />
+                </span>
+              )}
+            </span>
+            <span className="thp__line">
+              <W t={THEME_CARDS[id].line} />
+            </span>
+            <span className="thp__open sk-phone">
+              <W t={THEME_CARD_WORDS.open} />
+            </span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** /solutions/themes: the first row of its themes, straight under the top (themes.tsx) */
 function ThemesPart() {
-  const c = THEMES_PAGE.lamma;
   return (
     <section className="sec" style={{ paddingTop: 0 }}>
       <div className="wrap">
-        <div className="row">
-          <div>
-            <RowWords eyebrow={c.eyebrow} title={c.title} lead={c.lead} />
-            <p style={{ marginTop: 18, font: "600 18px/1.4 var(--display)" }}>
-              <PriceWords />
-            </p>
-          </div>
-          <Picture />
-        </div>
+        <ThemeRow ids={THEMES_PAGE.list} />
       </div>
     </section>
   );
 }
 
-/** /industries: a card for every industry (industries.tsx IndustriesPage) */
+/** /industries: in Arabic the first row of the themes under the stall, in English a card for every industry under the line on
+    them (industries.tsx IndustriesPage) */
 function CardsPart() {
+  const { before, highlight, after } = SITE_DEFAULTS.industries.title;
   return (
-    <section className="sec" style={{ paddingTop: 0 }}>
-      <div className="wrap">
-        <div className="inds inds--rows" style={{ marginTop: 0 }}>
-          {INDUSTRY_ORDER.map((slug) => (
-            <div key={slug} className="ind">
-              <span className="ind__ic" />
-              <b>
-                <W t={INDUSTRIES[slug].name} />
-              </b>
-              <span>
-                <W t={INDUSTRIES[slug].blurb} />
-              </span>
+    <>
+      <Only lang="ar">
+        <section className="sec thp-sec">
+          <div className="wrap">
+            <div className="thp-head">
+              <h2 className="h2">{THEMES_META.title.ar}</h2>
             </div>
-          ))}
-        </div>
-      </div>
-    </section>
+            <ThemeRow ids={THEMES_PAGE.list} />
+          </div>
+        </section>
+      </Only>
+      <Only lang="en">
+        <section className="sec" style={{ paddingTop: 0 }}>
+          <div className="wrap">
+            <h2 className="h2" style={{ margin: "24px 0 32px" }}>
+              {before.en} <span className="calli">{highlight.en}</span>
+              {after.en}
+            </h2>
+            <div className="inds inds--rows" style={{ marginTop: 0 }}>
+              {INDUSTRY_ORDER.map((slug) => (
+                <div key={slug} className="ind">
+                  <span className="ind__ic" />
+                  <b>{INDUSTRIES[slug].name.en}</b>
+                  <span>{INDUSTRIES[slug].blurb.en}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      </Only>
+    </>
   );
 }
 
@@ -164,29 +196,7 @@ function IndustryPart({ slug }: { slug: IndustrySlug }) {
         <h2 className="h2">
           <W t={INDUSTRIES[slug].themesTitle} />
         </h2>
-        <ul className="thp">
-          {INDUSTRY_THEMES[slug].slice(0, 2).map((id) => (
-            <li key={id}>
-              <div className="thp__card">
-                <span className="thp__pic sk-fill" />
-                <span className="thp__top">
-                  <b>
-                    <W t={THEME_CARDS[id].name} />
-                  </b>
-                  <span className="thp__price">
-                    <PriceWords />
-                  </span>
-                </span>
-                <span className="thp__line">
-                  <W t={THEME_CARDS[id].line} />
-                </span>
-                <span className="thp__open sk-phone">
-                  <W t={THEME_CARD_WORDS.open} />
-                </span>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <ThemeRow ids={INDUSTRY_THEMES[slug]} prices />
       </div>
     </section>
   );
@@ -413,7 +423,7 @@ const PAGES: Record<string, { hero: Hero; under?: React.ReactNode; part: React.R
     part: <ThemesPart />,
   },
   "/industries": {
-    hero: { crumbs: [{ label: INDUSTRIES_PAGE.title }], eyebrow: INDUSTRIES_PAGE.title, title: INDUSTRIES_PAGE.headline, lead: INDUSTRIES_PAGE.description, actions: false },
+    hero: { crumbs: [{ label: INDUSTRIES_PAGE.title }], eyebrow: INDUSTRIES_PAGE.title, title: INDUSTRIES_PAGE.headline, lead: INDUSTRIES_PAGE.description, actions: false, drawn: <StallPlace title={SITE_DEFAULTS.industries.title.before} /> },
     part: <CardsPart />,
   },
   ...Object.fromEntries(

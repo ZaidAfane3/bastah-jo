@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useMsgs, type Msgs } from "./message";
 import { spanText } from "./arCount";
 import { brandName, content, type Lang } from "./content";
 import { dropUndos, offerUndo } from "./undo";
@@ -182,7 +183,8 @@ export const waitText = (n: number, unit: number, ar: boolean): string =>
 export function Reminders({ kind = "abandoned" }: { kind?: "abandoned" | "repurchase" }) {
   const { lang } = usePrefs();
   const which = LISTS[kind];
-  const c = kind === "repurchase" ? { ...copy[lang], ...repurchase[lang] } : copy[lang];
+  const wordsIn = (l: Lang) => (kind === "repurchase" ? { ...copy[l], ...repurchase[l] } : copy[l]);
+  const c = wordsIn(lang);
   const m = content[lang].marketing;
 
   const { state, shown: list } = useKind(which);
@@ -197,7 +199,7 @@ export function Reminders({ kind = "abandoned" }: { kind?: "abandoned" | "repurc
   const [unit, setUnit] = useState<0 | 1>(0);
   const [channel, setChannel] = useState<0 | 1>(0);
   const [discount, setDiscount] = useState("0");
-  const [errors, setErrors] = useState<{ name?: string; amount?: string; discount?: string }>({});
+  const [errors, setErrors] = useMsgs<"name" | "amount" | "discount">(lang);
   const nameRef = useRef<HTMLInputElement>(null);
   /* the row just added or switched on/off: it flashes Lavender for 2.4 s so his eye finds it.
      `n` changes on every flash, so the same row flashes again when he switches it twice. */
@@ -267,12 +269,12 @@ export function Reminders({ kind = "abandoned" }: { kind?: "abandoned" | "repurc
   const fixed = (k: keyof typeof errors) => setErrors((x) => (x[k] ? { ...x, [k]: undefined } : x));
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const next: typeof errors = {};
+    const next: Msgs<keyof typeof errors> = {};
     const amt = Number(amount);
     const disc = Number(discount || 0);
-    if (visibleLength(cleanLine(name, REMINDER_MAX.name)) < 2) next.name = c.errName;
-    if (!(amt > 0 && amt <= REMINDER_MAX.amount)) next.amount = c.errAmount;
-    if (!(disc >= 0 && disc <= REMINDER_MAX.discount)) next.discount = c.errDiscount;
+    if (visibleLength(cleanLine(name, REMINDER_MAX.name)) < 2) next.name = (l) => wordsIn(l).errName;
+    if (!(amt > 0 && amt <= REMINDER_MAX.amount)) next.amount = (l) => wordsIn(l).errAmount;
+    if (!(disc >= 0 && disc <= REMINDER_MAX.discount)) next.discount = (l) => wordsIn(l).errDiscount;
     setErrors(next);
     if (Object.keys(next).length) return;
 

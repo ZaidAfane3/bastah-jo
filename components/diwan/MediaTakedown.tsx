@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Fold } from "./Fold";
 import { OwnPasswordField, passwordAgainWords } from "./passwordAgain";
 import { useUnsaved } from "./useUnsaved";
-import { area, Btn, field, refusedWords, send, useFmt, useT } from "./ui";
+import { area, Btn, field, refusedWords, send, useFmt, useT, type DiwanMsg } from "./ui";
 import { STAFF_TEXT } from "../limits";
 import { useSaveHold } from "../saveHold";
 
@@ -23,7 +23,7 @@ export default function MediaTakedown() {
   const [reason, setReason] = useState("");
   const [myPassword, setMyPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<{ tone: "error" | "ok"; text: string } | null>(null);
+  const [note, setNote] = useState<{ tone: "error" | "ok"; text: DiwanMsg } | null>(null);
   /* the reason can't change while the file goes: words typed then would be lost as the box closes */
   const hold = useSaveHold<HTMLElement>(busy);
 
@@ -46,7 +46,7 @@ export default function MediaTakedown() {
     if (r?.ok && data?.file) return setFound(data.file as Found);
     setNote({
       tone: "error",
-      text:
+      text: (t) =>
         r?.status === 404
           ? t("No file has this address (it may already be gone).", "لا يوجد ملف بهذا العنوان (ربما حُذف من قبل).")
           : r?.status === 400
@@ -66,9 +66,9 @@ export default function MediaTakedown() {
       setAddress("");
       setReason("");
       setMyPassword("");
-      return setNote({ tone: "ok", text: t("Taken down. The file is gone and can't be uploaded again.", "أُزيل الملف. لم يعد متاحًا ولا يمكن رفعه مجددًا.") });
+      return setNote({ tone: "ok", text: (t) => t("Taken down. The file is gone and can't be uploaded again.", "أُزيل الملف. لم يعد متاحًا ولا يمكن رفعه مجددًا.") });
     }
-    const words =
+    const words: DiwanMsg = (t) =>
       passwordAgainWords(t, r.data) ??
       (r.data?.result === "reason-needed"
         ? t("Write why (at least 5 letters): it goes in the staff log.", "اكتب السبب (5 أحرف على الأقل): يُحفظ في سجل الفريق.")
@@ -134,7 +134,7 @@ export default function MediaTakedown() {
       )}
       {note && (
         <p role={note.tone === "error" ? "alert" : "status"} className={`mt-3 text-sm ${note.tone === "error" ? "text-red-600" : "text-success"}`}>
-          {note.text}
+          {note.text(t, f)}
         </p>
       )}
     </Fold>

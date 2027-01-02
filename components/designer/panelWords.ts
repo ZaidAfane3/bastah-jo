@@ -793,9 +793,9 @@ export const limitWords: Record<Lang, Record<"messages" | "reviews" | "promises"
   },
 };
 /* said when pictures were picked past a list's limit: the ones that did not fit were not added */
-export const picturesFullNote = (lang: Lang, n: number): PicNote => ({
+export const picturesFullNote = (n: number): PicNote => ({
   tone: "warn",
-  text: lang === "ar" ? `يمكنك استخدام ${arCount(n, "صور", "صورةً")} كحد أقصى: لم تُضف الصور الزائدة.` : `You can use up to ${n} pictures: the extra ones were not added.`,
+  text: (l) => l === "ar" ? `يمكنك استخدام ${arCount(n, "صور", "صورةً")} كحد أقصى: لم تُضف الصور الزائدة.` : `You can use up to ${n} pictures: the extra ones were not added.`,
 });
 
 /* The words around the store's language (components/storeEnglish.ts) */

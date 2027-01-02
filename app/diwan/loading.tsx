@@ -1,5 +1,5 @@
 /* Shown while Diwan itself loads (its frame checks the staff session first): Diwan's own frame in grey, the side menu
-   (Diwan's logo itself, then the pages under their group names, who is signed in), the top bar (the trail, the search pill, the round
+   (Diwan's logo itself, then the pages under their group names, who is signed in), the top bar (the trail, the search icon, the round
    buttons, "New announcement", the language) and a page's heading and lists, at the real frame's sizes
    (components/diwan/Shell.tsx), instead of the shop-front skeleton of app/loading.tsx.
    Plain markup on purpose, with no client code (not even components/diwan/ui.tsx): coming from the website, Diwan's code
@@ -48,9 +48,9 @@ export default function Loading() {
         </div>
       </div>
       <div aria-hidden className="min-w-0 flex-1">
-        <div className="flex h-[65px] items-center gap-3 border-b border-dk-line px-4 sm:px-7">
+        <div className="flex h-[65px] items-center gap-3 max-sm:h-[69px] border-b border-dk-line px-4 sm:px-7">
           <span className={`${bone} h-3 w-28 max-sm:hidden`} />
-          <span className="ms-auto h-10 w-[260px] rounded-full bg-fg/[0.07] max-sm:flex-1" />
+          <span className="ms-auto h-10 w-10 rounded-full bg-fg/10 max-sm:h-[44px] max-sm:w-[44px]" />
           <span className="h-[38px] w-[38px] rounded-full bg-fg/10 max-sm:hidden" />
           <span className="h-[38px] w-[38px] rounded-full bg-fg/10" />
           <span className="h-10 w-[150px] rounded-full bg-fg/10 max-md:hidden" />

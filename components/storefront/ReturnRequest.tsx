@@ -12,6 +12,7 @@
 
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { sendChange } from "../sendChange";
+import { type Msg } from "../message";
 import { useBoxErrors, useSaid, useSending } from "../useSending";
 import { FileDrop } from "../FileDrop";
 import { pickPicture } from "../designer/image";
@@ -370,7 +371,7 @@ export function Find({ slug, lang, ended, number, setNumber, onFound }: { slug: 
   const [long, setLong] = useState(false);
   /* (the number and the code can't change while they are sent: what the page says next is about them) */
   const form = useSending();
-  const [error, setError] = useSaid([step, number, code, long]);
+  const [error, setError] = useSaid([step, number, code, long], lang);
   const [wait, setWait] = useState(0);
   const codeBox = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -382,23 +383,23 @@ export function Find({ slug, lang, ended, number, setNumber, onFound }: { slug: 
     if (step === "code") codeBox.current?.focus({ preventScroll: true });
   }, [step, long]);
   const send = async () => {
-    if (!Number(number)) return setError(w.numberBad);
+    if (!Number(number)) return setError((l) => W[l].numberBad);
     setError("");
     const r = await form.send(() => ask(slug, "/code", { number, lang }));
     if (!r) return;
-    if (r.json?.result !== "sent") return setError(r.status === 429 ? w.slow : w.net);
+    if (r.json?.result !== "sent") return setError((l) => r.status === 429 ? W[l].slow : W[l].net);
     form.reset();
     setStep("code");
     setCode("");
     setWait(typeof r.json.again === "number" ? r.json.again : 60);
   };
   const check = async () => {
-    if (!(long ? longReady(code) : /^\d{6}$/.test(code))) return setError(long ? w.longBad : w.codeBad);
+    if (!(long ? longReady(code) : /^\d{6}$/.test(code))) return setError((l) => long ? W[l].longBad : W[l].codeBad);
     setError("");
     const r = await form.send(() => ask(slug, "/verify", { number, code }));
     if (!r) return;
     if (r.json?.order && typeof r.json.token === "string") return onFound(r.json.token, r.json.order);
-    setError(r.status === 429 ? w.slow : r.status === 401 || r.status === 400 ? w.wrong : w.net);
+    setError((l) => r.status === 429 ? W[l].slow : r.status === 401 || r.status === 400 ? W[l].wrong : W[l].net);
   };
   return (
     <form
@@ -474,7 +475,7 @@ export function OrderView({ slug, lang, prices, order, who, policy, just, draft,
   const [photos, setPhotos] = useState<string[]>(draft?.photos ?? []);
   const [reading, setReading] = useState(false);
   /* what is missing or went wrong, each beside its own question; it goes once that changes */
-  const [errors, setErrors] = useBoxErrors<{ why?: string; note?: string; photos?: string; send?: string }>({ why: reason, note, photos, send: [picked, reason, note, photos] });
+  const [errors, setErrors] = useBoxErrors<{ why?: Msg; note?: Msg; photos?: Msg; send?: Msg }>({ why: reason, note, photos, send: [picked, reason, note, photos] }, lang);
   const id = useId();
   /* (nothing in the form changes while it is sent: what the store got is what he sees) */
   const form = useSending();
@@ -502,12 +503,12 @@ export function OrderView({ slug, lang, prices, order, who, policy, just, draft,
       else bad = true;
     }
     /* once every photo is in: a photo added after the error would take it away (useBoxErrors) */
-    if (bad) setErrors({ photos: w.photoBad });
+    if (bad) setErrors({ photos: (l) => W[l].photoBad });
     setReading(false);
   };
   /* why it was not sent, with its question on the screen: left to the browser, the focus alone puts the first answer at the
      top of a phone's screen, and the question and the message are above it */
-  const tell = (next: typeof errors) => {
+  const tell = (next: Parameters<typeof setErrors>[0]) => {
     setErrors(next);
     const k = (["why", "note", "photos", "send"] as const).find((x) => next[x]);
     if (!k) return;
@@ -521,17 +522,20 @@ export function OrderView({ slug, lang, prices, order, who, policy, just, draft,
   };
   const send = async () => {
     if (!chosen.length) return;
-    const missing = { ...(reason ? {} : { why: w.pickWhy }), ...(returnNoteOk(note) ? {} : { note: w.noteBad }) };
+    const missing = { ...(reason ? {} : { why: (l: Lang) => W[l].pickWhy }), ...(returnNoteOk(note) ? {} : { note: (l: Lang) => W[l].noteBad }) };
     tell(missing);
     if (Object.keys(missing).length) return;
     const d: Draft = { slug, number: order.number, picked, reason, note, photos };
     const r = await form.send(() => sendReturn(slug, who, d));
     if (!r) return;
     if ("lost" in r) return onLost(d);
-    if ("error" in r) return tell(r.error === "noteBad" ? { note: w.noteBad } : r.error === "photoBad" ? { photos: w.photoBad } : { send: w[r.error] });
+    if ("error" in r) {
+      const why: Msg = (l) => W[l][r.error];
+      return tell(r.error === "noteBad" ? { note: why } : r.error === "photoBad" ? { photos: why } : { send: why });
+    }
     if (r.order.state === "ok") {
       setPicked((p) => stillThere(p, r.order));
-      tell({ send: w.changed });
+      tell({ send: (l) => W[l].changed });
     }
     onOrder(r.order);
   };

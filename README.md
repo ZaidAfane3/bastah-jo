@@ -225,7 +225,7 @@ PostgreSQL.
   (`components/welcomeGuideState.ts`, words in `components/welcomeGuideWords.ts`). A new page in the side menu gets its step there.
 - **Diwan** (`/diwan`), the staff console: stores, plans (`/diwan/plans`: the stores by free start, days to choose,
   paused orders, each plan and past the paid date; a store's own page can give it free days, or take back days given by mistake, «أيام إضافية»: `server/extraDays.ts`), payments, tickets, complaints, announcements, campaigns to merchants,
-  pop-ups, articles for merchants, themes, Bastah Ship, staff, platform settings and the logs (staff and merchants, one row in the menu), each page with a "?" beside its title that says what it is for. It has its own logo, tab icon and tab titles («… · Diwan»): its name is the English word "Diwan" in both languages.
+  pop-ups, articles for merchants, themes, Bastah Ship, staff, platform settings and the logs (staff and merchants, one row in the menu), each page with a "?" beside its title that says what it is for. Notes about privacy or who sees what start closed and open with one press (`components/diwan/NoteFold.tsx`). It has its own logo, tab icon and tab titles («… · Diwan»): its name is the English word "Diwan" in both languages.
   Diwan > Emails (`/diwan/emails`, `server/emailTrouble.ts`) lists the stores with emails that wait or never went in the last 30 days
   (`email_failures`: the kind, the order and why, never who it was for). Diwan > Blocked sign-ins (`/diwan/signins`,
   `server/signinBlocks.ts`) lists who must wait after too many wrong passwords, with a button that lets them try again at once
@@ -236,12 +236,12 @@ PostgreSQL.
   Diwan in Claude (`/diwan/claude`, «Diwan في Claude»): a staff member connects their own Claude to Diwan and asks about stores, payments
   and tickets. It is **off** until staff turn it on in Diwan > Settings (setting `staff_claude`), and has nothing to do with the merchants'
   Bastah in Claude: its own address `/api/diwan/mcp`, its own tables and tokens (`server/staffConnect`), neither side's tokens
-  known to the other. Claude only reads, through seven tools (`server/staffConnect/tools.ts`), and never gets the details in a
-  merchant's account, a store's customer list, the messages inside a ticket, receipts or keys. Store names and ticket
+  known to the other. Claude only reads, through seven tools (`server/staffConnect/tools.ts`), and gets a merchant's
+  name, email and mobile only when they are asked for, one store at a time and 30 an hour, as the button in Diwan. It never gets a store's customer list, the messages inside a ticket, receipts or keys. Store names and ticket
   subjects are shown as merchants wrote them: emails and phone numbers in them are hidden where they can be spotted, but a
   person's name typed there can reach Claude («تظهر أسماء المتاجر ومواضيع التذاكر كما كتبها التجار. نُخفي ما نتعرّف عليه
-  فيها من بريد وأرقام هواتف، لكن اسم شخص كُتب هناك قد يصل إلى Claude»). It is allowed on `/diwan/allow` with the staff member's own password, lasts
-  30 days, and ends when they disconnect it, change their password or lose access. Connecting, disconnecting and every question are in the staff log
+  فيها من بريد وأرقام هواتف، لكن اسم شخص كُتب هناك قد يصل إلى Claude»). It is allowed on `/diwan/allow` in two steps (what it reads, then the staff member's own password), lasts
+  30 days, and ends when they disconnect it, change their password or lose access. Each connection on the page says who allowed it, when, and on which browser, system and country. Connecting, disconnecting and every question are in the staff log
   (a connection whose time ended by itself gets its line at the daily clean-up, `server/endedRows.ts`).
 - **Privacy policy and terms** (`/privacy`, `/terms`): an opening picture, for the privacy policy its points in short, then the whole text
   beside its contents (`components/LegalPage.tsx`, `legal.css`; the words, in both languages: `components/legalContent.ts`).
@@ -421,7 +421,7 @@ These are the logos and icons the prototype uses today. Remember that most of th
 | Logo | What it is | File |
 | --- | --- | --- |
 | <img src="app/icon.svg" width="48" alt="Bastah"> | Bastah mark, also the browser tab icon | `app/icon.svg` |
-| <img src="public/diwan/svg/diwan-lockup-horizontal.svg" height="28" alt="Diwan"> | Diwan logo (the owner's files, used as they came): the symbol beside the English word in Diwan's side menu, the symbol alone when the menu is folded, the symbol above the word on the sign-in page (`components/diwan/DiwanLogo.tsx`), the icon as Diwan's browser tab icon and home-screen app (`public/diwan/manifest.webmanifest`), and the PNG lockup on the emails Diwan sends its team | `public/diwan/svg/` (SVG: lockups, symbol, icon, words, on-dark and one-colour versions), `public/diwan/png/` (icon 16 to 512, lockups for emails) |
+| <img src="public/diwan/svg/diwan-lockup-horizontal.svg" height="28" alt="Diwan"> | Diwan logo (the owner's files, used as they came): the symbol beside the English word in Diwan's side menu, the symbol alone when the menu is folded, the symbol above the word on the sign-in page (`components/diwan/DiwanLogo.tsx`), the icon as Diwan's browser tab icon and home-screen app (`public/diwan/manifest.webmanifest`), and the PNG symbol alone, small, on the emails to Bastah's own team | `public/diwan/svg/` (SVG: lockups, symbol, icon, words, on-dark and one-colour versions), `public/diwan/png/` (icon 16 to 512, the symbol for emails, and the lockup that emails already sent still load) |
 | <img src="public/logos/visa.png" height="28" alt="Visa"> | Visa, payment methods | `public/logos/visa.png` |
 | <img src="public/logos/mastercard.svg" height="28" alt="Mastercard"> | Mastercard, the plan payment page | `public/logos/mastercard.svg` |
 | <img src="public/logos/applepay.png" height="28" alt="Apple Pay"> | Apple Pay, payment methods | `public/logos/applepay.png` |
